@@ -1,0 +1,37 @@
+{
+  "themeId": "earth_elemental_v1",
+  "name": "Earth Elemental",
+  "category": "ELEMENTS",
+  "isDark": false,
+  "layoutPreset": "ORGANIC_NATURE",
+  "dockStyle": "FLOATING_GLASS_DOCK",
+  "colors": {
+    "background": "#F4EFE6",
+    "surfaceGlass": "#CCEDE3D2",
+    "primaryAccent": "#C47457",
+    "secondaryAccent": "#7B8C74",
+    "textPrimary": "#2C2621",
+    "textSecondary": "#6A5F55",
+    "borderGlow": "#66C47457"
+  },
+  "typography": {
+    "clockFont": "serif_light",
+    "bodyFont": "inter_medium",
+    "clockStyle": "ELEMENTAL_SERENE"
+  },
+  "icons": {
+    "shapeMask": "CIRCLE",
+    "borderWidthDp": 1.2,
+    "tintMode": "NONE",
+    "showLabels": true
+  },
+  "backgroundEffect": {
+    "type": "NONE",
+    "assetName": "botanical_clay",
+    "interactiveParticles": false
+  },
+  "widgets": [
+    "BOTANICAL_WEATHER",
+    "STEP_GOAL"
+  ]
+}

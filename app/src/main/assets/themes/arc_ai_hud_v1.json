@@ -1,0 +1,37 @@
+{
+  "themeId": "arc_ai_hud_v1",
+  "name": "Arc AI HUD",
+  "category": "SCI_FI",
+  "isDark": true,
+  "layoutPreset": "HUD_RADIAL",
+  "dockStyle": "FLOATING_NEON",
+  "colors": {
+    "background": "#070B12",
+    "surfaceGlass": "#2600F0FF",
+    "primaryAccent": "#00F0FF",
+    "secondaryAccent": "#FFB300",
+    "textPrimary": "#EAFBFF",
+    "textSecondary": "#7AA6B8",
+    "borderGlow": "#8000F0FF"
+  },
+  "typography": {
+    "clockFont": "orbitron_bold",
+    "bodyFont": "inter_medium",
+    "clockStyle": "CONCENTRIC_HUD_DIAL"
+  },
+  "icons": {
+    "shapeMask": "HEXAGON",
+    "borderWidthDp": 1.5,
+    "tintMode": "NEON_DUOTONE",
+    "showLabels": false
+  },
+  "backgroundEffect": {
+    "type": "LOTTIE_OR_SHADER",
+    "assetName": "hud_grid_pulse",
+    "interactiveParticles": true
+  },
+  "widgets": [
+    "HUD_TELEMETRY_RINGS",
+    "LIVE_WEATHER_PILL"
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "themeId": "fluent_desktop_v1",
+  "name": "Fluent Desktop OS",
+  "category": "DESKTOP_OS",
+  "isDark": true,
+  "layoutPreset": "DESKTOP_TILES",
+  "dockStyle": "DESKTOP_TASKBAR",
+  "colors": {
+    "background": "#0F1E36",
+    "surfaceGlass": "#40213A5C",
+    "primaryAccent": "#38BDF8",
+    "secondaryAccent": "#60A5FA",
+    "textPrimary": "#F8FAFC",
+    "textSecondary": "#CBD5E1",
+    "borderGlow": "#6660A5FA"
+  },
+  "typography": {
+    "clockFont": "inter_medium",
+    "bodyFont": "inter_medium",
+    "clockStyle": "DESKTOP_CLEAN"
+  },
+  "icons": {
+    "shapeMask": "ROUNDED_SQUARE",
+    "borderWidthDp": 1.0,
+    "tintMode": "NONE",
+    "showLabels": true
+  },
+  "backgroundEffect": {
+    "type": "NONE",
+    "assetName": "fluent_ribbon",
+    "interactiveParticles": false
+  },
+  "widgets": [
+    "WEATHER_CARD",
+    "CALENDAR_AGENDA"
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "themeId": "glass_desktop_dock_v1",
+  "name": "Glass Desktop Dock",
+  "category": "DESKTOP_OS",
+  "isDark": true,
+  "layoutPreset": "AURORA_GLASS",
+  "dockStyle": "FLOATING_GLASS_DOCK",
+  "colors": {
+    "background": "#121024",
+    "surfaceGlass": "#38FFFFFF",
+    "primaryAccent": "#A78BFA",
+    "secondaryAccent": "#34D399",
+    "textPrimary": "#FFFFFF",
+    "textSecondary": "#D8D4F2",
+    "borderGlow": "#55FFFFFF"
+  },
+  "typography": {
+    "clockFont": "inter_light",
+    "bodyFont": "inter_medium",
+    "clockStyle": "DESKTOP_CLEAN"
+  },
+  "icons": {
+    "shapeMask": "SQUIRCLE",
+    "borderWidthDp": 0.8,
+    "tintMode": "NONE",
+    "showLabels": true
+  },
+  "backgroundEffect": {
+    "type": "PARTICLES",
+    "assetName": "aurora_glow",
+    "interactiveParticles": false
+  },
+  "widgets": [
+    "NOW_PLAYING_PILL",
+    "CALENDAR_CARD"
+  ]
+}

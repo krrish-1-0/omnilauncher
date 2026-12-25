@@ -1,0 +1,37 @@
+{
+  "themeId": "air_elemental_v1",
+  "name": "Air Elemental",
+  "category": "ELEMENTS",
+  "isDark": false,
+  "layoutPreset": "FROSTED_CLOUD",
+  "dockStyle": "FLOATING_GLASS_DOCK",
+  "colors": {
+    "background": "#DCEEFF",
+    "surfaceGlass": "#B3FFFFFF",
+    "primaryAccent": "#2563EB",
+    "secondaryAccent": "#38BDF8",
+    "textPrimary": "#0F172A",
+    "textSecondary": "#475569",
+    "borderGlow": "#80FFFFFF"
+  },
+  "typography": {
+    "clockFont": "inter_thin",
+    "bodyFont": "inter_light",
+    "clockStyle": "ELEMENTAL_SERENE"
+  },
+  "icons": {
+    "shapeMask": "TEARDROP",
+    "borderWidthDp": 1.0,
+    "tintMode": "NONE",
+    "showLabels": true
+  },
+  "backgroundEffect": {
+    "type": "NONE",
+    "assetName": "cloud_mist",
+    "interactiveParticles": false
+  },
+  "widgets": [
+    "WEATHER_AQI",
+    "BREATHING_WIDGET"
+  ]
+}

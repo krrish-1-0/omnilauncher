@@ -1,0 +1,699 @@
+package com.omnilauncher.app
+
+import android.app.Activity
+import android.appwidget.AppWidgetManager
+import android.content.Intent
+import android.graphics.Color
+import android.os.Bundle
+import android.provider.MediaStore
+import android.speech.RecognizerIntent
+import android.widget.Toast
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import com.omnilauncher.app.core.ai.OfflineAppClassifierAI
+import com.omnilauncher.app.core.ai.OfflineHabitPredictorAI
+import com.omnilauncher.app.core.backup.BackupRestoreManager
+import com.omnilauncher.app.core.launcher.IconCache
+import com.omnilauncher.app.core.launcher.IconPackParser
+import com.omnilauncher.app.core.launcher.LauncherAppsManager
+import com.omnilauncher.app.core.layout.HomeGridPolicy
+import com.omnilauncher.app.core.platform.ActionResult
+import com.omnilauncher.app.core.security.BiometricAuthManager
+import com.omnilauncher.app.core.security.LockAccessibilityService
+import com.omnilauncher.app.core.system.DeviceControlManager
+import com.omnilauncher.app.core.usage.AppUsageTracker
+import com.omnilauncher.app.core.wallpaper.WallpaperStudioManager
+import com.omnilauncher.app.core.widgets.WidgetManagerHelper
+import com.omnilauncher.app.data.local.entity.HomeItemEntity
+import com.omnilauncher.app.data.prefs.LauncherSettings
+import com.omnilauncher.app.data.repository.AppRepository
+import com.omnilauncher.app.data.repository.FolderRepository
+import com.omnilauncher.app.data.repository.HomeRepository
+import com.omnilauncher.app.data.repository.ThemeRepository
+import com.omnilauncher.app.themeengine.ThemePackConfig
+import com.omnilauncher.app.ui.controls.QuickControlDeckScreen
+import com.omnilauncher.app.ui.customizer.IconPackStudioScreen
+import com.omnilauncher.app.ui.design.LocalOmniTokens
+import com.omnilauncher.app.ui.design.OmniBackdrop
+import com.omnilauncher.app.ui.design.ProvideOmniTheme
+import com.omnilauncher.app.ui.drawer.SmartAppDrawer
+import com.omnilauncher.app.ui.gestures.EdgeRadialWheel
+import com.omnilauncher.app.ui.gestures.GestureDetectorLayer
+import com.omnilauncher.app.ui.gestures.RadialQuickAction
+import com.omnilauncher.app.ui.home.HomeScreen
+import com.omnilauncher.app.ui.hub.FocusWidgetHub
+import com.omnilauncher.app.ui.settings.BackupScreen
+import com.omnilauncher.app.ui.settings.DeepCustomizationScreen
+import com.omnilauncher.app.ui.settings.GestureStudioScreen
+import com.omnilauncher.app.ui.settings.HiddenSpaceScreen
+import com.omnilauncher.app.ui.settings.SettingsScreen
+import com.omnilauncher.app.ui.themestore.CustomThemeCreatorScreen
+import com.omnilauncher.app.ui.themestore.ThemeHubScreen
+import com.omnilauncher.app.core.update.AppUpdateManager
+import com.omnilauncher.app.ui.tour.AppTourOverlay
+import com.omnilauncher.app.ui.transitions.pagerPageTransition
+import com.omnilauncher.app.ui.update.UpdateAvailableDialog
+import com.omnilauncher.app.ui.wallpaper.WallpaperStudioScreen
+import com.omnilauncher.app.ui.wellbeing.DigitalWellbeingScreen
+import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+@AndroidEntryPoint
+class MainActivity : FragmentActivity() {
+
+    @Inject lateinit var themeRepository: ThemeRepository
+    @Inject lateinit var homeRepository: HomeRepository
+    @Inject lateinit var appRepository: AppRepository
+    @Inject lateinit var launcherAppsManager: LauncherAppsManager
+    @Inject lateinit var iconCache: IconCache
+    @Inject lateinit var iconPackParser: IconPackParser
+    @Inject lateinit var folderRepository: FolderRepository
+    @Inject lateinit var widgetManagerHelper: WidgetManagerHelper
+    @Inject lateinit var biometricAuthManager: BiometricAuthManager
+    @Inject lateinit var deviceControlManager: DeviceControlManager
+    @Inject lateinit var appUsageTracker: AppUsageTracker
+    @Inject lateinit var wallpaperStudioManager: WallpaperStudioManager
+    @Inject lateinit var backupRestoreManager: BackupRestoreManager
+    @Inject lateinit var offlineAppClassifierAI: OfflineAppClassifierAI
+    @Inject lateinit var offlineHabitPredictorAI: OfflineHabitPredictorAI
+    @Inject lateinit var appUpdateManager: AppUpdateManager
+
+    private val homeIntentFlow = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
+        )
+
+        setContent {
+            val activeTheme by themeRepository.observeActiveTheme()
+                .collectAsStateWithLifecycle(initialValue = ThemePackConfig.default())
+            val allThemes by themeRepository.allThemes
+                .collectAsStateWithLifecycle(initialValue = emptyList())
+            val settings by homeRepository.observeSettings()
+                .collectAsStateWithLifecycle(initialValue = LauncherSettings())
+            val hiddenApps by appRepository.observeHiddenApps()
+                .collectAsStateWithLifecycle(initialValue = emptyList())
+            val allHomeItems by homeRepository.observeHomeItems()
+                .collectAsStateWithLifecycle(initialValue = emptyList())
+            val updateUiState by appUpdateManager.uiState.collectAsStateWithLifecycle()
+
+            LaunchedEffect(Unit) {
+                homeRepository.migrateLegacyFavoritesIfNeeded()
+                appUpdateManager.checkForUpdate(manual = false)
+            }
+
+            val persistedWidgetIds = remember(allHomeItems) {
+                allHomeItems
+                    .filter { it.itemType == HomeItemEntity.TYPE_WIDGET_STACK && it.appWidgetId != -1 }
+                    .map { it.appWidgetId }
+            }
+            val pagerMapping = remember(settings.showFocusPage, settings.homePageCount) {
+                HomeGridPolicy.pagerMapping(settings)
+            }
+            val aiPredictions = emptyList<com.omnilauncher.app.core.ai.AiAppPrediction>()
+
+            ProvideOmniTheme(
+                themeConfig = activeTheme,
+                settings = settings
+            ) {
+                val tokens = LocalOmniTokens.current
+                val navController = rememberNavController()
+                var drawerOpen by rememberSaveable { mutableStateOf(false) }
+                var drawerFocusSearch by rememberSaveable { mutableStateOf(false) }
+                var pendingWidgetId by remember { mutableIntStateOf(-1) }
+                var tourForcedOpen by rememberSaveable { mutableStateOf(false) }
+                val showTour = !settings.hasCompletedTour || tourForcedOpen
+
+                fun openDrawer(focusSearch: Boolean) {
+                    drawerFocusSearch = focusSearch
+                    drawerOpen = true
+                }
+
+                val widgetConfigureLauncher = rememberLauncherForActivityResult(
+                    ActivityResultContracts.StartActivityForResult()
+                ) { result ->
+                    if (result.resultCode == Activity.RESULT_OK && pendingWidgetId != -1) {
+                        val idToSave = pendingWidgetId
+                        lifecycleScope.launch(Dispatchers.IO) {
+                            homeRepository.addWidgetStackItem(idToSave)
+                        }
+                    } else if (pendingWidgetId != -1) {
+                        widgetManagerHelper.deleteAppWidgetId(pendingWidgetId)
+                    }
+                    pendingWidgetId = -1
+                }
+
+                val widgetPickerLauncher = rememberLauncherForActivityResult(
+                    ActivityResultContracts.StartActivityForResult()
+                ) { result ->
+                    if (result.resultCode == Activity.RESULT_OK) {
+                        val widgetId = result.data?.getIntExtra(
+                            AppWidgetManager.EXTRA_APPWIDGET_ID,
+                            pendingWidgetId
+                        ) ?: pendingWidgetId
+                        if (widgetId != -1) {
+                            val info = widgetManagerHelper.getWidgetInfo(widgetId)
+                            if (info?.configure != null) {
+                                val configIntent = Intent(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE).apply {
+                                    component = info.configure
+                                    putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+                                }
+                                pendingWidgetId = widgetId
+                                runCatching { widgetConfigureLauncher.launch(configIntent) }.onFailure {
+                                    lifecycleScope.launch(Dispatchers.IO) {
+                                        homeRepository.addWidgetStackItem(widgetId)
+                                    }
+                                    pendingWidgetId = -1
+                                }
+                            } else {
+                                lifecycleScope.launch(Dispatchers.IO) {
+                                    homeRepository.addWidgetStackItem(widgetId)
+                                }
+                                pendingWidgetId = -1
+                            }
+                        }
+                    } else if (pendingWidgetId != -1) {
+                        widgetManagerHelper.deleteAppWidgetId(pendingWidgetId)
+                        pendingWidgetId = -1
+                    }
+                }
+
+                fun launchWidgetPicker() {
+                    val newId = widgetManagerHelper.allocateAppWidgetId()
+                    pendingWidgetId = newId
+                    runCatching {
+                        widgetPickerLauncher.launch(widgetManagerHelper.createWidgetPickerIntent(newId))
+                    }.onFailure {
+                        widgetManagerHelper.deleteAppWidgetId(newId)
+                        pendingWidgetId = -1
+                    }
+                }
+
+                NavHost(navController = navController, startDestination = "launcher") {
+                    composable("launcher") {
+                        val pagerState = rememberPagerState(
+                            initialPage = pagerMapping.firstHomePagerIndex,
+                            pageCount = { pagerMapping.totalPagerPages }
+                        )
+                        val scope = rememberCoroutineScope()
+                        val isOnHomePage = pagerMapping.isHomePage(pagerState.currentPage)
+                        val currentHomePageIndex = pagerMapping.homePageForPager(pagerState.currentPage)
+
+                        // Keep pager index valid if showFocusPage or homePageCount changes
+                        LaunchedEffect(pagerMapping.totalPagerPages, pagerMapping.firstHomePagerIndex) {
+                            if (pagerState.currentPage >= pagerMapping.totalPagerPages) {
+                                pagerState.scrollToPage(pagerMapping.firstHomePagerIndex)
+                            }
+                        }
+
+                        LaunchedEffect(Unit) {
+                            homeIntentFlow.collect {
+                                drawerOpen = false
+                                pagerState.animateScrollToPage(pagerMapping.firstHomePagerIndex)
+                            }
+                        }
+
+                        BackHandler(enabled = drawerOpen || pagerState.currentPage != pagerMapping.firstHomePagerIndex) {
+                            when {
+                                drawerOpen -> drawerOpen = false
+                                pagerState.currentPage != pagerMapping.firstHomePagerIndex ->
+                                    scope.launch { pagerState.animateScrollToPage(pagerMapping.firstHomePagerIndex) }
+                            }
+                        }
+
+                        // Single root wallpaper + adaptive readability veil + Haze source
+                        OmniBackdrop(
+                            themeConfig = activeTheme,
+                            settings = settings,
+                            modifier = Modifier.fillMaxSize()
+                        ) {
+                            GestureDetectorLayer(
+                                onSwipeUp = { if (isOnHomePage && !drawerOpen) openDrawer(focusSearch = false) },
+                                onSwipeDown = {
+                                    if (isOnHomePage && !drawerOpen) {
+                                        when (settings.swipeDownAction.uppercase()) {
+                                            "SEARCH" -> openDrawer(focusSearch = true)
+                                            "CONTROLS" -> navController.navigate("quick_controls")
+                                            "FLASHLIGHT" -> deviceControlManager.toggleFlashlightResult()
+                                            "NONE" -> Unit
+                                            else -> openDrawer(focusSearch = true)
+                                        }
+                                    }
+                                },
+                                onDoubleTap = {
+                                    if (settings.doubleTapLockEnabled) {
+                                        when (val res = LockAccessibilityService.lockScreenResult(this@MainActivity)) {
+                                            is ActionResult.Success -> Unit
+                                            is ActionResult.NeedsPermission -> Toast.makeText(this@MainActivity, res.message, Toast.LENGTH_LONG).show()
+                                            is ActionResult.Unavailable -> Toast.makeText(this@MainActivity, res.reason, Toast.LENGTH_SHORT).show()
+                                            is ActionResult.UnsupportedDevice -> Toast.makeText(this@MainActivity, res.reason, Toast.LENGTH_SHORT).show()
+                                            is ActionResult.Failed -> Toast.makeText(this@MainActivity, res.reason, Toast.LENGTH_SHORT).show()
+                                            ActionResult.Cancelled -> Unit
+                                        }
+                                    }
+                                },
+                                onPinchIn = {
+                                    biometricAuthManager.authenticate(
+                                        activity = this@MainActivity,
+                                        title = "Hidden Space",
+                                        subtitle = "Authenticate to open hidden apps",
+                                        onSuccess = { navController.navigate("hidden_space") },
+                                        onError = {}
+                                    )
+                                }
+                            ) {
+                                HorizontalPager(
+                                    state = pagerState,
+                                    modifier = Modifier.fillMaxSize(),
+                                    userScrollEnabled = !drawerOpen
+                                ) { page ->
+                                    val effectiveTransition = if (tokens.motion.reducedMotion) "FADE" else settings.pageTransition
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .pagerPageTransition(
+                                                pagerState = pagerState,
+                                                page = page,
+                                                transitionType = effectiveTransition
+                                            )
+                                    ) {
+                                        if (pagerMapping.isFocusPage(page)) {
+                                            FocusWidgetHub(
+                                                focusModeEnabled = settings.focusModeEnabled,
+                                                widgetManagerHelper = widgetManagerHelper,
+                                                stackedWidgetIds = persistedWidgetIds,
+                                                quickTasksJson = settings.quickTasksJson,
+                                                onQuickTasksJsonChange = { jsonStr ->
+                                                    lifecycleScope.launch {
+                                                        homeRepository.updateSettings { it.copy(quickTasksJson = jsonStr) }
+                                                    }
+                                                },
+                                                onToggleFocusMode = { enabled ->
+                                                    lifecycleScope.launch {
+                                                        homeRepository.updateSettings { it.copy(focusModeEnabled = enabled) }
+                                                    }
+                                                },
+                                                onAddWidget = { launchWidgetPicker() },
+                                                onRemoveWidget = { id ->
+                                                    widgetManagerHelper.deleteAppWidgetId(id)
+                                                    lifecycleScope.launch(Dispatchers.IO) {
+                                                        homeRepository.removeWidgetStackItem(id)
+                                                    }
+                                                },
+                                                onOpenSettings = { navController.navigate("settings") },
+                                                onOpenThemeHub = { navController.navigate("theme_hub") },
+                                                showHelpDots = settings.showHelpDots
+                                            )
+                                        } else {
+                                            HomeScreen(
+                                                pageIndex = pagerMapping.homePageForPager(page),
+                                                homePageCount = pagerMapping.homePageCount,
+                                                showFocusChip = pagerMapping.showFocusPage,
+                                                onSelectHomePage = { targetHomeIdx ->
+                                                    scope.launch {
+                                                        pagerState.animateScrollToPage(
+                                                            pagerMapping.pagerForHomePage(targetHomeIdx)
+                                                        )
+                                                    }
+                                                },
+                                                onOpenFocusHub = {
+                                                    val focusIdx = pagerMapping.focusPagerIndex
+                                                    if (focusIdx != null) {
+                                                        scope.launch { pagerState.animateScrollToPage(focusIdx) }
+                                                    } else {
+                                                        navController.navigate("wellbeing")
+                                                    }
+                                                },
+                                                onOpenDrawer = { openDrawer(focusSearch = false) },
+                                                onOpenSearch = { openDrawer(focusSearch = true) },
+                                                onOpenThemeHub = { navController.navigate("theme_hub") },
+                                                onOpenCustomCreator = { navController.navigate("theme_creator") },
+                                                onOpenSettings = { navController.navigate("settings") },
+                                                onOpenDeepCustomization = { navController.navigate("deep_customization") },
+                                                onOpenIconStudio = { navController.navigate("icon_studio") },
+                                                onOpenQuickControls = { navController.navigate("quick_controls") },
+                                                onAddWidget = { launchWidgetPicker() }
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            if (!drawerOpen && isOnHomePage && !settings.edgeWheelSide.equals("OFF", ignoreCase = true)) {
+                                EdgeRadialWheel(
+                                    side = settings.edgeWheelSide,
+                                    onActionSelected = { action ->
+                                        when (action) {
+                                            RadialQuickAction.SEARCH -> openDrawer(focusSearch = true)
+                                            RadialQuickAction.CAMERA -> runCatching {
+                                                startActivity(Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA))
+                                            }
+                                            RadialQuickAction.NOTES -> {
+                                                val focusIdx = pagerMapping.focusPagerIndex
+                                                if (focusIdx != null) {
+                                                    scope.launch { pagerState.animateScrollToPage(focusIdx) }
+                                                }
+                                            }
+                                            RadialQuickAction.FAVORITES -> openDrawer(focusSearch = false)
+                                            RadialQuickAction.SHORTCUTS -> navController.navigate("deep_customization")
+                                            RadialQuickAction.VOICE -> {
+                                                val voiceIntent = Intent(RecognizerIntent.ACTION_VOICE_SEARCH_HANDS_FREE)
+                                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                                val launched = runCatching { startActivity(voiceIntent) }.isSuccess
+                                                if (!launched) {
+                                                    val fallback = Intent(RecognizerIntent.ACTION_WEB_SEARCH)
+                                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                                    if (runCatching { startActivity(fallback) }.isFailure) {
+                                                        openDrawer(focusSearch = true)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                )
+                            }
+
+                            AnimatedVisibility(
+                                visible = drawerOpen,
+                                enter = if (tokens.motion.reducedMotion) {
+                                    fadeIn(tween(tokens.motion.standardMs))
+                                } else {
+                                    slideInVertically(initialOffsetY = { it / 2 }) + fadeIn()
+                                },
+                                exit = if (tokens.motion.reducedMotion) {
+                                    fadeOut(tween(tokens.motion.standardMs))
+                                } else {
+                                    slideOutVertically(targetOffsetY = { it / 2 }) + fadeOut()
+                                }
+                            ) {
+                                SmartAppDrawer(
+                                    onClose = { drawerOpen = false },
+                                    focusSearchOnOpen = drawerFocusSearch,
+                                    onOpenHiddenSpace = {
+                                        drawerOpen = false
+                                        biometricAuthManager.authenticate(
+                                            activity = this@MainActivity,
+                                            title = "Hidden Space",
+                                            subtitle = "Authenticate to view hidden apps",
+                                            onSuccess = { navController.navigate("hidden_space") },
+                                            onError = {}
+                                        )
+                                    },
+                                    onOpenThemeHub = {
+                                        drawerOpen = false
+                                        navController.navigate("theme_hub")
+                                    },
+                                    onOpenSettings = {
+                                        drawerOpen = false
+                                        navController.navigate("settings")
+                                    },
+                                    aiPredictions = aiPredictions,
+                                    onAutoFoldersClick = {
+                                        drawerOpen = false
+                                        lifecycleScope.launch(Dispatchers.IO) {
+                                            val allApps = appRepository.refreshInstalledApps()
+                                            val reclassified = allApps.map { a ->
+                                                a.copy(category = offlineAppClassifierAI.classify(a).category)
+                                            }
+                                            folderRepository.createAutoFoldersForAllApps(reclassified, homeRepository)
+                                        }
+                                    },
+                                    onAddAppToHome = { app ->
+                                        lifecycleScope.launch(Dispatchers.IO) {
+                                            homeRepository.addSingleAppToHomePage(
+                                                appKey = app.appKey,
+                                                pageIndex = currentHomePageIndex,
+                                                cols = settings.gridColumns
+                                            )
+                                        }
+                                    },
+                                    onTogglePinToDock = { app ->
+                                        lifecycleScope.launch(Dispatchers.IO) {
+                                            homeRepository.togglePinToDock(
+                                                appKey = app.appKey,
+                                                maxDockIcons = settings.dockIconCount
+                                            )
+                                        }
+                                    },
+                                    showHelpDots = settings.showHelpDots
+                                )
+                            }
+
+                            if (showTour) {
+                                AppTourOverlay(
+                                    keepHelpDotsEnabled = settings.showHelpDots,
+                                    onToggleKeepHelpDots = { keep ->
+                                        lifecycleScope.launch {
+                                            homeRepository.updateSettings { it.copy(showHelpDots = keep) }
+                                        }
+                                    },
+                                    onFinish = {
+                                        tourForcedOpen = false
+                                        lifecycleScope.launch {
+                                            homeRepository.updateSettings { it.copy(hasCompletedTour = true) }
+                                        }
+                                    }
+                                )
+                            }
+                        }
+                    }
+
+                    composable("theme_hub") {
+                        ThemeHubScreen(
+                            onBack = { navController.popBackStack() },
+                            onCreateCustomTheme = { navController.navigate("theme_creator") },
+                            showHelpDots = settings.showHelpDots
+                        )
+                    }
+
+                    composable("theme_creator") {
+                        CustomThemeCreatorScreen(
+                            themeRepository = themeRepository,
+                            showHelpDots = settings.showHelpDots,
+                            onBack = { navController.popBackStack() },
+                            onSavedAndApplied = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable("settings") {
+                        SettingsScreen(
+                            settings = settings,
+                            activeTheme = activeTheme,
+                            themeCatalogCount = allThemes.size,
+                            onUpdateSettings = { updated ->
+                                lifecycleScope.launch { homeRepository.applySettings(updated) }
+                            },
+                            onOpenDeepCustomization = { navController.navigate("deep_customization") },
+                            onOpenQuickControls = { navController.navigate("quick_controls") },
+                            onOpenWellbeing = { navController.navigate("wellbeing") },
+                            onOpenWallpaperStudio = { navController.navigate("wallpaper_studio") },
+                            onOpenGestureStudio = { navController.navigate("gesture_studio") },
+                            onOpenThemeHub = { navController.navigate("theme_hub") },
+                            onOpenCustomThemeCreator = { navController.navigate("theme_creator") },
+                            onOpenIconStudio = { navController.navigate("icon_studio") },
+                            onOpenHiddenSpace = {
+                                biometricAuthManager.authenticate(
+                                    activity = this@MainActivity,
+                                    title = "Hidden Space",
+                                    subtitle = "Authenticate to view hidden apps",
+                                    onSuccess = { navController.navigate("hidden_space") },
+                                    onError = {}
+                                )
+                            },
+                            onOpenBackup = { navController.navigate("backup") },
+                            onReplayTour = {
+                                tourForcedOpen = true
+                                navController.popBackStack("launcher", inclusive = false)
+                            },
+                            onCheckForUpdates = {
+                                lifecycleScope.launch { appUpdateManager.checkForUpdate(manual = true) }
+                            },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable("quick_controls") {
+                        QuickControlDeckScreen(
+                            deviceControlManager = deviceControlManager,
+                            focusModeEnabled = settings.focusModeEnabled,
+                            onToggleFocusMode = { enabled ->
+                                lifecycleScope.launch { homeRepository.updateSettings { it.copy(focusModeEnabled = enabled) } }
+                            },
+                            onOpenWellbeing = { navController.navigate("wellbeing") },
+                            onOpenWallpaperStudio = { navController.navigate("wallpaper_studio") },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable("wellbeing") {
+                        val allApps by remember { appRepository.observeAllApps() }.collectAsStateWithLifecycle(initialValue = emptyList())
+                        val labelsByPkg = remember(allApps) { allApps.associate { it.packageName to it.displayLabel } }
+                        DigitalWellbeingScreen(
+                            usageTracker = appUsageTracker,
+                            appLabelsByPkg = labelsByPkg,
+                            focusModeEnabled = settings.focusModeEnabled,
+                            monochromeIcons = settings.monochromeIcons,
+                            onToggleFocusMode = { enabled ->
+                                lifecycleScope.launch { homeRepository.updateSettings { it.copy(focusModeEnabled = enabled) } }
+                            },
+                            onToggleMonochrome = { enabled ->
+                                lifecycleScope.launch { homeRepository.updateSettings { it.copy(monochromeIcons = enabled) } }
+                            },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable("wallpaper_studio") {
+                        WallpaperStudioScreen(
+                            wallpaperStudioManager = wallpaperStudioManager,
+                            allThemes = allThemes,
+                            dynamicMaterialYouEnabled = settings.dynamicMaterialYou,
+                            onToggleDynamicMaterialYou = { enabled ->
+                                lifecycleScope.launch { homeRepository.updateSettings { it.copy(dynamicMaterialYou = enabled) } }
+                            },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable("gesture_studio") {
+                        GestureStudioScreen(
+                            settings = settings,
+                            onUpdateSwipeDownAction = { action ->
+                                lifecycleScope.launch { homeRepository.updateSettings { it.copy(swipeDownAction = action) } }
+                            },
+                            onToggleDoubleTapLock = { enabled ->
+                                lifecycleScope.launch { homeRepository.updateSettings { it.copy(doubleTapLockEnabled = enabled) } }
+                            },
+                            onToggleEdgeRadial = { enabled ->
+                                lifecycleScope.launch { homeRepository.updateSettings { it.copy(edgeWheelSide = if (enabled) "RIGHT" else "OFF") } }
+                            },
+                            onUpdateEdgeWheelSide = { side ->
+                                lifecycleScope.launch { homeRepository.updateSettings { it.copy(edgeWheelSide = side) } }
+                            },
+                            onToggleGyroParallax = { enabled ->
+                                lifecycleScope.launch { homeRepository.updateSettings { it.copy(gyroParallaxEnabled = enabled) } }
+                            },
+                            onTestFlashlight = { deviceControlManager.toggleFlashlight() },
+                            onTestQuickControls = { navController.navigate("quick_controls") },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable("deep_customization") {
+                        DeepCustomizationScreen(
+                            settings = settings,
+                            onApplySettings = { updated ->
+                                lifecycleScope.launch { homeRepository.applySettings(updated) }
+                            },
+                            onReplayTour = {
+                                tourForcedOpen = true
+                                navController.popBackStack("launcher", inclusive = false)
+                            },
+                            onResetDefaults = {
+                                lifecycleScope.launch { homeRepository.applySettings(LauncherSettings(hasCompletedTour = true)) }
+                            },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable("icon_studio") {
+                        val installedApps by appRepository.observeVisibleApps().collectAsStateWithLifecycle(initialValue = emptyList())
+                        IconPackStudioScreen(
+                            settings = settings,
+                            sampleApps = installedApps,
+                            iconCache = iconCache,
+                            iconPackParser = iconPackParser,
+                            onUpdateSettings = { updated ->
+                                lifecycleScope.launch { homeRepository.applySettings(updated) }
+                            },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable("hidden_space") {
+                        HiddenSpaceScreen(
+                            hiddenApps = hiddenApps,
+                            biometricAuthManager = biometricAuthManager,
+                            onLaunchApp = { appRepository.launchApp(it) },
+                            onUnhideApp = { app ->
+                                lifecycleScope.launch { appRepository.setAppHidden(app, false) }
+                            },
+                            onBack = { navController.popBackStack() },
+                            alreadyAuthenticated = true,
+                            iconCache = iconCache
+                        )
+                    }
+
+                    composable("backup") {
+                        BackupScreen(
+                            backupRestoreManager = backupRestoreManager,
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+                }
+
+                UpdateAvailableDialog(
+                    state = updateUiState,
+                    onDownloadAndInstall = { manifest ->
+                        lifecycleScope.launch { appUpdateManager.downloadAndInstall(manifest) }
+                    },
+                    onTriggerInstall = { apkFile, manifest ->
+                        appUpdateManager.triggerInstall(apkFile, manifest)
+                    },
+                    onOpenInstallPermissionSettings = {
+                        appUpdateManager.openInstallPermissionSettings()
+                    },
+                    onDismiss = {
+                        appUpdateManager.dismiss()
+                    }
+                )
+            }
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        widgetManagerHelper.startListening()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        widgetManagerHelper.stopListening()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (Intent.ACTION_MAIN == intent.action && intent.hasCategory(Intent.CATEGORY_HOME)) {
+            homeIntentFlow.tryEmit(Unit)
+        }
+    }
+}

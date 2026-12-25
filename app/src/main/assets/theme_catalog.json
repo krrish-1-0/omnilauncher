@@ -1,0 +1,2858 @@
+[
+  {
+    "themeId": "obsidian_titanium",
+    "name": "Obsidian Titanium",
+    "category": "LUXURY",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#0B0B0C",
+      "surfaceGlass": "#CC18181B",
+      "primaryAccent": "#E6C79C",
+      "secondaryAccent": "#DF7A5E",
+      "textPrimary": "#F5F2EC",
+      "textSecondary": "#ADA79E",
+      "borderGlow": "#55E6C79C"
+    },
+    "typography": {
+      "clockFont": "serif_semibold",
+      "bodyFont": "inter_medium",
+      "clockStyle": "EDITORIAL_ATELIER"
+    },
+    "icons": {
+      "shapeMask": "SQUIRCLE",
+      "borderWidthDp": 0.8,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "AGSL_3D_SHADER",
+      "assetName": "obsidian_titanium",
+      "interactiveParticles": false,
+      "animatedBgType": "ENG_SDF_SCULPTURE",
+      "animationSpeed": 0.55,
+      "wallpaper": "obsidian_silk.jpg",
+      "overlay": "NONE"
+    },
+    "widgets": [
+      "LIVE_WEATHER_PILL"
+    ],
+    "tagline": "Anodized obsidian \u2022 warm champagne & sculpted glass",
+    "isCustom": false
+  },
+  {
+    "themeId": "champagne_gold",
+    "name": "Champagne Gold Silk",
+    "category": "LUXURY",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "MINIMAL_DOCK",
+    "colors": {
+      "background": "#0A0805",
+      "surfaceGlass": "#2E0A0805",
+      "primaryAccent": "#E7C27D",
+      "secondaryAccent": "#FDE68A",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#66E7C27D"
+    },
+    "typography": {
+      "clockFont": "serif_semibold",
+      "bodyFont": "inter_medium",
+      "clockStyle": "ANALOG_CLASSIC"
+    },
+    "icons": {
+      "shapeMask": "SQUIRCLE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "champagne_gold",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_SDF_SCULPTURE",
+      "animationSpeed": 0.85,
+      "wallpaper": "champagne_gold.jpg",
+      "overlay": "DUST"
+    },
+    "widgets": [
+      "DAILY_AGENDA",
+      "NOW_PLAYING_PILL"
+    ],
+    "tagline": "Liquid gold silk \u2022 soft shimmer"
+  },
+  {
+    "themeId": "ceramic_light",
+    "name": "Ceramic Light Study",
+    "category": "MINIMAL",
+    "isDark": false,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "MINIMAL_DOCK",
+    "colors": {
+      "background": "#F4F0E8",
+      "surfaceGlass": "#D9F4F0E8",
+      "primaryAccent": "#A67C52",
+      "secondaryAccent": "#D6C7B2",
+      "textPrimary": "#0F172A",
+      "textSecondary": "#475569",
+      "borderGlow": "#66A67C52"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "EXECUTIVE_GEOMETRIC"
+    },
+    "icons": {
+      "shapeMask": "CIRCLE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "ceramic_light",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_MANDALA_3D",
+      "animationSpeed": 0.85,
+      "wallpaper": "ceramic_light.jpg",
+      "overlay": "NONE"
+    },
+    "widgets": [
+      "CALENDAR_CARD",
+      "QUICK_NOTES"
+    ],
+    "tagline": "Warm porcelain arches \u2022 soft shadow"
+  },
+  {
+    "themeId": "brushed_titanium",
+    "name": "Brushed Titanium",
+    "category": "LUXURY",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "MINIMAL_DOCK",
+    "colors": {
+      "background": "#0A0C10",
+      "surfaceGlass": "#2E0A0C10",
+      "primaryAccent": "#94A3B8",
+      "secondaryAccent": "#E2E8F0",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#6694A3B8"
+    },
+    "typography": {
+      "clockFont": "serif_semibold",
+      "bodyFont": "inter_medium",
+      "clockStyle": "ANALOG_CLASSIC"
+    },
+    "icons": {
+      "shapeMask": "SQUIRCLE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "brushed_titanium",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_SDF_SCULPTURE",
+      "animationSpeed": 0.85,
+      "wallpaper": "brushed_titanium.jpg",
+      "overlay": "DUST"
+    },
+    "widgets": [
+      "DAILY_AGENDA",
+      "NOW_PLAYING_PILL"
+    ],
+    "tagline": "Aerospace titanium \u2022 hairline sheen"
+  },
+  {
+    "themeId": "zen_stone_pond",
+    "name": "Zen Stone Pond",
+    "category": "MINIMAL",
+    "isDark": false,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "MINIMAL_DOCK",
+    "colors": {
+      "background": "#EDE7DA",
+      "surfaceGlass": "#D9EDE7DA",
+      "primaryAccent": "#B4694A",
+      "secondaryAccent": "#6F8468",
+      "textPrimary": "#0F172A",
+      "textSecondary": "#475569",
+      "borderGlow": "#66B4694A"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "EXECUTIVE_GEOMETRIC"
+    },
+    "icons": {
+      "shapeMask": "CIRCLE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "zen_stone_pond",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_MANDALA_3D",
+      "animationSpeed": 0.85,
+      "wallpaper": "zen_stone_pond.jpg",
+      "overlay": "NONE"
+    },
+    "widgets": [
+      "CALENDAR_CARD",
+      "QUICK_NOTES"
+    ],
+    "tagline": "Raked sand \u2022 cairn stones \u2022 calm"
+  },
+  {
+    "themeId": "obsidian_silk",
+    "name": "Obsidian Silk",
+    "category": "LUXURY",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "MINIMAL_DOCK",
+    "colors": {
+      "background": "#050608",
+      "surfaceGlass": "#2E050608",
+      "primaryAccent": "#CBD5E1",
+      "secondaryAccent": "#F8FAFC",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#66CBD5E1"
+    },
+    "typography": {
+      "clockFont": "serif_semibold",
+      "bodyFont": "inter_medium",
+      "clockStyle": "ANALOG_CLASSIC"
+    },
+    "icons": {
+      "shapeMask": "SQUIRCLE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "obsidian_silk",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_SDF_SCULPTURE",
+      "animationSpeed": 0.85,
+      "wallpaper": "obsidian_silk.jpg",
+      "overlay": "DUST"
+    },
+    "widgets": [
+      "DAILY_AGENDA",
+      "NOW_PLAYING_PILL"
+    ],
+    "tagline": "Black obsidian waves \u2022 silver edge"
+  },
+  {
+    "themeId": "washi_paper_mist",
+    "name": "Washi Paper Mist",
+    "category": "MINIMAL",
+    "isDark": false,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "MINIMAL_DOCK",
+    "colors": {
+      "background": "#F4EFE4",
+      "surfaceGlass": "#D9F4EFE4",
+      "primaryAccent": "#B45309",
+      "secondaryAccent": "#78716C",
+      "textPrimary": "#0F172A",
+      "textSecondary": "#475569",
+      "borderGlow": "#66B45309"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "EXECUTIVE_GEOMETRIC"
+    },
+    "icons": {
+      "shapeMask": "ROUNDED_SQUARE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "washi_paper_mist",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_MANDALA_3D",
+      "animationSpeed": 0.85,
+      "wallpaper": "washi_paper_mist.jpg",
+      "overlay": "NONE"
+    },
+    "widgets": [
+      "CALENDAR_CARD",
+      "QUICK_NOTES"
+    ],
+    "tagline": "Handmade paper \u2022 ink mountains"
+  },
+  {
+    "themeId": "arc_core_reactor",
+    "name": "Arc Core Reactor",
+    "category": "SUPERHERO",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#040A12",
+      "surfaceGlass": "#2E040A12",
+      "primaryAccent": "#38BDF8",
+      "secondaryAccent": "#BAE6FD",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#6638BDF8"
+    },
+    "typography": {
+      "clockFont": "orbitron_bold",
+      "bodyFont": "inter_medium",
+      "clockStyle": "CONCENTRIC_HUD_DIAL"
+    },
+    "icons": {
+      "shapeMask": "SQUIRCLE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "arc_core_reactor",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_VIBRANIUM_SHIELD_3D",
+      "animationSpeed": 0.85,
+      "wallpaper": "arc_core_reactor.jpg",
+      "overlay": "ARC"
+    },
+    "widgets": [
+      "HUD_TELEMETRY_RINGS",
+      "LIVE_WEATHER_PILL"
+    ],
+    "tagline": "Palladium heart \u2022 live plasma pulse"
+  },
+  {
+    "themeId": "arc_gold_reactor",
+    "name": "Arc Reactor Mark Gold",
+    "category": "SUPERHERO",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#0E0803",
+      "surfaceGlass": "#2E0E0803",
+      "primaryAccent": "#F59E0B",
+      "secondaryAccent": "#FDE68A",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#66F59E0B"
+    },
+    "typography": {
+      "clockFont": "orbitron_bold",
+      "bodyFont": "inter_medium",
+      "clockStyle": "CONCENTRIC_HUD_DIAL"
+    },
+    "icons": {
+      "shapeMask": "HEXAGON",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "arc_gold_reactor",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_VIBRANIUM_SHIELD_3D",
+      "animationSpeed": 0.85,
+      "wallpaper": "arc_gold_reactor.jpg",
+      "overlay": "ARC"
+    },
+    "widgets": [
+      "HUD_TELEMETRY_RINGS",
+      "LIVE_WEATHER_PILL"
+    ],
+    "tagline": "Forged gold core \u2022 molten ring glow"
+  },
+  {
+    "themeId": "arc_crimson_reactor",
+    "name": "Arc Reactor Crimson",
+    "category": "SUPERHERO",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#120406",
+      "surfaceGlass": "#2E120406",
+      "primaryAccent": "#EF4444",
+      "secondaryAccent": "#FCA5A5",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#66EF4444"
+    },
+    "typography": {
+      "clockFont": "orbitron_bold",
+      "bodyFont": "inter_medium",
+      "clockStyle": "CONCENTRIC_HUD_DIAL"
+    },
+    "icons": {
+      "shapeMask": "CIRCLE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "arc_crimson_reactor",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_VIBRANIUM_SHIELD_3D",
+      "animationSpeed": 0.85,
+      "wallpaper": "arc_crimson_reactor.jpg",
+      "overlay": "ARC"
+    },
+    "widgets": [
+      "HUD_TELEMETRY_RINGS",
+      "LIVE_WEATHER_PILL"
+    ],
+    "tagline": "Crimson plasma \u2022 unstable power"
+  },
+  {
+    "themeId": "storm_hammer_forge",
+    "name": "Mjolnir Storm Forge",
+    "category": "SUPERHERO",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#05080E",
+      "surfaceGlass": "#2E05080E",
+      "primaryAccent": "#60A5FA",
+      "secondaryAccent": "#E0F2FE",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#6660A5FA"
+    },
+    "typography": {
+      "clockFont": "orbitron_bold",
+      "bodyFont": "inter_medium",
+      "clockStyle": "CONCENTRIC_HUD_DIAL"
+    },
+    "icons": {
+      "shapeMask": "SQUIRCLE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "storm_hammer_forge",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_VIBRANIUM_SHIELD_3D",
+      "animationSpeed": 0.85,
+      "wallpaper": "storm_hammer_forge.jpg",
+      "overlay": "STORM"
+    },
+    "widgets": [
+      "HUD_TELEMETRY_RINGS",
+      "LIVE_WEATHER_PILL"
+    ],
+    "tagline": "Thunder-forged crest \u2022 storm charged"
+  },
+  {
+    "themeId": "storm_hammer_frost",
+    "name": "Frost Hammer Glacier",
+    "category": "SUPERHERO",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#040A12",
+      "surfaceGlass": "#2E040A12",
+      "primaryAccent": "#7DD3FC",
+      "secondaryAccent": "#FFFFFF",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#667DD3FC"
+    },
+    "typography": {
+      "clockFont": "orbitron_bold",
+      "bodyFont": "inter_medium",
+      "clockStyle": "CONCENTRIC_HUD_DIAL"
+    },
+    "icons": {
+      "shapeMask": "HEXAGON",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "storm_hammer_frost",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_VIBRANIUM_SHIELD_3D",
+      "animationSpeed": 0.85,
+      "wallpaper": "storm_hammer_frost.jpg",
+      "overlay": "SNOW"
+    },
+    "widgets": [
+      "HUD_TELEMETRY_RINGS",
+      "LIVE_WEATHER_PILL"
+    ],
+    "tagline": "Glacial storm \u2022 frozen lightning"
+  },
+  {
+    "themeId": "sentinel_star_shield",
+    "name": "Sentinel Star Shield",
+    "category": "SUPERHERO",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#0A0E18",
+      "surfaceGlass": "#2E0A0E18",
+      "primaryAccent": "#E11D48",
+      "secondaryAccent": "#F8FAFC",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#66E11D48"
+    },
+    "typography": {
+      "clockFont": "orbitron_bold",
+      "bodyFont": "inter_medium",
+      "clockStyle": "CONCENTRIC_HUD_DIAL"
+    },
+    "icons": {
+      "shapeMask": "CIRCLE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "sentinel_star_shield",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_VIBRANIUM_SHIELD_3D",
+      "animationSpeed": 0.85,
+      "wallpaper": "sentinel_star_shield.jpg",
+      "overlay": "SHIELD"
+    },
+    "widgets": [
+      "HUD_TELEMETRY_RINGS",
+      "LIVE_WEATHER_PILL"
+    ],
+    "tagline": "Vibranium shield \u2022 concentric star rings"
+  },
+  {
+    "themeId": "sentinel_stealth_shield",
+    "name": "Stealth Ops Shield",
+    "category": "SUPERHERO",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#05070C",
+      "surfaceGlass": "#2E05070C",
+      "primaryAccent": "#94A3B8",
+      "secondaryAccent": "#E2E8F0",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#6694A3B8"
+    },
+    "typography": {
+      "clockFont": "orbitron_bold",
+      "bodyFont": "inter_medium",
+      "clockStyle": "CONCENTRIC_HUD_DIAL"
+    },
+    "icons": {
+      "shapeMask": "SHIELD",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "sentinel_stealth_shield",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_VIBRANIUM_SHIELD_3D",
+      "animationSpeed": 0.85,
+      "wallpaper": "sentinel_stealth_shield.jpg",
+      "overlay": "SHIELD"
+    },
+    "widgets": [
+      "HUD_TELEMETRY_RINGS",
+      "LIVE_WEATHER_PILL"
+    ],
+    "tagline": "Matte graphite ops \u2022 silent strength"
+  },
+  {
+    "themeId": "arachnid_midnight_web",
+    "name": "Midnight Arachnid Web",
+    "category": "SUPERHERO",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#06040B",
+      "surfaceGlass": "#2E06040B",
+      "primaryAccent": "#EF4444",
+      "secondaryAccent": "#3B82F6",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#66EF4444"
+    },
+    "typography": {
+      "clockFont": "orbitron_bold",
+      "bodyFont": "inter_medium",
+      "clockStyle": "CONCENTRIC_HUD_DIAL"
+    },
+    "icons": {
+      "shapeMask": "CIRCLE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "arachnid_midnight_web",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_VIBRANIUM_SHIELD_3D",
+      "animationSpeed": 0.85,
+      "wallpaper": "arachnid_midnight_web.jpg",
+      "overlay": "PULSE"
+    },
+    "widgets": [
+      "HUD_TELEMETRY_RINGS",
+      "LIVE_WEATHER_PILL"
+    ],
+    "tagline": "Neon web lines \u2022 city bokeh glow"
+  },
+  {
+    "themeId": "vibranium_kinetic_weave",
+    "name": "Vibranium Kinetic Weave",
+    "category": "SUPERHERO",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#07050F",
+      "surfaceGlass": "#2E07050F",
+      "primaryAccent": "#A78BFA",
+      "secondaryAccent": "#22D3EE",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#66A78BFA"
+    },
+    "typography": {
+      "clockFont": "orbitron_bold",
+      "bodyFont": "inter_medium",
+      "clockStyle": "CONCENTRIC_HUD_DIAL"
+    },
+    "icons": {
+      "shapeMask": "HEXAGON",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "vibranium_kinetic_weave",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_VIBRANIUM_SHIELD_3D",
+      "animationSpeed": 0.85,
+      "wallpaper": "vibranium_kinetic_weave.jpg",
+      "overlay": "PULSE"
+    },
+    "widgets": [
+      "HUD_TELEMETRY_RINGS",
+      "LIVE_WEATHER_PILL"
+    ],
+    "tagline": "Kinetic carbon hex armor \u2022 violet pulse"
+  },
+  {
+    "themeId": "sorcerer_mandala",
+    "name": "Sorcerer Supreme Mandala",
+    "category": "SUPERHERO",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#0A0603",
+      "surfaceGlass": "#2E0A0603",
+      "primaryAccent": "#F59E0B",
+      "secondaryAccent": "#FDE68A",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#66F59E0B"
+    },
+    "typography": {
+      "clockFont": "serif_semibold",
+      "bodyFont": "inter_medium",
+      "clockStyle": "ANALOG_CLASSIC"
+    },
+    "icons": {
+      "shapeMask": "CIRCLE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "sorcerer_mandala",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_VIBRANIUM_SHIELD_3D",
+      "animationSpeed": 0.85,
+      "wallpaper": "sorcerer_mandala.jpg",
+      "overlay": "EMBER"
+    },
+    "widgets": [
+      "HUD_TELEMETRY_RINGS",
+      "LIVE_WEATHER_PILL"
+    ],
+    "tagline": "Sacred golden portal \u2022 drifting embers"
+  },
+  {
+    "themeId": "gamma_isotope_core",
+    "name": "Gamma Isotope Core",
+    "category": "SUPERHERO",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#03110A",
+      "surfaceGlass": "#2E03110A",
+      "primaryAccent": "#22C55E",
+      "secondaryAccent": "#BBF7D0",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#6622C55E"
+    },
+    "typography": {
+      "clockFont": "orbitron_bold",
+      "bodyFont": "inter_medium",
+      "clockStyle": "CONCENTRIC_HUD_DIAL"
+    },
+    "icons": {
+      "shapeMask": "HEXAGON",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "gamma_isotope_core",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_VIBRANIUM_SHIELD_3D",
+      "animationSpeed": 0.85,
+      "wallpaper": "gamma_isotope_core.jpg",
+      "overlay": "PULSE"
+    },
+    "widgets": [
+      "HUD_TELEMETRY_RINGS",
+      "LIVE_WEATHER_PILL"
+    ],
+    "tagline": "Emerald hex lattice \u2022 gamma energy"
+  },
+  {
+    "themeId": "scarlet_velocity",
+    "name": "Scarlet Velocity",
+    "category": "SUPERHERO",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#0C0303",
+      "surfaceGlass": "#2E0C0303",
+      "primaryAccent": "#F59E0B",
+      "secondaryAccent": "#EF4444",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#66F59E0B"
+    },
+    "typography": {
+      "clockFont": "orbitron_bold",
+      "bodyFont": "inter_medium",
+      "clockStyle": "CONCENTRIC_HUD_DIAL"
+    },
+    "icons": {
+      "shapeMask": "ROUNDED_SQUARE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "scarlet_velocity",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_VIBRANIUM_SHIELD_3D",
+      "animationSpeed": 0.85,
+      "wallpaper": "scarlet_velocity.jpg",
+      "overlay": "WARP"
+    },
+    "widgets": [
+      "HUD_TELEMETRY_RINGS",
+      "LIVE_WEATHER_PILL"
+    ],
+    "tagline": "Golden speed lightning \u2022 scarlet streaks"
+  },
+  {
+    "themeId": "emerald_guardian_light",
+    "name": "Emerald Guardian Light",
+    "category": "SUPERHERO",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#02100A",
+      "surfaceGlass": "#2E02100A",
+      "primaryAccent": "#34D399",
+      "secondaryAccent": "#A7F3D0",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#6634D399"
+    },
+    "typography": {
+      "clockFont": "orbitron_bold",
+      "bodyFont": "inter_medium",
+      "clockStyle": "CONCENTRIC_HUD_DIAL"
+    },
+    "icons": {
+      "shapeMask": "CIRCLE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "emerald_guardian_light",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_VIBRANIUM_SHIELD_3D",
+      "animationSpeed": 0.85,
+      "wallpaper": "emerald_guardian_light.jpg",
+      "overlay": "DUST"
+    },
+    "widgets": [
+      "HUD_TELEMETRY_RINGS",
+      "LIVE_WEATHER_PILL"
+    ],
+    "tagline": "Willpower light \u2022 emerald wings"
+  },
+  {
+    "themeId": "nova_starjump",
+    "name": "Nova Starjump",
+    "category": "SUPERHERO",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#040614",
+      "surfaceGlass": "#2E040614",
+      "primaryAccent": "#818CF8",
+      "secondaryAccent": "#38BDF8",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#66818CF8"
+    },
+    "typography": {
+      "clockFont": "orbitron_bold",
+      "bodyFont": "inter_medium",
+      "clockStyle": "CONCENTRIC_HUD_DIAL"
+    },
+    "icons": {
+      "shapeMask": "HEXAGON",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "nova_starjump",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_VIBRANIUM_SHIELD_3D",
+      "animationSpeed": 0.85,
+      "wallpaper": "nova_starjump.jpg",
+      "overlay": "WARP"
+    },
+    "widgets": [
+      "HUD_TELEMETRY_RINGS",
+      "LIVE_WEATHER_PILL"
+    ],
+    "tagline": "Hyperspace jump \u2022 starlight tunnel"
+  },
+  {
+    "themeId": "earth_orbit",
+    "name": "Earth 3D Orbit",
+    "category": "COSMIC",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#02060E",
+      "surfaceGlass": "#2E02060E",
+      "primaryAccent": "#38BDF8",
+      "secondaryAccent": "#93C5FD",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#6638BDF8"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "EXECUTIVE_GEOMETRIC"
+    },
+    "icons": {
+      "shapeMask": "SQUIRCLE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "earth_orbit",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_EARTH_REAL_3D",
+      "animationSpeed": 0.85,
+      "wallpaper": "earth_orbit.jpg",
+      "overlay": "ORBIT"
+    },
+    "widgets": [
+      "LIVE_WEATHER_PILL",
+      "STAR_COMPASS_DIAL"
+    ],
+    "tagline": "Blue planet horizon \u2022 live orbit"
+  },
+  {
+    "themeId": "earth_blue_marble",
+    "name": "Blue Marble Rising",
+    "category": "COSMIC",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#01050C",
+      "surfaceGlass": "#2E01050C",
+      "primaryAccent": "#0EA5E9",
+      "secondaryAccent": "#E0F2FE",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#660EA5E9"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "EXECUTIVE_GEOMETRIC"
+    },
+    "icons": {
+      "shapeMask": "CIRCLE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "earth_blue_marble",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_EARTH_REAL_3D",
+      "animationSpeed": 0.85,
+      "wallpaper": "earth_blue_marble.jpg",
+      "overlay": "ORBIT"
+    },
+    "widgets": [
+      "LIVE_WEATHER_PILL",
+      "STAR_COMPASS_DIAL"
+    ],
+    "tagline": "NASA Blue Marble \u2022 orbital sunrise"
+  },
+  {
+    "themeId": "earth_night_lights",
+    "name": "Earth Night Lights",
+    "category": "COSMIC",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#02040A",
+      "surfaceGlass": "#2E02040A",
+      "primaryAccent": "#F59E0B",
+      "secondaryAccent": "#38BDF8",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#66F59E0B"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "EXECUTIVE_GEOMETRIC"
+    },
+    "icons": {
+      "shapeMask": "ROUNDED_SQUARE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "earth_night_lights",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_EARTH_REAL_3D",
+      "animationSpeed": 0.85,
+      "wallpaper": "earth_night_lights.jpg",
+      "overlay": "ORBIT"
+    },
+    "widgets": [
+      "LIVE_WEATHER_PILL",
+      "STAR_COMPASS_DIAL"
+    ],
+    "tagline": "City lights from orbit \u2022 night side"
+  },
+  {
+    "themeId": "lunar_eclipse",
+    "name": "Blood Moon Eclipse",
+    "category": "COSMIC",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#04050B",
+      "surfaceGlass": "#2E04050B",
+      "primaryAccent": "#FB923C",
+      "secondaryAccent": "#FDBA74",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#66FB923C"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "EXECUTIVE_GEOMETRIC"
+    },
+    "icons": {
+      "shapeMask": "CIRCLE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "lunar_eclipse",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_EARTH_REAL_3D",
+      "animationSpeed": 0.85,
+      "wallpaper": "lunar_eclipse.jpg",
+      "overlay": "COSMIC"
+    },
+    "widgets": [
+      "LIVE_WEATHER_PILL",
+      "STAR_COMPASS_DIAL"
+    ],
+    "tagline": "Total lunar eclipse \u2022 copper moon"
+  },
+  {
+    "themeId": "mars_red_frontier",
+    "name": "Mars Red Frontier",
+    "category": "COSMIC",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#0C0504",
+      "surfaceGlass": "#2E0C0504",
+      "primaryAccent": "#F97316",
+      "secondaryAccent": "#FDBA74",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#66F97316"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "EXECUTIVE_GEOMETRIC"
+    },
+    "icons": {
+      "shapeMask": "SQUIRCLE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "mars_red_frontier",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_EARTH_REAL_3D",
+      "animationSpeed": 0.85,
+      "wallpaper": "mars_red_frontier.jpg",
+      "overlay": "DUST"
+    },
+    "widgets": [
+      "LIVE_WEATHER_PILL",
+      "STAR_COMPASS_DIAL"
+    ],
+    "tagline": "The red planet \u2022 rust dust skies"
+  },
+  {
+    "themeId": "jupiter_storms",
+    "name": "Jupiter Great Storm",
+    "category": "COSMIC",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#0A0604",
+      "surfaceGlass": "#2E0A0604",
+      "primaryAccent": "#F59E0B",
+      "secondaryAccent": "#FDBA74",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#66F59E0B"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "EXECUTIVE_GEOMETRIC"
+    },
+    "icons": {
+      "shapeMask": "CIRCLE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "jupiter_storms",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_EARTH_REAL_3D",
+      "animationSpeed": 0.85,
+      "wallpaper": "jupiter_storms.jpg",
+      "overlay": "COSMIC"
+    },
+    "widgets": [
+      "LIVE_WEATHER_PILL",
+      "STAR_COMPASS_DIAL"
+    ],
+    "tagline": "Gas giant swirls \u2022 amber bands"
+  },
+  {
+    "themeId": "saturn_cassini",
+    "name": "Saturn Cassini Rings",
+    "category": "COSMIC",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#05060C",
+      "surfaceGlass": "#2E05060C",
+      "primaryAccent": "#E7C27D",
+      "secondaryAccent": "#CBD5E1",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#66E7C27D"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "EXECUTIVE_GEOMETRIC"
+    },
+    "icons": {
+      "shapeMask": "SQUIRCLE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "saturn_cassini",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_EARTH_REAL_3D",
+      "animationSpeed": 0.85,
+      "wallpaper": "saturn_cassini.jpg",
+      "overlay": "COSMIC"
+    },
+    "widgets": [
+      "LIVE_WEATHER_PILL",
+      "STAR_COMPASS_DIAL"
+    ],
+    "tagline": "Ringed giant \u2022 golden cassini arc"
+  },
+  {
+    "themeId": "carina_nebula",
+    "name": "Carina Cosmic Cliffs",
+    "category": "COSMIC",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#03050D",
+      "surfaceGlass": "#2E03050D",
+      "primaryAccent": "#FB923C",
+      "secondaryAccent": "#38BDF8",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#66FB923C"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "EXECUTIVE_GEOMETRIC"
+    },
+    "icons": {
+      "shapeMask": "SQUIRCLE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "carina_nebula",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_EARTH_REAL_3D",
+      "animationSpeed": 0.85,
+      "wallpaper": "carina_nebula.jpg",
+      "overlay": "NEBULA"
+    },
+    "widgets": [
+      "LIVE_WEATHER_PILL",
+      "STAR_COMPASS_DIAL"
+    ],
+    "tagline": "James Webb cliffs \u2022 star nursery"
+  },
+  {
+    "themeId": "pillars_of_creation",
+    "name": "Pillars of Creation",
+    "category": "COSMIC",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#04050B",
+      "surfaceGlass": "#2E04050B",
+      "primaryAccent": "#FBBF24",
+      "secondaryAccent": "#F472B6",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#66FBBF24"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "EXECUTIVE_GEOMETRIC"
+    },
+    "icons": {
+      "shapeMask": "ROUNDED_SQUARE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "pillars_of_creation",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_EARTH_REAL_3D",
+      "animationSpeed": 0.85,
+      "wallpaper": "pillars_of_creation.jpg",
+      "overlay": "COSMIC"
+    },
+    "widgets": [
+      "LIVE_WEATHER_PILL",
+      "STAR_COMPASS_DIAL"
+    ],
+    "tagline": "Hubble pillars \u2022 cosmic dust columns"
+  },
+  {
+    "themeId": "lagoon_nebula",
+    "name": "Lagoon Nebula Heart",
+    "category": "COSMIC",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#07030C",
+      "surfaceGlass": "#2E07030C",
+      "primaryAccent": "#F472B6",
+      "secondaryAccent": "#818CF8",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#66F472B6"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "EXECUTIVE_GEOMETRIC"
+    },
+    "icons": {
+      "shapeMask": "CIRCLE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "lagoon_nebula",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_EARTH_REAL_3D",
+      "animationSpeed": 0.85,
+      "wallpaper": "lagoon_nebula.jpg",
+      "overlay": "NEBULA"
+    },
+    "widgets": [
+      "LIVE_WEATHER_PILL",
+      "STAR_COMPASS_DIAL"
+    ],
+    "tagline": "Hubble lagoon \u2022 violet star heart"
+  },
+  {
+    "themeId": "galactic_core",
+    "name": "Andromeda Galaxy",
+    "category": "COSMIC",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#03040A",
+      "surfaceGlass": "#2E03040A",
+      "primaryAccent": "#A78BFA",
+      "secondaryAccent": "#93C5FD",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#66A78BFA"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "EXECUTIVE_GEOMETRIC"
+    },
+    "icons": {
+      "shapeMask": "SQUIRCLE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "galactic_core",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_EARTH_REAL_3D",
+      "animationSpeed": 0.85,
+      "wallpaper": "galactic_core.jpg",
+      "overlay": "COSMIC"
+    },
+    "widgets": [
+      "LIVE_WEATHER_PILL",
+      "STAR_COMPASS_DIAL"
+    ],
+    "tagline": "Spiral galaxy \u2022 violet starlight"
+  },
+  {
+    "themeId": "event_horizon",
+    "name": "Event Horizon",
+    "category": "COSMIC",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#030304",
+      "surfaceGlass": "#2E030304",
+      "primaryAccent": "#F59E0B",
+      "secondaryAccent": "#FDE68A",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#66F59E0B"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "EXECUTIVE_GEOMETRIC"
+    },
+    "icons": {
+      "shapeMask": "CIRCLE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "event_horizon",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_EARTH_REAL_3D",
+      "animationSpeed": 0.85,
+      "wallpaper": "event_horizon.jpg",
+      "overlay": "WARP"
+    },
+    "widgets": [
+      "LIVE_WEATHER_PILL",
+      "STAR_COMPASS_DIAL"
+    ],
+    "tagline": "Black hole accretion disc \u2022 photon ring"
+  },
+  {
+    "themeId": "solar_corona",
+    "name": "Solar Corona",
+    "category": "COSMIC",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#060302",
+      "surfaceGlass": "#2E060302",
+      "primaryAccent": "#FB923C",
+      "secondaryAccent": "#FDE68A",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#66FB923C"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "EXECUTIVE_GEOMETRIC"
+    },
+    "icons": {
+      "shapeMask": "CIRCLE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "solar_corona",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_EARTH_REAL_3D",
+      "animationSpeed": 0.85,
+      "wallpaper": "solar_corona.jpg",
+      "overlay": "EMBER"
+    },
+    "widgets": [
+      "LIVE_WEATHER_PILL",
+      "STAR_COMPASS_DIAL"
+    ],
+    "tagline": "Total eclipse corona \u2022 diamond ring"
+  },
+  {
+    "themeId": "aurora_borealis",
+    "name": "Nordic Aurora",
+    "category": "NATURE",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#030B12",
+      "surfaceGlass": "#2E030B12",
+      "primaryAccent": "#34D399",
+      "secondaryAccent": "#38BDF8",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#6634D399"
+    },
+    "typography": {
+      "clockFont": "serif_semibold",
+      "bodyFont": "inter_medium",
+      "clockStyle": "ANALOG_CLASSIC"
+    },
+    "icons": {
+      "shapeMask": "ROUNDED_SQUARE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "aurora_borealis",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_AURORA_CURTAINS",
+      "animationSpeed": 0.85,
+      "wallpaper": "aurora_borealis.jpg",
+      "overlay": "AURORA"
+    },
+    "widgets": [
+      "WEATHER_CARD",
+      "STEP_GOAL"
+    ],
+    "tagline": "Northern lights over fjord peaks"
+  },
+  {
+    "themeId": "kyoto_sakura",
+    "name": "Kyoto Sakura",
+    "category": "NATURE",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#1A0A12",
+      "surfaceGlass": "#2E1A0A12",
+      "primaryAccent": "#F472B6",
+      "secondaryAccent": "#FBCFE8",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#66F472B6"
+    },
+    "typography": {
+      "clockFont": "serif_semibold",
+      "bodyFont": "inter_medium",
+      "clockStyle": "ANALOG_CLASSIC"
+    },
+    "icons": {
+      "shapeMask": "CIRCLE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "kyoto_sakura",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_AURORA_CURTAINS",
+      "animationSpeed": 0.85,
+      "wallpaper": "kyoto_sakura.jpg",
+      "overlay": "DUST"
+    },
+    "widgets": [
+      "WEATHER_CARD",
+      "STEP_GOAL"
+    ],
+    "tagline": "Cherry blossoms \u2022 spring petals"
+  },
+  {
+    "themeId": "deep_pacific_reef",
+    "name": "Deep Pacific Reef",
+    "category": "NATURE",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#021018",
+      "surfaceGlass": "#2E021018",
+      "primaryAccent": "#06B6D4",
+      "secondaryAccent": "#67E8F9",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#6606B6D4"
+    },
+    "typography": {
+      "clockFont": "serif_semibold",
+      "bodyFont": "inter_medium",
+      "clockStyle": "ANALOG_CLASSIC"
+    },
+    "icons": {
+      "shapeMask": "CIRCLE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "deep_pacific_reef",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_AURORA_CURTAINS",
+      "animationSpeed": 0.85,
+      "wallpaper": "deep_pacific_reef.jpg",
+      "overlay": "BUBBLE"
+    },
+    "widgets": [
+      "WEATHER_CARD",
+      "STEP_GOAL"
+    ],
+    "tagline": "Coral gardens \u2022 turquoise currents"
+  },
+  {
+    "themeId": "cedar_forest_rays",
+    "name": "Cedar Forest Rays",
+    "category": "NATURE",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#05100A",
+      "surfaceGlass": "#2E05100A",
+      "primaryAccent": "#4ADE80",
+      "secondaryAccent": "#BBF7D0",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#664ADE80"
+    },
+    "typography": {
+      "clockFont": "serif_semibold",
+      "bodyFont": "inter_medium",
+      "clockStyle": "ANALOG_CLASSIC"
+    },
+    "icons": {
+      "shapeMask": "ROUNDED_SQUARE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "cedar_forest_rays",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_AURORA_CURTAINS",
+      "animationSpeed": 0.85,
+      "wallpaper": "cedar_forest_rays.jpg",
+      "overlay": "FIREFLY"
+    },
+    "widgets": [
+      "WEATHER_CARD",
+      "STEP_GOAL"
+    ],
+    "tagline": "Crepuscular rays \u2022 emerald woods"
+  },
+  {
+    "themeId": "alpine_snow_ibex",
+    "name": "Alpine Snow Ibex",
+    "category": "NATURE",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#0A1220",
+      "surfaceGlass": "#2E0A1220",
+      "primaryAccent": "#93C5FD",
+      "secondaryAccent": "#FFFFFF",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#6693C5FD"
+    },
+    "typography": {
+      "clockFont": "serif_semibold",
+      "bodyFont": "inter_medium",
+      "clockStyle": "ANALOG_CLASSIC"
+    },
+    "icons": {
+      "shapeMask": "SQUIRCLE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "alpine_snow_ibex",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_AURORA_CURTAINS",
+      "animationSpeed": 0.85,
+      "wallpaper": "alpine_snow_ibex.jpg",
+      "overlay": "SNOW"
+    },
+    "widgets": [
+      "WEATHER_CARD",
+      "STEP_GOAL"
+    ],
+    "tagline": "Swiss alps \u2022 snowbound ridges"
+  },
+  {
+    "themeId": "sahara_dunes",
+    "name": "Sahara Golden Dunes",
+    "category": "NATURE",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#140C05",
+      "surfaceGlass": "#2E140C05",
+      "primaryAccent": "#F59E0B",
+      "secondaryAccent": "#FDE68A",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#66F59E0B"
+    },
+    "typography": {
+      "clockFont": "serif_semibold",
+      "bodyFont": "inter_medium",
+      "clockStyle": "ANALOG_CLASSIC"
+    },
+    "icons": {
+      "shapeMask": "CIRCLE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "sahara_dunes",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_AURORA_CURTAINS",
+      "animationSpeed": 0.85,
+      "wallpaper": "sahara_dunes.jpg",
+      "overlay": "DUST"
+    },
+    "widgets": [
+      "WEATHER_CARD",
+      "STEP_GOAL"
+    ],
+    "tagline": "Wind-carved dunes \u2022 amber horizon"
+  },
+  {
+    "themeId": "basalt_volcano",
+    "name": "Basalt Volcano",
+    "category": "NATURE",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#0E0503",
+      "surfaceGlass": "#2E0E0503",
+      "primaryAccent": "#F97316",
+      "secondaryAccent": "#FCA5A5",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#66F97316"
+    },
+    "typography": {
+      "clockFont": "serif_semibold",
+      "bodyFont": "inter_medium",
+      "clockStyle": "ANALOG_CLASSIC"
+    },
+    "icons": {
+      "shapeMask": "SQUIRCLE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "basalt_volcano",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_AURORA_CURTAINS",
+      "animationSpeed": 0.85,
+      "wallpaper": "basalt_volcano.jpg",
+      "overlay": "EMBER"
+    },
+    "widgets": [
+      "WEATHER_CARD",
+      "STEP_GOAL"
+    ],
+    "tagline": "Living lava fountain \u2022 Iceland fire"
+  },
+  {
+    "themeId": "rainy_tokyo",
+    "name": "Tokyo Rain Lights",
+    "category": "NATURE",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#080A14",
+      "surfaceGlass": "#2E080A14",
+      "primaryAccent": "#F472B6",
+      "secondaryAccent": "#38BDF8",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#66F472B6"
+    },
+    "typography": {
+      "clockFont": "serif_semibold",
+      "bodyFont": "inter_medium",
+      "clockStyle": "ANALOG_CLASSIC"
+    },
+    "icons": {
+      "shapeMask": "ROUNDED_SQUARE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "rainy_tokyo",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_AURORA_CURTAINS",
+      "animationSpeed": 0.85,
+      "wallpaper": "rainy_tokyo.jpg",
+      "overlay": "RAIN"
+    },
+    "widgets": [
+      "WEATHER_CARD",
+      "STEP_GOAL"
+    ],
+    "tagline": "Neon streets \u2022 midnight rain"
+  },
+  {
+    "themeId": "zhangjiajie_mist",
+    "name": "Zhangjiajie Mist",
+    "category": "NATURE",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#06100F",
+      "surfaceGlass": "#2E06100F",
+      "primaryAccent": "#5EEAD4",
+      "secondaryAccent": "#99F6E4",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#665EEAD4"
+    },
+    "typography": {
+      "clockFont": "serif_semibold",
+      "bodyFont": "inter_medium",
+      "clockStyle": "ANALOG_CLASSIC"
+    },
+    "icons": {
+      "shapeMask": "SQUIRCLE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "zhangjiajie_mist",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_AURORA_CURTAINS",
+      "animationSpeed": 0.85,
+      "wallpaper": "zhangjiajie_mist.jpg",
+      "overlay": "AURORA"
+    },
+    "widgets": [
+      "WEATHER_CARD",
+      "STEP_GOAL"
+    ],
+    "tagline": "Floating sandstone pillars \u2022 sea of mist"
+  },
+  {
+    "themeId": "skogafoss_falls",
+    "name": "Sk\u00f3gafoss Falls",
+    "category": "NATURE",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#04101A",
+      "surfaceGlass": "#2E04101A",
+      "primaryAccent": "#60A5FA",
+      "secondaryAccent": "#A7F3D0",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#6660A5FA"
+    },
+    "typography": {
+      "clockFont": "serif_semibold",
+      "bodyFont": "inter_medium",
+      "clockStyle": "ANALOG_CLASSIC"
+    },
+    "icons": {
+      "shapeMask": "ROUNDED_SQUARE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "skogafoss_falls",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_AURORA_CURTAINS",
+      "animationSpeed": 0.85,
+      "wallpaper": "skogafoss_falls.jpg",
+      "overlay": "RAIN"
+    },
+    "widgets": [
+      "WEATHER_CARD",
+      "STEP_GOAL"
+    ],
+    "tagline": "Iceland waterfall \u2022 mist and rainbows"
+  },
+  {
+    "themeId": "maldives_lagoon",
+    "name": "Maldives Lagoon",
+    "category": "NATURE",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#03161C",
+      "surfaceGlass": "#2E03161C",
+      "primaryAccent": "#22D3EE",
+      "secondaryAccent": "#A5F3FC",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#6622D3EE"
+    },
+    "typography": {
+      "clockFont": "serif_semibold",
+      "bodyFont": "inter_medium",
+      "clockStyle": "ANALOG_CLASSIC"
+    },
+    "icons": {
+      "shapeMask": "CIRCLE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "maldives_lagoon",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_AURORA_CURTAINS",
+      "animationSpeed": 0.85,
+      "wallpaper": "maldives_lagoon.jpg",
+      "overlay": "BUBBLE"
+    },
+    "widgets": [
+      "WEATHER_CARD",
+      "STEP_GOAL"
+    ],
+    "tagline": "Turquoise lagoon \u2022 overwater villas"
+  },
+  {
+    "themeId": "lavender_fields",
+    "name": "Lavender Dream",
+    "category": "NATURE",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#120B1E",
+      "surfaceGlass": "#2E120B1E",
+      "primaryAccent": "#C084FC",
+      "secondaryAccent": "#E9D5FF",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#66C084FC"
+    },
+    "typography": {
+      "clockFont": "serif_semibold",
+      "bodyFont": "inter_medium",
+      "clockStyle": "ANALOG_CLASSIC"
+    },
+    "icons": {
+      "shapeMask": "TEARDROP",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "lavender_fields",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_AURORA_CURTAINS",
+      "animationSpeed": 0.85,
+      "wallpaper": "lavender_fields.jpg",
+      "overlay": "DUST"
+    },
+    "widgets": [
+      "WEATHER_CARD",
+      "STEP_GOAL"
+    ],
+    "tagline": "Provence lavender rows \u2022 violet haze"
+  },
+  {
+    "themeId": "autumn_lake_mirror",
+    "name": "Autumn Lake Mirror",
+    "category": "NATURE",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#120A05",
+      "surfaceGlass": "#2E120A05",
+      "primaryAccent": "#F97316",
+      "secondaryAccent": "#FDE68A",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#66F97316"
+    },
+    "typography": {
+      "clockFont": "serif_semibold",
+      "bodyFont": "inter_medium",
+      "clockStyle": "ANALOG_CLASSIC"
+    },
+    "icons": {
+      "shapeMask": "SQUIRCLE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "autumn_lake_mirror",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_AURORA_CURTAINS",
+      "animationSpeed": 0.85,
+      "wallpaper": "autumn_lake_mirror.jpg",
+      "overlay": "DUST"
+    },
+    "widgets": [
+      "WEATHER_CARD",
+      "STEP_GOAL"
+    ],
+    "tagline": "Glencoe reflections \u2022 golden autumn"
+  },
+  {
+    "themeId": "snow_leopard_wild",
+    "name": "Snow Leopard Wild",
+    "category": "NATURE",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#0A0E14",
+      "surfaceGlass": "#2E0A0E14",
+      "primaryAccent": "#CBD5E1",
+      "secondaryAccent": "#93C5FD",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#66CBD5E1"
+    },
+    "typography": {
+      "clockFont": "serif_semibold",
+      "bodyFont": "inter_medium",
+      "clockStyle": "ANALOG_CLASSIC"
+    },
+    "icons": {
+      "shapeMask": "CIRCLE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "snow_leopard_wild",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_AURORA_CURTAINS",
+      "animationSpeed": 0.85,
+      "wallpaper": "snow_leopard_wild.jpg",
+      "overlay": "SNOW"
+    },
+    "widgets": [
+      "WEATHER_CARD",
+      "STEP_GOAL"
+    ],
+    "tagline": "Ghost of the mountains \u2022 wild eyes"
+  },
+  {
+    "themeId": "rainforest_biome",
+    "name": "Rainforest Biome",
+    "category": "NATURE",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#031009",
+      "surfaceGlass": "#2E031009",
+      "primaryAccent": "#34D399",
+      "secondaryAccent": "#A7F3D0",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#6634D399"
+    },
+    "typography": {
+      "clockFont": "serif_semibold",
+      "bodyFont": "inter_medium",
+      "clockStyle": "ANALOG_CLASSIC"
+    },
+    "icons": {
+      "shapeMask": "SQUIRCLE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "rainforest_biome",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_AURORA_CURTAINS",
+      "animationSpeed": 0.85,
+      "wallpaper": "rainforest_biome.jpg",
+      "overlay": "FIREFLY"
+    },
+    "widgets": [
+      "WEATHER_CARD",
+      "STEP_GOAL"
+    ],
+    "tagline": "Tropical canopy waterfall \u2022 living green"
+  },
+  {
+    "themeId": "milkyway_perseids",
+    "name": "Perseid Milky Way",
+    "category": "COSMIC",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#03040C",
+      "surfaceGlass": "#2E03040C",
+      "primaryAccent": "#818CF8",
+      "secondaryAccent": "#E0E7FF",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#66818CF8"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "EXECUTIVE_GEOMETRIC"
+    },
+    "icons": {
+      "shapeMask": "CIRCLE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "milkyway_perseids",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_EARTH_REAL_3D",
+      "animationSpeed": 0.85,
+      "wallpaper": "milkyway_perseids.jpg",
+      "overlay": "COSMIC"
+    },
+    "widgets": [
+      "LIVE_WEATHER_PILL",
+      "STAR_COMPASS_DIAL"
+    ],
+    "tagline": "Perseid meteors \u2022 alpine night sky"
+  },
+  {
+    "themeId": "hong_kong_neon",
+    "name": "Hong Kong Neon Nights",
+    "category": "CYBERPUNK",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#0A0614",
+      "surfaceGlass": "#2E0A0614",
+      "primaryAccent": "#E879F9",
+      "secondaryAccent": "#22D3EE",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#66E879F9"
+    },
+    "typography": {
+      "clockFont": "orbitron_bold",
+      "bodyFont": "inter_medium",
+      "clockStyle": "CONCENTRIC_HUD_DIAL"
+    },
+    "icons": {
+      "shapeMask": "ROUNDED_SQUARE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "hong_kong_neon",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_CYBER_GRID",
+      "animationSpeed": 0.85,
+      "wallpaper": "hong_kong_neon.jpg",
+      "overlay": "RAIN"
+    },
+    "widgets": [
+      "SYSTEM_TOGGLES",
+      "LIVE_WEATHER_PILL"
+    ],
+    "tagline": "Neon harbour \u2022 electric rain city"
+  },
+  {
+    "themeId": "neon_synthwave",
+    "name": "Synthwave Horizon",
+    "category": "CYBERPUNK",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#120428",
+      "surfaceGlass": "#2E120428",
+      "primaryAccent": "#FF2A85",
+      "secondaryAccent": "#00F5D4",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#66FF2A85"
+    },
+    "typography": {
+      "clockFont": "orbitron_bold",
+      "bodyFont": "inter_medium",
+      "clockStyle": "CONCENTRIC_HUD_DIAL"
+    },
+    "icons": {
+      "shapeMask": "ROUNDED_SQUARE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "neon_synthwave",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_CYBER_GRID",
+      "animationSpeed": 0.85,
+      "wallpaper": "neon_synthwave.jpg",
+      "overlay": "COSMIC"
+    },
+    "widgets": [
+      "SYSTEM_TOGGLES",
+      "LIVE_WEATHER_PILL"
+    ],
+    "tagline": "Retro 80s grid \u2022 chrome sunset"
+  },
+  {
+    "themeId": "monolith_cascade",
+    "name": "Monolith Cascade",
+    "category": "CYBERPUNK",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#030B06",
+      "surfaceGlass": "#2E030B06",
+      "primaryAccent": "#34D399",
+      "secondaryAccent": "#A7F3D0",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#6634D399"
+    },
+    "typography": {
+      "clockFont": "orbitron_bold",
+      "bodyFont": "inter_medium",
+      "clockStyle": "CONCENTRIC_HUD_DIAL"
+    },
+    "icons": {
+      "shapeMask": "HEXAGON",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "monolith_cascade",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_CYBER_GRID",
+      "animationSpeed": 0.85,
+      "wallpaper": "monolith_cascade.jpg",
+      "overlay": "MATRIX"
+    },
+    "widgets": [
+      "SYSTEM_TOGGLES",
+      "LIVE_WEATHER_PILL"
+    ],
+    "tagline": "Falling code cascade \u2022 green rain"
+  },
+  {
+    "themeId": "hyperdrive_corridor",
+    "name": "Hyperdrive Corridor",
+    "category": "CYBERPUNK",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#040512",
+      "surfaceGlass": "#2E040512",
+      "primaryAccent": "#818CF8",
+      "secondaryAccent": "#38BDF8",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#66818CF8"
+    },
+    "typography": {
+      "clockFont": "orbitron_bold",
+      "bodyFont": "inter_medium",
+      "clockStyle": "CONCENTRIC_HUD_DIAL"
+    },
+    "icons": {
+      "shapeMask": "HEXAGON",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "hyperdrive_corridor",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_CYBER_GRID",
+      "animationSpeed": 0.85,
+      "wallpaper": "hyperdrive_corridor.jpg",
+      "overlay": "WARP"
+    },
+    "widgets": [
+      "SYSTEM_TOGGLES",
+      "LIVE_WEATHER_PILL"
+    ],
+    "tagline": "Light-speed tunnel \u2022 warp streaks"
+  },
+  {
+    "themeId": "quantum_lattice",
+    "name": "Quantum Lattice",
+    "category": "CYBERPUNK",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#060412",
+      "surfaceGlass": "#2E060412",
+      "primaryAccent": "#A78BFA",
+      "secondaryAccent": "#22D3EE",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#66A78BFA"
+    },
+    "typography": {
+      "clockFont": "orbitron_bold",
+      "bodyFont": "inter_medium",
+      "clockStyle": "CONCENTRIC_HUD_DIAL"
+    },
+    "icons": {
+      "shapeMask": "HEXAGON",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "quantum_lattice",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_CYBER_GRID",
+      "animationSpeed": 0.85,
+      "wallpaper": "quantum_lattice.jpg",
+      "overlay": "PULSE"
+    },
+    "widgets": [
+      "SYSTEM_TOGGLES",
+      "LIVE_WEATHER_PILL"
+    ],
+    "tagline": "Hex energy lattice \u2022 quantum core"
+  },
+  {
+    "themeId": "orbital_telemetry",
+    "name": "Orbital Telemetry",
+    "category": "CYBERPUNK",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#050A0E",
+      "surfaceGlass": "#2E050A0E",
+      "primaryAccent": "#F59E0B",
+      "secondaryAccent": "#38BDF8",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#66F59E0B"
+    },
+    "typography": {
+      "clockFont": "orbitron_bold",
+      "bodyFont": "inter_medium",
+      "clockStyle": "CONCENTRIC_HUD_DIAL"
+    },
+    "icons": {
+      "shapeMask": "SQUIRCLE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "orbital_telemetry",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_CYBER_GRID",
+      "animationSpeed": 0.85,
+      "wallpaper": "orbital_telemetry.jpg",
+      "overlay": "ORBIT"
+    },
+    "widgets": [
+      "SYSTEM_TOGGLES",
+      "LIVE_WEATHER_PILL"
+    ],
+    "tagline": "Precision HUD rings \u2022 live radar sweep"
+  },
+  {
+    "themeId": "fusion_chamber",
+    "name": "Fusion Chamber",
+    "category": "CYBERPUNK",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#0C0405",
+      "surfaceGlass": "#2E0C0405",
+      "primaryAccent": "#F97316",
+      "secondaryAccent": "#EF4444",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#66F97316"
+    },
+    "typography": {
+      "clockFont": "orbitron_bold",
+      "bodyFont": "inter_medium",
+      "clockStyle": "CONCENTRIC_HUD_DIAL"
+    },
+    "icons": {
+      "shapeMask": "CIRCLE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "fusion_chamber",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_CYBER_GRID",
+      "animationSpeed": 0.85,
+      "wallpaper": "fusion_chamber.jpg",
+      "overlay": "PULSE"
+    },
+    "widgets": [
+      "SYSTEM_TOGGLES",
+      "LIVE_WEATHER_PILL"
+    ],
+    "tagline": "Contained plasma core \u2022 machined rings"
+  },
+  {
+    "themeId": "circuit_stealth",
+    "name": "Circuit Stealth",
+    "category": "CYBERPUNK",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#040A09",
+      "surfaceGlass": "#2E040A09",
+      "primaryAccent": "#A3E635",
+      "secondaryAccent": "#22D3EE",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#66A3E635"
+    },
+    "typography": {
+      "clockFont": "orbitron_bold",
+      "bodyFont": "inter_medium",
+      "clockStyle": "CONCENTRIC_HUD_DIAL"
+    },
+    "icons": {
+      "shapeMask": "HEXAGON",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "circuit_stealth",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_CYBER_GRID",
+      "animationSpeed": 0.85,
+      "wallpaper": "circuit_stealth.jpg",
+      "overlay": "PULSE"
+    },
+    "widgets": [
+      "SYSTEM_TOGGLES",
+      "LIVE_WEATHER_PILL"
+    ],
+    "tagline": "Neon PCB traces \u2022 logic gates"
+  },
+  {
+    "themeId": "cobalt_grid",
+    "name": "Cobalt Grid",
+    "category": "CYBERPUNK",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#050A16",
+      "surfaceGlass": "#2E050A16",
+      "primaryAccent": "#38BDF8",
+      "secondaryAccent": "#818CF8",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#6638BDF8"
+    },
+    "typography": {
+      "clockFont": "orbitron_bold",
+      "bodyFont": "inter_medium",
+      "clockStyle": "CONCENTRIC_HUD_DIAL"
+    },
+    "icons": {
+      "shapeMask": "SQUIRCLE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "cobalt_grid",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_CYBER_GRID",
+      "animationSpeed": 0.85,
+      "wallpaper": "cobalt_grid.jpg",
+      "overlay": "PULSE"
+    },
+    "widgets": [
+      "SYSTEM_TOGGLES",
+      "LIVE_WEATHER_PILL"
+    ],
+    "tagline": "Blue hex armor \u2022 cold pulse"
+  },
+  {
+    "themeId": "rose_quartz",
+    "name": "Rose Quartz Fluid",
+    "category": "LUXURY",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "MINIMAL_DOCK",
+    "colors": {
+      "background": "#1C1014",
+      "surfaceGlass": "#2E1C1014",
+      "primaryAccent": "#F472B6",
+      "secondaryAccent": "#FDE2E4",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#66F472B6"
+    },
+    "typography": {
+      "clockFont": "serif_semibold",
+      "bodyFont": "inter_medium",
+      "clockStyle": "ANALOG_CLASSIC"
+    },
+    "icons": {
+      "shapeMask": "CIRCLE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "rose_quartz",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_SDF_SCULPTURE",
+      "animationSpeed": 0.85,
+      "wallpaper": "rose_quartz.jpg",
+      "overlay": "DUST"
+    },
+    "widgets": [
+      "DAILY_AGENDA",
+      "NOW_PLAYING_PILL"
+    ],
+    "tagline": "Rosy quartz marble \u2022 soft blush glow"
+  },
+  {
+    "themeId": "emerald_velvet",
+    "name": "Emerald Velvet",
+    "category": "LUXURY",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "MINIMAL_DOCK",
+    "colors": {
+      "background": "#04100C",
+      "surfaceGlass": "#2E04100C",
+      "primaryAccent": "#10B981",
+      "secondaryAccent": "#D4AF37",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#6610B981"
+    },
+    "typography": {
+      "clockFont": "serif_semibold",
+      "bodyFont": "inter_medium",
+      "clockStyle": "ANALOG_CLASSIC"
+    },
+    "icons": {
+      "shapeMask": "ROUNDED_SQUARE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "emerald_velvet",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_SDF_SCULPTURE",
+      "animationSpeed": 0.85,
+      "wallpaper": "emerald_velvet.jpg",
+      "overlay": "DUST"
+    },
+    "widgets": [
+      "DAILY_AGENDA",
+      "NOW_PLAYING_PILL"
+    ],
+    "tagline": "Emerald velvet waves \u2022 gold thread"
+  },
+  {
+    "themeId": "sapphire_torus",
+    "name": "Sapphire Torus",
+    "category": "LUXURY",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "MINIMAL_DOCK",
+    "colors": {
+      "background": "#030A18",
+      "surfaceGlass": "#2E030A18",
+      "primaryAccent": "#3B82F6",
+      "secondaryAccent": "#93C5FD",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#663B82F6"
+    },
+    "typography": {
+      "clockFont": "serif_semibold",
+      "bodyFont": "inter_medium",
+      "clockStyle": "ANALOG_CLASSIC"
+    },
+    "icons": {
+      "shapeMask": "CIRCLE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "sapphire_torus",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_SDF_SCULPTURE",
+      "animationSpeed": 0.85,
+      "wallpaper": "sapphire_torus.jpg",
+      "overlay": "COSMIC"
+    },
+    "widgets": [
+      "DAILY_AGENDA",
+      "NOW_PLAYING_PILL"
+    ],
+    "tagline": "Sculpted sapphire ring \u2022 studio light"
+  },
+  {
+    "themeId": "opal_glass_aurora",
+    "name": "Opal Glass Aurora",
+    "category": "LUXURY",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "MINIMAL_DOCK",
+    "colors": {
+      "background": "#0B0817",
+      "surfaceGlass": "#2E0B0817",
+      "primaryAccent": "#F0ABFC",
+      "secondaryAccent": "#67E8F9",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#66F0ABFC"
+    },
+    "typography": {
+      "clockFont": "serif_semibold",
+      "bodyFont": "inter_medium",
+      "clockStyle": "ANALOG_CLASSIC"
+    },
+    "icons": {
+      "shapeMask": "CIRCLE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "opal_glass_aurora",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_SDF_SCULPTURE",
+      "animationSpeed": 0.85,
+      "wallpaper": "opal_glass_aurora.jpg",
+      "overlay": "DUST"
+    },
+    "widgets": [
+      "DAILY_AGENDA",
+      "NOW_PLAYING_PILL"
+    ],
+    "tagline": "Iridescent glass orbs \u2022 opal light"
+  },
+  {
+    "themeId": "crystal_prism",
+    "name": "Crystal Prism Light",
+    "category": "LUXURY",
+    "isDark": false,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "MINIMAL_DOCK",
+    "colors": {
+      "background": "#EEF2FB",
+      "surfaceGlass": "#D9EEF2FB",
+      "primaryAccent": "#6366F1",
+      "secondaryAccent": "#38BDF8",
+      "textPrimary": "#0F172A",
+      "textSecondary": "#475569",
+      "borderGlow": "#666366F1"
+    },
+    "typography": {
+      "clockFont": "serif_semibold",
+      "bodyFont": "inter_medium",
+      "clockStyle": "ANALOG_CLASSIC"
+    },
+    "icons": {
+      "shapeMask": "ROUNDED_SQUARE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "crystal_prism",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_SDF_SCULPTURE",
+      "animationSpeed": 0.85,
+      "wallpaper": "crystal_prism.jpg",
+      "overlay": "DUST"
+    },
+    "widgets": [
+      "DAILY_AGENDA",
+      "NOW_PLAYING_PILL"
+    ],
+    "tagline": "Rainbow refraction \u2022 bright studio"
+  },
+  {
+    "themeId": "matte_graphite",
+    "name": "Matte Graphite",
+    "category": "MINIMAL",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "MINIMAL_DOCK",
+    "colors": {
+      "background": "#0C0E11",
+      "surfaceGlass": "#2E0C0E11",
+      "primaryAccent": "#CBD5E1",
+      "secondaryAccent": "#94A3B8",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#66CBD5E1"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "EXECUTIVE_GEOMETRIC"
+    },
+    "icons": {
+      "shapeMask": "SQUIRCLE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "matte_graphite",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_MANDALA_3D",
+      "animationSpeed": 0.85,
+      "wallpaper": "matte_graphite.jpg",
+      "overlay": "NONE"
+    },
+    "widgets": [
+      "CALENDAR_CARD",
+      "QUICK_NOTES"
+    ],
+    "tagline": "Precision arcs \u2022 hairline grid"
+  },
+  {
+    "themeId": "nordic_slate_moon",
+    "name": "Nordic Slate Moon",
+    "category": "MINIMAL",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "MINIMAL_DOCK",
+    "colors": {
+      "background": "#070B12",
+      "surfaceGlass": "#2E070B12",
+      "primaryAccent": "#93C5FD",
+      "secondaryAccent": "#E2E8F0",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#6693C5FD"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "EXECUTIVE_GEOMETRIC"
+    },
+    "icons": {
+      "shapeMask": "SQUIRCLE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "nordic_slate_moon",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_MANDALA_3D",
+      "animationSpeed": 0.85,
+      "wallpaper": "nordic_slate_moon.jpg",
+      "overlay": "COSMIC"
+    },
+    "widgets": [
+      "CALENDAR_CARD",
+      "QUICK_NOTES"
+    ],
+    "tagline": "Topographic contours \u2022 arctic moon"
+  },
+  {
+    "themeId": "sumie_ink",
+    "name": "Sumi-e Ink Mountain",
+    "category": "MINIMAL",
+    "isDark": false,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "MINIMAL_DOCK",
+    "colors": {
+      "background": "#F4F1EA",
+      "surfaceGlass": "#D9F4F1EA",
+      "primaryAccent": "#334155",
+      "secondaryAccent": "#64748B",
+      "textPrimary": "#0F172A",
+      "textSecondary": "#475569",
+      "borderGlow": "#66334155"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "EXECUTIVE_GEOMETRIC"
+    },
+    "icons": {
+      "shapeMask": "ROUNDED_SQUARE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "sumie_ink",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_MANDALA_3D",
+      "animationSpeed": 0.85,
+      "wallpaper": "sumie_ink.jpg",
+      "overlay": "NONE"
+    },
+    "widgets": [
+      "CALENDAR_CARD",
+      "QUICK_NOTES"
+    ],
+    "tagline": "Brush and ink \u2022 enso circle"
+  },
+  {
+    "themeId": "amber_vector",
+    "name": "Amber Vector Arc",
+    "category": "MINIMAL",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "MINIMAL_DOCK",
+    "colors": {
+      "background": "#0B0905",
+      "surfaceGlass": "#2E0B0905",
+      "primaryAccent": "#F59E0B",
+      "secondaryAccent": "#FDE68A",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#B6C2D4",
+      "borderGlow": "#66F59E0B"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "EXECUTIVE_GEOMETRIC"
+    },
+    "icons": {
+      "shapeMask": "SQUIRCLE",
+      "borderWidthDp": 1.2,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "amber_vector",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_MANDALA_3D",
+      "animationSpeed": 0.85,
+      "wallpaper": "amber_vector.jpg",
+      "overlay": "DUST"
+    },
+    "widgets": [
+      "CALENDAR_CARD",
+      "QUICK_NOTES"
+    ],
+    "tagline": "Geometric amber arcs \u2022 night studio"
+  }
+]

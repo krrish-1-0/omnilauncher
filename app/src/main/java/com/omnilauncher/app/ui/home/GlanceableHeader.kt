@@ -1,0 +1,484 @@
+package com.omnilauncher.app.ui.home
+
+import android.view.KeyEvent
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.omnilauncher.app.themeengine.LocalOmniTheme
+import com.omnilauncher.app.ui.design.LocalOmniTokens
+import com.omnilauncher.app.ui.design.components.OmniIconButton
+import com.omnilauncher.app.ui.design.omniGlassSurface
+import com.omnilauncher.app.ui.design.omniPressScale
+import com.omnilauncher.app.ui.tour.FeatureHelpDot
+import com.omnilauncher.app.ui.tour.FeatureHelpId
+import kotlinx.coroutines.delay
+import java.text.SimpleDateFormat
+import java.util.*
+
+@Composable
+fun GlanceableHeader(
+    batteryPercent: Int,
+    nowPlaying: NowPlayingState?,
+    nextEvent: CalendarEventState?,
+    onMediaKey: (Int) -> Unit,
+    clockStyleOverride: String = "THEME_DEFAULT",
+    showHelpDots: Boolean = true,
+    onOpenSearch: (() -> Unit)? = null,
+    onOpenFocus: (() -> Unit)? = null,
+    onOpenThemes: (() -> Unit)? = null,
+    onOpenControls: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    val tokens = LocalOmniTokens.current
+    val theme = LocalOmniTheme.current
+    var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            nowMillis = System.currentTimeMillis()
+            delay(15_000L)
+        }
+    }
+
+    val timeStr = remember(nowMillis) { SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(nowMillis)) }
+    val hourStr = remember(nowMillis) { SimpleDateFormat("HH", Locale.getDefault()).format(Date(nowMillis)) }
+    val minStr = remember(nowMillis) { SimpleDateFormat("mm", Locale.getDefault()).format(Date(nowMillis)) }
+    val dateStr = remember(nowMillis) { SimpleDateFormat("EEE, MMM d", Locale.getDefault()).format(Date(nowMillis)) }
+    val weekdayUpper = remember(nowMillis) { SimpleDateFormat("EEEE", Locale.getDefault()).format(Date(nowMillis)).uppercase(Locale.getDefault()) }
+    val dayMonthUpper = remember(nowMillis) { SimpleDateFormat("MMM d", Locale.getDefault()).format(Date(nowMillis)).uppercase(Locale.getDefault()) }
+
+    val resolvedStyle = remember(clockStyleOverride, theme.config.typography.clockStyle) {
+        if (clockStyleOverride.isNotBlank() && clockStyleOverride != "THEME_DEFAULT") clockStyleOverride.uppercase()
+        else theme.config.typography.clockStyle.uppercase()
+    }
+
+    val clockShadow = remember(tokens.colors.directWallpaperShadow) {
+        Shadow(
+            color = tokens.colors.directWallpaperShadow,
+            offset = Offset(0f, 2f),
+            blurRadius = 10f
+        )
+    }
+
+    Box(modifier = modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp)) {
+        Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            when (resolvedStyle) {
+                "CONCENTRIC_HUD_DIAL", "STAR_COMPASS_DIAL" -> {
+                    Box(modifier = Modifier.size(144.dp), contentAlignment = Alignment.Center) {
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            drawArc(tokens.colors.accent.copy(alpha = 0.22f), 0f, 360f, false, style = Stroke(5f))
+                            drawArc(tokens.colors.accent, -90f, (batteryPercent / 100f) * 360f, false, style = Stroke(5.5f, cap = StrokeCap.Round))
+                            drawCircle(tokens.colors.accentSecondary.copy(alpha = 0.42f), radius = size.minDimension * 0.40f, style = Stroke(1.8f))
+                        }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = timeStr,
+                                style = tokens.typography.headlineLarge.copy(
+                                    fontSize = (34f * tokens.typography.fontScale).sp,
+                                    letterSpacing = (-1.2).sp,
+                                    fontFeatureSettings = "tnum",
+                                    shadow = clockShadow
+                                ),
+                                color = tokens.colors.directWallpaperText
+                            )
+                            Text(
+                                text = "$dateStr · $batteryPercent%",
+                                style = tokens.typography.labelMedium.copy(shadow = clockShadow),
+                                color = tokens.colors.directWallpaperText.copy(alpha = 0.88f)
+                            )
+                        }
+                    }
+                }
+                "STACKED_BOLD" -> {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = hourStr,
+                            style = tokens.typography.displayHero.copy(
+                                fontWeight = FontWeight.Black,
+                                letterSpacing = (-2).sp,
+                                shadow = clockShadow
+                            ),
+                            color = tokens.colors.directWallpaperText
+                        )
+                        Text(
+                            text = minStr,
+                            style = tokens.typography.displayHero.copy(
+                                fontWeight = FontWeight.Black,
+                                letterSpacing = (-2).sp,
+                                shadow = clockShadow
+                            ),
+                            color = tokens.colors.accent
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = "$dateStr · $batteryPercent%",
+                            style = tokens.typography.labelMedium.copy(shadow = clockShadow),
+                            color = tokens.colors.directWallpaperText.copy(alpha = 0.88f)
+                        )
+                    }
+                }
+                "ANALOG_CLASSIC" -> {
+                    val cal = remember(nowMillis) { Calendar.getInstance().apply { timeInMillis = nowMillis } }
+                    val minAng = cal.get(Calendar.MINUTE) * 6f
+                    val hrAng = ((cal.get(Calendar.HOUR) % 12) + cal.get(Calendar.MINUTE) / 60f) * 30f
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                        Canvas(modifier = Modifier.size(74.dp)) {
+                            val c = Offset(size.width / 2f, size.height / 2f)
+                            val r = size.minDimension / 2f - 3f
+                            drawCircle(tokens.colors.accent.copy(alpha = 0.50f), r, c, style = Stroke(2.2f))
+                            rotate(hrAng, c) { drawLine(tokens.colors.directWallpaperText, c, Offset(c.x, c.y - r * 0.48f), 4f, StrokeCap.Round) }
+                            rotate(minAng, c) { drawLine(tokens.colors.accent, c, Offset(c.x, c.y - r * 0.74f), 2.8f, StrokeCap.Round) }
+                            drawCircle(tokens.colors.accentSecondary, 3.5f, c)
+                        }
+                        Column {
+                            Text(
+                                text = timeStr,
+                                style = tokens.typography.headlineLarge.copy(
+                                    fontSize = (36f * tokens.typography.fontScale).sp,
+                                    fontWeight = FontWeight.Light,
+                                    letterSpacing = (-1.2).sp,
+                                    fontFeatureSettings = "tnum",
+                                    shadow = clockShadow
+                                ),
+                                color = tokens.colors.directWallpaperText
+                            )
+                            Text(
+                                text = "$dateStr · $batteryPercent%",
+                                style = tokens.typography.labelMedium.copy(shadow = clockShadow),
+                                color = tokens.colors.directWallpaperText.copy(alpha = 0.88f)
+                            )
+                        }
+                    }
+                }
+                "NEON_GLOW" -> {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .omniGlassSurface(shape = RoundedCornerShape(22.dp), strong = true, accentBorder = true)
+                            .padding(horizontal = 24.dp, vertical = 12.dp)
+                    ) {
+                        Text(
+                            text = timeStr,
+                            style = tokens.typography.headlineLarge.copy(
+                                fontSize = (42f * tokens.typography.fontScale).sp,
+                                fontFamily = FontFamily.Monospace,
+                                fontFeatureSettings = "tnum"
+                            ),
+                            color = tokens.colors.accent
+                        )
+                        Text(
+                            text = "$dateStr · $batteryPercent%",
+                            style = tokens.typography.labelMedium,
+                            color = tokens.colors.textSecondary
+                        )
+                    }
+                }
+                "COMPACT_INLINE" -> {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = timeStr,
+                            style = tokens.typography.headlineLarge.copy(
+                                fontSize = (34f * tokens.typography.fontScale).sp,
+                                fontFeatureSettings = "tnum",
+                                shadow = clockShadow
+                            ),
+                            color = tokens.colors.directWallpaperText
+                        )
+                        Text(
+                            text = "$dateStr · $batteryPercent%",
+                            style = tokens.typography.labelMedium.copy(shadow = clockShadow),
+                            color = tokens.colors.directWallpaperText.copy(alpha = 0.88f)
+                        )
+                    }
+                }
+                else -> {
+                    // Flagship Editorial Atelier Masthead:
+                    // Asymmetric Swiss-inspired timepiece on the left with warm accent colon,
+                    // paired with stacked uppercase date & micro-ring battery gauge on the right.
+                    val styledClock = remember(hourStr, minStr, tokens.colors.directWallpaperText, tokens.colors.accent) {
+                        buildAnnotatedString {
+                            withStyle(SpanStyle(color = tokens.colors.directWallpaperText, fontWeight = FontWeight.Light)) {
+                                append(hourStr)
+                            }
+                            withStyle(SpanStyle(color = tokens.colors.accent, fontWeight = FontWeight.Normal)) {
+                                append(":")
+                            }
+                            withStyle(SpanStyle(color = tokens.colors.directWallpaperText, fontWeight = FontWeight.SemiBold)) {
+                                append(minStr)
+                            }
+                        }
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 2.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = styledClock,
+                            style = tokens.typography.displayHero.copy(
+                                fontSize = (54f * tokens.typography.fontScale).sp,
+                                letterSpacing = (-2.2).sp,
+                                fontFeatureSettings = "tnum",
+                                shadow = clockShadow
+                            ),
+                            maxLines = 1
+                        )
+
+                        Column(
+                            horizontalAlignment = Alignment.End,
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier.semantics {
+                                contentDescription = "$dateStr, battery $batteryPercent percent"
+                            }
+                        ) {
+                            Text(
+                                text = weekdayUpper,
+                                style = tokens.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.SemiBold,
+                                    letterSpacing = 1.6.sp,
+                                    shadow = clockShadow
+                                ),
+                                color = tokens.colors.accent,
+                                maxLines = 1
+                            )
+                            Text(
+                                text = dayMonthUpper,
+                                style = tokens.typography.titleMedium.copy(
+                                    fontWeight = FontWeight.Medium,
+                                    letterSpacing = 0.6.sp,
+                                    shadow = clockShadow
+                                ),
+                                color = tokens.colors.directWallpaperText,
+                                maxLines = 1
+                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier
+                                    .omniGlassSurface(shape = CircleShape, strong = false, borderWidth = 0.7.dp)
+                                    .padding(horizontal = 9.dp, vertical = 4.dp)
+                            ) {
+                                Canvas(modifier = Modifier.size(13.dp)) {
+                                    drawArc(
+                                        color = tokens.colors.textTertiary.copy(alpha = 0.35f),
+                                        startAngle = 0f,
+                                        sweepAngle = 360f,
+                                        useCenter = false,
+                                        style = Stroke(width = 2.2.dp.toPx())
+                                    )
+                                    drawArc(
+                                        color = tokens.colors.accent,
+                                        startAngle = -90f,
+                                        sweepAngle = (batteryPercent.coerceIn(0, 100) / 100f) * 360f,
+                                        useCenter = false,
+                                        style = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round)
+                                    )
+                                }
+                                Text(
+                                    text = "$batteryPercent%",
+                                    style = tokens.typography.labelSmall.copy(
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontFeatureSettings = "tnum"
+                                    ),
+                                    color = tokens.colors.textPrimary,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (nowPlaying != null) {
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 54.dp)
+                        .omniGlassSurface(shape = CircleShape, strong = true, accentBorder = nowPlaying.isPlaying)
+                        .padding(start = 10.dp, end = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(tokens.colors.accent.copy(alpha = 0.16f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.MusicNote,
+                            contentDescription = null,
+                            tint = tokens.colors.accent,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        text = nowPlaying.title,
+                        style = tokens.typography.labelLarge,
+                        color = tokens.colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    OmniIconButton(
+                        icon = if (nowPlaying.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                        contentDescription = if (nowPlaying.isPlaying) "Pause media" else "Play media",
+                        onClick = { onMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) },
+                        tint = tokens.colors.accent,
+                        tonal = true,
+                        iconSize = 22.dp
+                    )
+                    OmniIconButton(
+                        icon = Icons.Rounded.SkipNext,
+                        contentDescription = "Next track",
+                        onClick = { onMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT) },
+                        tint = tokens.colors.textPrimary,
+                        iconSize = 20.dp
+                    )
+                }
+            }
+
+            if (nextEvent != null) {
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier
+                        .omniGlassSurface(shape = CircleShape, strong = true)
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(tokens.colors.accentSecondary)
+                    )
+                    Text(
+                        text = "${nextEvent.title} · ${nextEvent.timeLabel}",
+                        style = tokens.typography.labelMedium,
+                        color = tokens.colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            if (onOpenSearch != null || onOpenFocus != null || onOpenThemes != null || onOpenControls != null) {
+                Spacer(Modifier.height(12.dp))
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (onOpenSearch != null) {
+                        item {
+                            UpperFeaturePill(
+                                icon = Icons.Rounded.Search,
+                                label = "Search",
+                                onClick = onOpenSearch
+                            )
+                        }
+                    }
+                    if (onOpenFocus != null) {
+                        item {
+                            UpperFeaturePill(
+                                icon = Icons.Rounded.SelfImprovement,
+                                label = "Focus",
+                                onClick = onOpenFocus
+                            )
+                        }
+                    }
+                    if (onOpenThemes != null) {
+                        item {
+                            UpperFeaturePill(
+                                icon = Icons.Rounded.Palette,
+                                label = "Themes",
+                                onClick = onOpenThemes
+                            )
+                        }
+                    }
+                    if (onOpenControls != null) {
+                        item {
+                            UpperFeaturePill(
+                                icon = Icons.Rounded.Tune,
+                                label = "Controls",
+                                onClick = onOpenControls
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        FeatureHelpDot(
+            helpId = FeatureHelpId.HOME_CLOCK,
+            enabled = showHelpDots,
+            modifier = Modifier.align(Alignment.TopEnd)
+        )
+    }
+}
+
+@Composable
+private fun UpperFeaturePill(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    onClick: () -> Unit
+) {
+    val tokens = LocalOmniTokens.current
+    Row(
+        modifier = Modifier
+            .heightIn(min = 42.dp)
+            .omniGlassSurface(shape = CircleShape, strong = true, borderWidth = 0.9.dp)
+            .omniPressScale(0.95f, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(7.dp)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = tokens.colors.accent,
+            modifier = Modifier.size(16.dp)
+        )
+        Text(
+            text = label,
+            style = tokens.typography.labelLarge,
+            color = tokens.colors.textPrimary,
+            maxLines = 1
+        )
+    }
+}

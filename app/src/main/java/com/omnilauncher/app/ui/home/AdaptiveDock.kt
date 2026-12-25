@@ -1,0 +1,250 @@
+package com.omnilauncher.app.ui.home
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.omnilauncher.app.core.launcher.IconCache
+import com.omnilauncher.app.core.layout.HomeGridPolicy
+import com.omnilauncher.app.data.model.AppInfo
+import com.omnilauncher.app.data.prefs.LauncherSettings
+import com.omnilauncher.app.themeengine.LocalOmniTheme
+import com.omnilauncher.app.ui.design.LocalOmniLayoutPolicy
+import com.omnilauncher.app.ui.design.LocalOmniTokens
+import com.omnilauncher.app.ui.design.components.OmniIconButton
+import com.omnilauncher.app.ui.design.omniGlassSurface
+
+@Composable
+fun AdaptiveDock(
+    dockApps: List<AppInfo>,
+    settings: LauncherSettings,
+    iconCache: IconCache,
+    batteryPercent: Int,
+    onOpenDrawer: () -> Unit,
+    onOpenSearch: () -> Unit,
+    onOpenQuickControls: () -> Unit = {},
+    onTapApp: (AppInfo) -> Unit,
+    onLongPressApp: (AppInfo) -> Unit,
+    onSwipeUpApp: (AppInfo) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val tokens = LocalOmniTokens.current
+    val layoutPolicy = LocalOmniLayoutPolicy.current
+    val theme = LocalOmniTheme.current
+
+    val dockStyle = if (settings.dockStyleOverride.isNotBlank() && settings.dockStyleOverride != "THEME_DEFAULT") {
+        settings.dockStyleOverride.uppercase()
+    } else {
+        theme.config.dockStyle.uppercase()
+    }
+
+    val effectiveDockCap = HomeGridPolicy.clampDockSlots(
+        dockCount = settings.dockIconCount,
+        isCompact = layoutPolicy.isCompact
+    )
+    val visibleDockApps = dockApps.take(effectiveDockCap)
+    val isTaskbar = dockStyle == "DESKTOP_TASKBAR" || dockStyle == "TASKBAR"
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = if (isTaskbar) 0.dp else layoutPolicy.horizontalMargin, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        if (!isTaskbar) {
+            // Sculpted Universal Search Capsule with accent badge, Quick Controls & Drawer triggers
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 52.dp)
+                    .omniGlassSurface(shape = CircleShape, strong = true, borderWidth = 1.dp)
+                    .padding(start = 10.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = tokens.dimens.minTouchTarget)
+                        .clickable(role = Role.Button, onClick = onOpenSearch)
+                        .semantics { contentDescription = "Search apps, contacts, math, and actions" },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(CircleShape)
+                            .background(tokens.colors.accent.copy(alpha = 0.16f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Search,
+                            contentDescription = null,
+                            tint = tokens.colors.accent,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        text = "Search apps, contacts, math…",
+                        style = tokens.typography.bodyMedium.copy(letterSpacing = 0.15.sp),
+                        color = tokens.colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                OmniIconButton(
+                    icon = Icons.Rounded.Tune,
+                    contentDescription = "Open quick controls",
+                    onClick = onOpenQuickControls,
+                    tint = tokens.colors.textSecondary,
+                    tonal = false,
+                    iconSize = 19.dp
+                )
+                OmniIconButton(
+                    icon = Icons.Rounded.Apps,
+                    contentDescription = "Open all apps drawer",
+                    onClick = onOpenDrawer,
+                    tint = tokens.colors.accent,
+                    tonal = false,
+                    iconSize = 21.dp
+                )
+            }
+        }
+
+        when {
+            isTaskbar -> {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 60.dp)
+                        .omniGlassSurface(shape = RoundedCornerShape(0.dp), strong = true)
+                        .padding(horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        OmniIconButton(
+                            icon = Icons.Rounded.GridView,
+                            contentDescription = "Open app drawer",
+                            onClick = onOpenDrawer,
+                            tint = tokens.colors.accent,
+                            tonal = true,
+                            iconSize = 22.dp
+                        )
+                        OmniIconButton(
+                            icon = Icons.Rounded.Search,
+                            contentDescription = "Search",
+                            onClick = onOpenSearch,
+                            tint = tokens.colors.textPrimary,
+                            tonal = true,
+                            iconSize = 20.dp
+                        )
+                    }
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        visibleDockApps.take(4).forEach { app ->
+                            AppIconTile(
+                                app = app,
+                                settings = settings,
+                                iconCache = iconCache,
+                                baseIconSize = 44.dp,
+                                showLabel = false,
+                                onTap = onTapApp,
+                                onLongPress = onLongPressApp,
+                                onSwipeUp = onSwipeUpApp
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .heightIn(min = tokens.dimens.minTouchTarget)
+                            .clickable(role = Role.Button, onClick = onOpenQuickControls)
+                            .semantics { contentDescription = "Open Quick Controls, battery $batteryPercent percent" }
+                            .padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(Icons.Rounded.Tune, contentDescription = null, tint = tokens.colors.textSecondary, modifier = Modifier.size(16.dp))
+                        Text(
+                            text = "$batteryPercent%",
+                            style = tokens.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = tokens.colors.textPrimary
+                        )
+                    }
+                }
+            }
+            dockStyle == "MINIMAL_DOCK" -> {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    visibleDockApps.forEach { app ->
+                        AppIconTile(
+                            app = app,
+                            settings = settings,
+                            iconCache = iconCache,
+                            baseIconSize = if (visibleDockApps.size > 5) 44.dp else 48.dp,
+                            showLabel = false,
+                            onTap = onTapApp,
+                            onLongPress = onLongPressApp,
+                            onSwipeUp = onSwipeUpApp
+                        )
+                    }
+                }
+            }
+            else -> {
+                val isAccentFramed = dockStyle == "FLOATING_NEON"
+                val shape = if (isAccentFramed) RoundedCornerShape(26.dp) else RoundedCornerShape(30.dp)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .omniGlassSurface(
+                            shape = shape,
+                            strong = true,
+                            borderWidth = 1.dp,
+                            accentBorder = isAccentFramed
+                        )
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    visibleDockApps.forEach { app ->
+                        AppIconTile(
+                            app = app,
+                            settings = settings,
+                            iconCache = iconCache,
+                            baseIconSize = if (visibleDockApps.size > 5) 45.dp else 50.dp,
+                            showLabel = false,
+                            onTap = onTapApp,
+                            onLongPress = onLongPressApp,
+                            onSwipeUp = onSwipeUpApp
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

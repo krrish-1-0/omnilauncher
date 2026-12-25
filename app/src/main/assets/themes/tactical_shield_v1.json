@@ -1,0 +1,37 @@
+{
+  "themeId": "tactical_shield_v1",
+  "name": "Tactical Shield",
+  "category": "SCI_FI",
+  "isDark": true,
+  "layoutPreset": "TACTICAL_ARMOR",
+  "dockStyle": "TACTICAL_BEVELED",
+  "colors": {
+    "background": "#0D1B2A",
+    "surfaceGlass": "#331B263B",
+    "primaryAccent": "#C9D1D9",
+    "secondaryAccent": "#C1121F",
+    "textPrimary": "#F0F6FC",
+    "textSecondary": "#8B9BB4",
+    "borderGlow": "#99C9D1D9"
+  },
+  "typography": {
+    "clockFont": "orbitron_bold",
+    "bodyFont": "inter_medium",
+    "clockStyle": "STAR_COMPASS_DIAL"
+  },
+  "icons": {
+    "shapeMask": "SHIELD",
+    "borderWidthDp": 1.6,
+    "tintMode": "METALLIC",
+    "showLabels": true
+  },
+  "backgroundEffect": {
+    "type": "NONE",
+    "assetName": "tactical_mesh",
+    "interactiveParticles": false
+  },
+  "widgets": [
+    "STAR_COMPASS_DIAL",
+    "SYSTEM_TOGGLES"
+  ]
+}
