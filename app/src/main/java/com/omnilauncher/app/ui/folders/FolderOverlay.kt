@@ -1,9 +1,5 @@
 package com.omnilauncher.app.ui.folders
 
-import com.omnilauncher.app.ui.design.omniGlassSurface
-import com.omnilauncher.app.ui.design.omniPressScale
-import com.omnilauncher.app.ui.design.components.OmniFilterChip
-
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -15,7 +11,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -28,7 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextStyle
@@ -42,8 +37,13 @@ import com.omnilauncher.app.data.local.entity.FolderEntity
 import com.omnilauncher.app.data.model.AppInfo
 import com.omnilauncher.app.data.model.FolderWithApps
 import com.omnilauncher.app.data.prefs.LauncherSettings
-import com.omnilauncher.app.themeengine.LocalOmniTheme
 import com.omnilauncher.app.themeengine.parseHexColor
+import com.omnilauncher.app.ui.design.LocalOmniTokens
+import com.omnilauncher.app.ui.design.components.OmniFilterChip
+import com.omnilauncher.app.ui.design.components.OmniIconButton
+import com.omnilauncher.app.ui.design.omniGlassSurface
+import com.omnilauncher.app.ui.design.omniPressScale
+import com.omnilauncher.app.ui.design.omniStaggeredEntrance
 import com.omnilauncher.app.ui.home.AppIconTile
 import kotlinx.coroutines.launch
 
@@ -63,25 +63,49 @@ fun FolderOverlay(
     onDeleteFolder: () -> Unit,
     onOpenIconPackPicker: () -> Unit = {}
 ) {
-    val theme = LocalOmniTheme.current
+    val tokens = LocalOmniTokens.current
     val folder = folderWithApps.folder
     val apps = remember(folderWithApps, appsByKey) {
         folderWithApps.appKeys.mapNotNull { appsByKey[it] }
     }
     val preset = remember(folder.coverIconPreset) { FolderIconPreset.fromName(folder.coverIconPreset) }
     val iconStyle = remember(folder.coverIconStyle) { FolderIconStyle.fromName(folder.coverIconStyle) }
-    val accentColor = remember(folder.coverTintHex, preset, theme.primaryAccentColor) {
-        parseHexColor(folder.coverTintHex ?: preset?.defaultTintHex ?: "", theme.primaryAccentColor)
+    val accentColor = remember(folder.coverTintHex, preset, tokens.colors.accent) {
+        parseHexColor(folder.coverTintHex ?: preset?.defaultTintHex ?: "", tokens.colors.accent)
     }
 
     var titleText by remember(folder.folderId, folder.title) { mutableStateOf(folder.title) }
     var showAppPicker by remember { mutableStateOf(false) }
 
-    val scaleAnim = remember { Animatable(0.90f) }
-    val alphaAnim = remember { Animatable(0f) }
+    val scaleAnim = remember { Animatable(if (tokens.motion.reducedMotion) 1f else 0.86f) }
+    val alphaAnim = remember { Animatable(if (tokens.motion.reducedMotion) 1f else 0f) }
+    val scope = rememberCoroutineScope()
+
     LaunchedEffect(folder.folderId) {
-        launch { scaleAnim.animateTo(1f, spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow)) }
-        launch { alphaAnim.animateTo(1f, tween(180)) }
+        if (!tokens.motion.reducedMotion) {
+            launch {
+                scaleAnim.animateTo(
+                    targetValue = 1f,
+                    animationSpec = spring(dampingRatio = 0.76f, stiffness = Spring.StiffnessMediumLow)
+                )
+            }
+            launch { alphaAnim.animateTo(1f, tween(200)) }
+        }
+    }
+
+    fun dismissSmoothly() {
+        if (titleText.isNotBlank() && titleText != folder.title) {
+            onRenameFolder(titleText.trim())
+        }
+        if (tokens.motion.reducedMotion) {
+            onDismiss()
+        } else {
+            scope.launch {
+                launch { scaleAnim.animateTo(0.90f, tween(130)) }
+                alphaAnim.animateTo(0f, tween(130))
+                onDismiss()
+            }
+        }
     }
 
     val modes = listOf(
@@ -91,23 +115,17 @@ fun FolderOverlay(
     )
 
     Dialog(
-        onDismissRequest = {
-            if (titleText.isNotBlank() && titleText != folder.title) onRenameFolder(titleText.trim())
-            onDismiss()
-        },
+        onDismissRequest = ::dismissSmoothly,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.62f * alphaAnim.value))
+                .background(tokens.colors.scrim.copy(alpha = (tokens.colors.scrim.alpha * alphaAnim.value).coerceIn(0f, 1f)))
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
-                    onClick = {
-                        if (titleText.isNotBlank() && titleText != folder.title) onRenameFolder(titleText.trim())
-                        onDismiss()
-                    }
+                    onClick = ::dismissSmoothly
                 )
                 .padding(horizontal = 20.dp, vertical = 36.dp),
             contentAlignment = Alignment.Center
@@ -122,7 +140,7 @@ fun FolderOverlay(
                         alpha = alphaAnim.value
                     }
                     .shadow(26.dp, RoundedCornerShape(32.dp))
-                    .omniGlassSurface(shape = RoundedCornerShape(32.dp), strong = true)
+                    .omniGlassSurface(shape = RoundedCornerShape(32.dp), strong = true, accentBorder = true)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -139,7 +157,7 @@ fun FolderOverlay(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(44.dp)
+                            .size(46.dp)
                             .omniPressScale(0.90f, onClick = onOpenIconPackPicker),
                         contentAlignment = Alignment.Center
                     ) {
@@ -148,7 +166,7 @@ fun FolderOverlay(
                             tintHex = folder.coverTintHex,
                             style = iconStyle,
                             customImageUri = folder.coverIconPath,
-                            size = 44.dp,
+                            size = 46.dp,
                             shape = RoundedCornerShape(14.dp)
                         )
                     }
@@ -159,8 +177,8 @@ fun FolderOverlay(
                             onValueChange = { if (it.length <= 28) titleText = it },
                             singleLine = true,
                             textStyle = TextStyle(
-                                color = Color.White,
-                                fontSize = 20.sp,
+                                color = tokens.colors.textPrimary,
+                                fontSize = (20f * tokens.typography.fontScale).sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = (-0.4).sp
                             ),
@@ -168,25 +186,19 @@ fun FolderOverlay(
                             modifier = Modifier.fillMaxWidth()
                         )
                         Text(
-                            text = "${apps.size} apps · Tap icon to customize",
-                            color = Color.White.copy(alpha = 0.58f),
-                            fontSize = 11.sp
+                            text = "${apps.size} app${if (apps.size == 1) "" else "s"} · Tap icon to customize",
+                            style = tokens.typography.labelSmall,
+                            color = tokens.colors.textSecondary
                         )
                     }
 
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.08f))
-                            .omniPressScale(0.90f) {
-                                if (titleText.isNotBlank() && titleText != folder.title) onRenameFolder(titleText.trim())
-                                onDismiss()
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Rounded.Close, contentDescription = "Close", tint = Color.White, modifier = Modifier.size(18.dp))
-                    }
+                    OmniIconButton(
+                        icon = Icons.Rounded.Close,
+                        contentDescription = "Close folder",
+                        onClick = ::dismissSmoothly,
+                        tonal = true,
+                        iconSize = 18.dp
+                    )
                 }
 
                 // Segmented Pill Mode Switcher
@@ -204,13 +216,19 @@ fun FolderOverlay(
                     }
                 }
 
-                // Folder App Grid
+                // Folder App Grid with staggered entrance
                 if (apps.isEmpty()) {
                     Box(
-                        modifier = Modifier.fillMaxWidth().height(140.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(140.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("No apps in this folder yet", color = Color.White.copy(alpha = 0.55f), fontSize = 13.sp)
+                        Text(
+                            text = "No apps in this folder yet",
+                            style = tokens.typography.bodyMedium,
+                            color = tokens.colors.textSecondary
+                        )
                     }
                 } else {
                     LazyVerticalGrid(
@@ -221,7 +239,7 @@ fun FolderOverlay(
                         verticalArrangement = Arrangement.spacedBy(14.dp),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        items(apps, key = { it.appKey }) { app ->
+                        itemsIndexed(apps, key = { _, app -> app.appKey }) { idx, app ->
                             AppIconTile(
                                 app = app,
                                 settings = settings,
@@ -231,13 +249,14 @@ fun FolderOverlay(
                                     onDismiss()
                                     onLaunchApp(app)
                                 },
-                                onLongPress = { onLongPressApp(app) }
+                                onLongPress = { onLongPressApp(app) },
+                                modifier = Modifier.omniStaggeredEntrance(index = idx, stepDelayMs = 18L, slideOffsetPx = 18f)
                             )
                         }
                     }
                 }
 
-                // Clean Bottom Action Bar
+                // Clean Bottom Action Bar (48dp touch targets, Light & Dark theme-aware)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -246,46 +265,51 @@ fun FolderOverlay(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .height(42.dp)
+                            .height(48.dp)
                             .clip(CircleShape)
-                            .background(accentColor.copy(alpha = 0.18f))
-                            .border(0.75.dp, accentColor.copy(alpha = 0.45f), CircleShape)
+                            .background(accentColor.copy(alpha = 0.16f))
+                            .border(1.dp, accentColor.copy(alpha = 0.45f), CircleShape)
                             .omniPressScale(0.95f) { showAppPicker = true },
                         contentAlignment = Alignment.Center
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Icon(Icons.Rounded.Add, contentDescription = null, tint = accentColor, modifier = Modifier.size(16.dp))
-                            Text("Edit Apps", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            Icon(Icons.Rounded.Add, contentDescription = null, tint = accentColor, modifier = Modifier.size(18.dp))
+                            Text("Edit Apps", style = tokens.typography.labelLarge, color = tokens.colors.textPrimary)
                         }
                     }
                     Box(
                         modifier = Modifier
-                            .height(42.dp)
+                            .height(48.dp)
                             .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.08f))
-                            .border(0.75.dp, Color.White.copy(alpha = 0.16f), CircleShape)
+                            .background(tokens.colors.surfaceRaised)
+                            .border(1.dp, tokens.colors.outlineSubtle, CircleShape)
                             .omniPressScale(0.95f, onClick = onOpenIconPackPicker)
-                            .padding(horizontal = 14.dp),
+                            .padding(horizontal = 16.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Icon(Icons.Rounded.Palette, contentDescription = null, tint = Color.White, modifier = Modifier.size(15.dp))
-                            Text("Icon", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Icon(Icons.Rounded.Palette, contentDescription = null, tint = tokens.colors.textPrimary, modifier = Modifier.size(16.dp))
+                            Text("Icon", style = tokens.typography.labelLarge, color = tokens.colors.textPrimary)
                         }
                     }
                     Box(
                         modifier = Modifier
-                            .size(42.dp)
+                            .size(48.dp)
                             .clip(CircleShape)
-                            .background(Color(0xFFEF4444).copy(alpha = 0.16f))
-                            .border(0.75.dp, Color(0xFFEF4444).copy(alpha = 0.40f), CircleShape)
+                            .background(tokens.colors.error.copy(alpha = 0.15f))
+                            .border(1.dp, tokens.colors.error.copy(alpha = 0.40f), CircleShape)
                             .omniPressScale(0.92f) {
                                 onDeleteFolder()
                                 onDismiss()
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete Folder", tint = Color(0xFFEF4444), modifier = Modifier.size(18.dp))
+                        Icon(
+                            imageVector = Icons.Rounded.DeleteOutline,
+                            contentDescription = "Delete Folder",
+                            tint = tokens.colors.error,
+                            modifier = Modifier.size(20.dp)
+                        )
                     }
                 }
             }
@@ -300,7 +324,8 @@ fun FolderOverlay(
                 showAppPicker = false
                 onUpdateFolderApps(newKeys)
             },
-            onDismiss = { showAppPicker = false }
+            onDismiss = { showAppPicker = false },
+            iconCache = iconCache
         )
     }
 }

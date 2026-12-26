@@ -1,6 +1,21 @@
 package com.omnilauncher.app.ui.home
 
 import android.view.KeyEvent
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -15,7 +30,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -30,8 +48,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.omnilauncher.app.themeengine.LocalOmniTheme
 import com.omnilauncher.app.ui.design.LocalOmniTokens
+import com.omnilauncher.app.ui.design.OmniMotion
 import com.omnilauncher.app.ui.design.components.OmniIconButton
 import com.omnilauncher.app.ui.design.omniGlassSurface
 import com.omnilauncher.app.ui.design.omniPressScale
@@ -58,12 +78,35 @@ fun GlanceableHeader(
     val tokens = LocalOmniTokens.current
     val theme = LocalOmniTheme.current
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var isResumed by remember { mutableStateOf(true) }
 
-    LaunchedEffect(Unit) {
-        while (true) {
+    LifecycleResumeEffect(Unit) {
+        isResumed = true
+        nowMillis = System.currentTimeMillis()
+        onPauseOrDispose { isResumed = false }
+    }
+
+    LaunchedEffect(isResumed) {
+        while (isResumed) {
             nowMillis = System.currentTimeMillis()
             delay(15_000L)
         }
+    }
+
+    val colonAlpha = if (tokens.motion.reducedMotion || !isResumed) {
+        1f
+    } else {
+        val pulse = rememberInfiniteTransition(label = "clockColonPulse")
+        val a by pulse.animateFloat(
+            initialValue = 1f,
+            targetValue = 0.35f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(1000, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "colonAlpha"
+        )
+        a
     }
 
     val timeStr = remember(nowMillis) { SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(nowMillis)) }
@@ -97,8 +140,9 @@ fun GlanceableHeader(
                             drawCircle(tokens.colors.accentSecondary.copy(alpha = 0.42f), radius = size.minDimension * 0.40f, style = Stroke(1.8f))
                         }
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                text = timeStr,
+                            AnimatedTimeText(
+                                timeStr = timeStr,
+                                reducedMotion = tokens.motion.reducedMotion,
                                 style = tokens.typography.headlineLarge.copy(
                                     fontSize = (34f * tokens.typography.fontScale).sp,
                                     letterSpacing = (-1.2).sp,
@@ -157,8 +201,9 @@ fun GlanceableHeader(
                             drawCircle(tokens.colors.accentSecondary, 3.5f, c)
                         }
                         Column {
-                            Text(
-                                text = timeStr,
+                            AnimatedTimeText(
+                                timeStr = timeStr,
+                                reducedMotion = tokens.motion.reducedMotion,
                                 style = tokens.typography.headlineLarge.copy(
                                     fontSize = (36f * tokens.typography.fontScale).sp,
                                     fontWeight = FontWeight.Light,
@@ -183,8 +228,9 @@ fun GlanceableHeader(
                             .omniGlassSurface(shape = RoundedCornerShape(22.dp), strong = true, accentBorder = true)
                             .padding(horizontal = 24.dp, vertical = 12.dp)
                     ) {
-                        Text(
-                            text = timeStr,
+                        AnimatedTimeText(
+                            timeStr = timeStr,
+                            reducedMotion = tokens.motion.reducedMotion,
                             style = tokens.typography.headlineLarge.copy(
                                 fontSize = (42f * tokens.typography.fontScale).sp,
                                 fontFamily = FontFamily.Monospace,
@@ -205,8 +251,9 @@ fun GlanceableHeader(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = timeStr,
+                        AnimatedTimeText(
+                            timeStr = timeStr,
+                            reducedMotion = tokens.motion.reducedMotion,
                             style = tokens.typography.headlineLarge.copy(
                                 fontSize = (34f * tokens.typography.fontScale).sp,
                                 fontFeatureSettings = "tnum",
@@ -222,20 +269,16 @@ fun GlanceableHeader(
                     }
                 }
                 else -> {
-                    // Flagship Editorial Atelier Masthead:
-                    // Asymmetric Swiss-inspired timepiece on the left with warm accent colon,
-                    // paired with stacked uppercase date & micro-ring battery gauge on the right.
-                    val styledClock = remember(hourStr, minStr, tokens.colors.directWallpaperText, tokens.colors.accent) {
-                        buildAnnotatedString {
-                            withStyle(SpanStyle(color = tokens.colors.directWallpaperText, fontWeight = FontWeight.Light)) {
-                                append(hourStr)
-                            }
-                            withStyle(SpanStyle(color = tokens.colors.accent, fontWeight = FontWeight.Normal)) {
-                                append(":")
-                            }
-                            withStyle(SpanStyle(color = tokens.colors.directWallpaperText, fontWeight = FontWeight.SemiBold)) {
-                                append(minStr)
-                            }
+                    // Flagship Editorial Atelier Masthead with breathing accent colon
+                    val styledClock = buildAnnotatedString {
+                        withStyle(SpanStyle(color = tokens.colors.directWallpaperText, fontWeight = FontWeight.Light)) {
+                            append(hourStr)
+                        }
+                        withStyle(SpanStyle(color = tokens.colors.accent.copy(alpha = colonAlpha), fontWeight = FontWeight.Normal)) {
+                            append(":")
+                        }
+                        withStyle(SpanStyle(color = tokens.colors.directWallpaperText, fontWeight = FontWeight.SemiBold)) {
+                            append(minStr)
                         }
                     }
                     Row(
@@ -321,79 +364,101 @@ fun GlanceableHeader(
                 }
             }
 
-            if (nowPlaying != null) {
-                Spacer(Modifier.height(10.dp))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 54.dp)
-                        .omniGlassSurface(shape = CircleShape, strong = true, accentBorder = nowPlaying.isPlaying)
-                        .padding(start = 10.dp, end = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(CircleShape)
-                            .background(tokens.colors.accent.copy(alpha = 0.16f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.MusicNote,
-                            contentDescription = null,
-                            tint = tokens.colors.accent,
-                            modifier = Modifier.size(18.dp)
-                        )
+            // Smooth spring-animated Now Playing capsule with live 3-bar mini visualizer
+            AnimatedVisibility(
+                visible = nowPlaying != null,
+                enter = fadeIn(tween(220)) + expandVertically(OmniMotion.fluidSpring()),
+                exit = fadeOut(tween(160)) + shrinkVertically(tween(180))
+            ) {
+                nowPlaying?.let { media ->
+                    Column {
+                        Spacer(Modifier.height(10.dp))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 54.dp)
+                                .omniGlassSurface(shape = CircleShape, strong = true, accentBorder = media.isPlaying)
+                                .padding(start = 10.dp, end = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(CircleShape)
+                                    .background(tokens.colors.accent.copy(alpha = 0.16f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (media.isPlaying && !tokens.motion.reducedMotion && isResumed) {
+                                    MiniMediaBars(color = tokens.colors.accent)
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Rounded.MusicNote,
+                                        contentDescription = null,
+                                        tint = tokens.colors.accent,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.width(10.dp))
+                            Text(
+                                text = media.title,
+                                style = tokens.typography.labelLarge,
+                                color = tokens.colors.textPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            OmniIconButton(
+                                icon = if (media.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                contentDescription = if (media.isPlaying) "Pause media" else "Play media",
+                                onClick = { onMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) },
+                                tint = tokens.colors.accent,
+                                tonal = true,
+                                iconSize = 22.dp
+                            )
+                            OmniIconButton(
+                                icon = Icons.Rounded.SkipNext,
+                                contentDescription = "Next track",
+                                onClick = { onMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT) },
+                                tint = tokens.colors.textPrimary,
+                                iconSize = 20.dp
+                            )
+                        }
                     }
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        text = nowPlaying.title,
-                        style = tokens.typography.labelLarge,
-                        color = tokens.colors.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
-                    OmniIconButton(
-                        icon = if (nowPlaying.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                        contentDescription = if (nowPlaying.isPlaying) "Pause media" else "Play media",
-                        onClick = { onMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) },
-                        tint = tokens.colors.accent,
-                        tonal = true,
-                        iconSize = 22.dp
-                    )
-                    OmniIconButton(
-                        icon = Icons.Rounded.SkipNext,
-                        contentDescription = "Next track",
-                        onClick = { onMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT) },
-                        tint = tokens.colors.textPrimary,
-                        iconSize = 20.dp
-                    )
                 }
             }
 
-            if (nextEvent != null) {
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier
-                        .omniGlassSurface(shape = CircleShape, strong = true)
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(6.dp)
-                            .clip(CircleShape)
-                            .background(tokens.colors.accentSecondary)
-                    )
-                    Text(
-                        text = "${nextEvent.title} · ${nextEvent.timeLabel}",
-                        style = tokens.typography.labelMedium,
-                        color = tokens.colors.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+            // Smooth spring-animated Next Calendar Event pill
+            AnimatedVisibility(
+                visible = nextEvent != null,
+                enter = fadeIn(tween(220)) + expandVertically(OmniMotion.fluidSpring()),
+                exit = fadeOut(tween(160)) + shrinkVertically(tween(180))
+            ) {
+                nextEvent?.let { event ->
+                    Column {
+                        Spacer(Modifier.height(8.dp))
+                        Row(
+                            modifier = Modifier
+                                .omniGlassSurface(shape = CircleShape, strong = true)
+                                .padding(horizontal = 14.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(6.dp)
+                                    .clip(CircleShape)
+                                    .background(tokens.colors.accentSecondary)
+                            )
+                            Text(
+                                text = "${event.title} · ${event.timeLabel}",
+                                style = tokens.typography.labelMedium,
+                                color = tokens.colors.textPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
                 }
             }
 
@@ -453,6 +518,51 @@ fun GlanceableHeader(
 }
 
 @Composable
+private fun AnimatedTimeText(
+    timeStr: String,
+    reducedMotion: Boolean,
+    style: androidx.compose.ui.text.TextStyle,
+    color: Color
+) {
+    if (reducedMotion) {
+        Text(text = timeStr, style = style, color = color, maxLines = 1)
+    } else {
+        AnimatedContent(
+            targetState = timeStr,
+            transitionSpec = {
+                (fadeIn(tween(240)) + slideInVertically(tween(240)) { it / 4 }) togetherWith
+                    (fadeOut(tween(180)) + slideOutVertically(tween(180)) { -it / 4 })
+            },
+            label = "clockTimeSlide"
+        ) { target ->
+            Text(text = target, style = style, color = color, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun MiniMediaBars(color: Color) {
+    val inf = rememberInfiniteTransition(label = "miniEq")
+    val b1 by inf.animateFloat(0.25f, 1.0f, infiniteRepeatable(tween(420, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "b1")
+    val b2 by inf.animateFloat(0.95f, 0.30f, infiniteRepeatable(tween(340, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "b2")
+    val b3 by inf.animateFloat(0.35f, 0.88f, infiniteRepeatable(tween(490, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "b3")
+
+    Canvas(modifier = Modifier.size(16.dp)) {
+        val barW = size.width / 5f
+        val heights = floatArrayOf(b1, b2, b3)
+        for (i in 0..2) {
+            val h = size.height * heights[i]
+            drawRoundRect(
+                color = color,
+                topLeft = Offset(i * barW * 1.8f + barW * 0.2f, size.height - h),
+                size = Size(barW, h),
+                cornerRadius = CornerRadius(barW / 2f, barW / 2f)
+            )
+        }
+    }
+}
+
+@Composable
 private fun UpperFeaturePill(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     label: String,
@@ -463,7 +573,7 @@ private fun UpperFeaturePill(
         modifier = Modifier
             .heightIn(min = 42.dp)
             .omniGlassSurface(shape = CircleShape, strong = true, borderWidth = 0.9.dp)
-            .omniPressScale(0.95f, onClick = onClick)
+            .omniPressScale(0.94f, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(7.dp)

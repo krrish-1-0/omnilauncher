@@ -1,9 +1,12 @@
 package com.omnilauncher.app.ui.home
 
 import android.content.pm.ShortcutInfo
-import android.view.KeyEvent
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,53 +21,48 @@ import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.fragment.app.FragmentActivity
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.omnilauncher.app.core.layout.HomeGridPolicy
 import com.omnilauncher.app.data.local.entity.HomeItemEntity
 import com.omnilauncher.app.data.model.AppInfo
 import com.omnilauncher.app.data.model.FolderWithApps
-import com.omnilauncher.app.themeengine.LocalOmniTheme
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
-import com.omnilauncher.app.core.layout.HomeGridPolicy
 import com.omnilauncher.app.data.prefs.LauncherPreferences
-import com.omnilauncher.app.ui.design.LocalOmniTokens
-import com.omnilauncher.app.ui.design.components.OmniButton
-import com.omnilauncher.app.ui.design.components.OmniHeadingText
-import com.omnilauncher.app.ui.design.components.OmniButtonStyle
-import com.omnilauncher.app.ui.design.components.OmniPageIndicator
-import com.omnilauncher.app.ui.design.omniGlassSurface
-import com.omnilauncher.app.ui.design.omniPressScale
 import com.omnilauncher.app.ui.customizer.AppCustomizerSheet
 import com.omnilauncher.app.ui.customizer.AppQuickActionMenu
 import com.omnilauncher.app.ui.customizer.ThemeStudioBottomSheet
+import com.omnilauncher.app.ui.design.LocalOmniTokens
+import com.omnilauncher.app.ui.design.OmniMotion
+import com.omnilauncher.app.ui.design.components.OmniButton
+import com.omnilauncher.app.ui.design.components.OmniButtonStyle
+import com.omnilauncher.app.ui.design.components.OmniHeadingText
+import com.omnilauncher.app.ui.design.components.OmniPageIndicator
+import com.omnilauncher.app.ui.design.omniGlassSurface
+import com.omnilauncher.app.ui.design.omniPressScale
 import com.omnilauncher.app.ui.folders.FolderIconPackPickerSheet
 import com.omnilauncher.app.ui.folders.FolderIconPreset
 import com.omnilauncher.app.ui.folders.FolderIconStyle
 import com.omnilauncher.app.ui.folders.FolderOverlay
 import com.omnilauncher.app.ui.folders.MultiAppPickerDialog
 import com.omnilauncher.app.ui.themestore.QuickThemeStripSheet
-import com.omnilauncher.app.ui.tour.FeatureHelpDot
-import com.omnilauncher.app.ui.tour.FeatureHelpId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -88,7 +86,6 @@ fun HomeScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val tokens = LocalOmniTokens.current
-    val theme = LocalOmniTheme.current
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -118,7 +115,6 @@ fun HomeScreen(
         }
     }
 
-
     LaunchedEffect(state.lastRemovedItem?.itemId) {
         val removed = state.lastRemovedItem ?: return@LaunchedEffect
         val label = state.appsByKey[removed.refId]?.displayLabel
@@ -136,18 +132,19 @@ fun HomeScreen(
         }
     }
 
-
     Box(modifier = Modifier.fillMaxSize()) {
-
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
         ) {
-            // Top Utility & Home Management Bar
-            // Zero-clutter Desktop: show controls ONLY while actively editing the grid
-            if (state.isEditMode) {
+            // Smooth spring-animated Edit Mode top utility bar
+            AnimatedVisibility(
+                visible = state.isEditMode,
+                enter = fadeIn(tween(180)) + expandVertically(OmniMotion.fluidSpring()),
+                exit = fadeOut(tween(140)) + shrinkVertically(tween(160))
+            ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -181,11 +178,13 @@ fun HomeScreen(
                         onClick = { viewModel.toggleEditMode() }
                     )
                 }
-            } else {
+            }
+
+            if (!state.isEditMode) {
                 Spacer(Modifier.height(10.dp))
             }
 
-            // Clean Glanceable Clock & Weather on Page 1 only (zero chrome on Page 2+)
+            // Clean Glanceable Clock & Weather on Page 1 only
             if (pageIndex == 0) {
                 GlanceableHeader(
                     batteryPercent = state.batteryPercent,
@@ -248,7 +247,7 @@ fun HomeScreen(
                 )
             }
 
-            // Accessible Multi-Page Indicator Strip (48dp targets + labeled Focus chip)
+            // Accessible Multi-Page Indicator Strip
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -306,7 +305,6 @@ fun HomeScreen(
             )
         }
 
-        // Quick Theme Strip Sheet
         QuickThemeStripSheet(
             visible = state.isQuickThemeStripOpen,
             activeTheme = state.activeTheme,
@@ -328,7 +326,6 @@ fun HomeScreen(
                 .padding(top = 50.dp, start = 14.dp, end = 14.dp)
         )
 
-        // Open Folder Modal Overlay
         state.openFolderId?.let { folderId ->
             state.foldersById[folderId]?.let { folderWithApps ->
                 FolderOverlay(
@@ -349,7 +346,6 @@ fun HomeScreen(
             }
         }
 
-        // Folder Icon Pack Picker Sheet
         state.iconPackFolderId?.let { folderId ->
             state.foldersById[folderId]?.let { folderWithApps ->
                 FolderIconPackPickerSheet(
@@ -365,7 +361,6 @@ fun HomeScreen(
             }
         }
 
-        // App Quick Action Menu with async IO shortcut loading
         state.quickActionApp?.let { app ->
             val shortcuts by produceState<List<ShortcutInfo>>(emptyList(), app.appKey) {
                 value = withContext(Dispatchers.IO) {
@@ -389,7 +384,6 @@ fun HomeScreen(
             )
         }
 
-        // Frosted Glass Add to Folder Sheet
         state.addToFolderApp?.let { targetApp ->
             AddToFolderGlassSheet(
                 app = targetApp,
@@ -400,7 +394,6 @@ fun HomeScreen(
             )
         }
 
-        // Manage Apps on Current Home Page Dialog
         state.addAppsDialogPage?.let { targetPage ->
             val currentKeys = remember(state.gridItemsByPage, targetPage) {
                 state.gridItemsByPage[targetPage].orEmpty()
@@ -416,7 +409,6 @@ fun HomeScreen(
             )
         }
 
-        // Per-App Customizer Sheet
         state.editingApp?.let { app ->
             AppCustomizerSheet(
                 app = app,
@@ -429,7 +421,6 @@ fun HomeScreen(
             )
         }
 
-        // Long-Press Empty Space Theme Studio Sheet
         if (state.isThemeStudioOpen) {
             ThemeStudioBottomSheet(
                 settings = state.settings,
@@ -445,6 +436,7 @@ fun HomeScreen(
                 onDismiss = { viewModel.setThemeStudioOpen(false) }
             )
         }
+
         SnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier
@@ -452,25 +444,6 @@ fun HomeScreen(
                 .navigationBarsPadding()
                 .padding(bottom = 128.dp, start = 16.dp, end = 16.dp)
         )
-    }
-}
-
-@Composable
-private fun HomeIconActionPill(
-    icon: ImageVector,
-    contentDescription: String,
-    tint: Color,
-    onClick: () -> Unit
-) {
-    val theme = LocalOmniTheme.current
-    Box(
-        modifier = Modifier
-            .size(34.dp)
-            .omniGlassSurface(shape = RoundedCornerShape(20.dp), strong = true)
-            .omniPressScale(0.90f, onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(imageVector = icon, contentDescription = contentDescription, tint = tint, modifier = Modifier.size(16.dp))
     }
 }
 
@@ -483,7 +456,7 @@ private fun AddToFolderGlassSheet(
     onCreateNewFolder: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val theme = LocalOmniTheme.current
+    val tokens = LocalOmniTokens.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var newFolderTitle by remember { mutableStateOf("") }
 
@@ -491,7 +464,7 @@ private fun AddToFolderGlassSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = Color.Transparent,
-        scrimColor = Color.Black.copy(alpha = 0.60f),
+        scrimColor = tokens.colors.scrim,
         dragHandle = null
     ) {
         Box(
@@ -504,7 +477,7 @@ private fun AddToFolderGlassSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .omniGlassSurface(shape = RoundedCornerShape(20.dp), strong = true)
+                    .omniGlassSurface(shape = RoundedCornerShape(24.dp), strong = true)
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
@@ -514,17 +487,16 @@ private fun AddToFolderGlassSheet(
                         .width(38.dp)
                         .height(4.dp)
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.26f))
+                        .background(tokens.colors.textTertiary.copy(alpha = 0.45f))
                 )
 
                 Text(
                     text = "Add ${app.displayLabel} to Folder",
-                    color = theme.textPrimaryColor,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold
+                    style = tokens.typography.titleMedium,
+                    color = tokens.colors.textPrimary
                 )
 
-                com.omnilauncher.app.ui.design.components.OmniHeadingText("Create New Folder")
+                OmniHeadingText("Create New Folder")
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -534,38 +506,34 @@ private fun AddToFolderGlassSheet(
                         modifier = Modifier
                             .weight(1f)
                             .omniGlassSurface(shape = RoundedCornerShape(20.dp), strong = true)
-                            .padding(horizontal = 12.dp, vertical = 11.dp)
+                            .padding(horizontal = 12.dp, vertical = 12.dp)
                     ) {
                         BasicTextField(
                             value = newFolderTitle,
                             onValueChange = { newFolderTitle = it },
                             singleLine = true,
-                            textStyle = TextStyle(color = theme.textPrimaryColor, fontSize = 13.sp),
-                            cursorBrush = SolidColor(theme.primaryAccentColor),
+                            textStyle = TextStyle(color = tokens.colors.textPrimary, fontSize = 14.sp),
+                            cursorBrush = SolidColor(tokens.colors.accent),
                             modifier = Modifier.fillMaxWidth(),
                             decorationBox = { inner ->
-                                if (newFolderTitle.isEmpty()) Text("Folder name (e.g. Work)", color = theme.textSecondaryColor, fontSize = 13.sp)
+                                if (newFolderTitle.isEmpty()) {
+                                    Text("Folder name (e.g. Work)", color = tokens.colors.textSecondary, fontSize = 14.sp)
+                                }
                                 inner()
                             }
                         )
                     }
-                    Box(
-                        modifier = Modifier
-                            .height(42.dp)
-                            .clip(CircleShape)
-                            .background(theme.primaryAccentColor)
-                            .omniPressScale(0.97f) {
-                                onCreateNewFolder(newFolderTitle.ifBlank { "${app.displayLabel} Folder" })
-                            }
-                            .padding(horizontal = 16.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("Create", color = Color(0xFF070B12), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    }
+                    OmniButton(
+                        label = "Create",
+                        style = OmniButtonStyle.PRIMARY,
+                        onClick = {
+                            onCreateNewFolder(newFolderTitle.ifBlank { "${app.displayLabel} Folder" })
+                        }
+                    )
                 }
 
                 if (folders.isNotEmpty()) {
-                    com.omnilauncher.app.ui.design.components.OmniHeadingText("Existing Folders")
+                    OmniHeadingText("Existing Folders")
                     LazyColumn(
                         modifier = Modifier.heightIn(max = 220.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -575,18 +543,18 @@ private fun AddToFolderGlassSheet(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(16.dp))
-                                    .background(Color.White.copy(alpha = 0.05f))
-                                    .border(0.7.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(16.dp))
+                                    .background(tokens.colors.surfaceRaised)
+                                    .border(1.dp, tokens.colors.outlineSubtle, RoundedCornerShape(16.dp))
                                     .clickable { onSelectExistingFolder(item.folder.folderId) }
                                     .padding(horizontal = 14.dp, vertical = 12.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Icon(Icons.Rounded.Folder, contentDescription = null, tint = theme.primaryAccentColor, modifier = Modifier.size(18.dp))
-                                    Text(item.folder.title, color = theme.textPrimaryColor, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                    Icon(Icons.Rounded.Folder, contentDescription = null, tint = tokens.colors.accent, modifier = Modifier.size(18.dp))
+                                    Text(item.folder.title, style = tokens.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = tokens.colors.textPrimary)
                                 }
-                                Text("${item.appKeys.size} apps", color = theme.textSecondaryColor, fontSize = 11.sp)
+                                Text("${item.appKeys.size} apps", style = tokens.typography.labelMedium, color = tokens.colors.textSecondary)
                             }
                         }
                     }

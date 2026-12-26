@@ -1,4 +1,4 @@
-package com.omnilauncher.app.themeengine
+﻿package com.omnilauncher.app.themeengine
 
 import android.content.Context
 import android.graphics.RuntimeShader
@@ -127,8 +127,14 @@ fun AnimatedThemeBackground(
         }
     }
 
-    LaunchedEffect(isResumed, thermalThrottle, animatorsDisabled, animationSpeed, performanceMode, isPreview, reducedMotion, bgType) {
-        if (!isResumed || animatorsDisabled || reducedMotion || bgType == AnimatedBgType.NONE || thermalThrottle >= 2 || isPreview) return@LaunchedEffect
+    val hasActiveOverlay = wallpaperName.isNotBlank() &&
+        overlayStyle.isNotBlank() &&
+        !overlayStyle.equals("NONE", ignoreCase = true) &&
+        !overlayStyle.equals("AUTO", ignoreCase = true)
+    val shouldTickClock = bgType != AnimatedBgType.NONE || hasActiveOverlay
+
+    LaunchedEffect(isResumed, thermalThrottle, animatorsDisabled, animationSpeed, performanceMode, isPreview, reducedMotion, shouldTickClock) {
+        if (!isResumed || animatorsDisabled || reducedMotion || !shouldTickClock || thermalThrottle >= 2 || isPreview) return@LaunchedEffect
         val targetFps = when {
             isPreview -> 30
             thermalThrottle == 1 -> 24

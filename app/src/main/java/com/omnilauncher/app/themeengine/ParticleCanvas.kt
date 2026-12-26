@@ -17,6 +17,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.omnilauncher.app.ui.design.LocalOmniTokens
+import kotlinx.coroutines.isActive
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sin
@@ -38,11 +41,12 @@ fun ParticleCanvas(
     particleCount: Int = 56
 ) {
     val theme = LocalOmniTheme.current
+    val tokens = LocalOmniTokens.current
     val effect = theme.config.backgroundEffect
     val showParticles = effect.interactiveParticles || effect.type.equals("PARTICLES", ignoreCase = true)
     val showHudGrid = effect.assetName.contains("hud", ignoreCase = true)
 
-    if (!showParticles && !showHudGrid) return
+    if ((!showParticles && !showHudGrid) || tokens.motion.reducedMotion) return
 
     val particles = remember(particleCount) {
         val rng = Random(42)
@@ -59,11 +63,18 @@ fun ParticleCanvas(
         }
     }
 
+    var isResumed by remember { mutableStateOf(true) }
+    LifecycleResumeEffect(Unit) {
+        isResumed = true
+        onPauseOrDispose { isResumed = false }
+    }
+
     var touchPoint by remember { mutableStateOf<Offset?>(null) }
     var frameTick by remember { mutableLongStateOf(0L) }
 
-    LaunchedEffect(showParticles, showHudGrid) {
-        while (true) {
+    LaunchedEffect(showParticles, showHudGrid, isResumed) {
+        if (!isResumed) return@LaunchedEffect
+        while (isActive) {
             withFrameNanos { nanos ->
                 frameTick = nanos
                 if (showParticles) {

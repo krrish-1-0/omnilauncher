@@ -1,8 +1,12 @@
 package com.omnilauncher.app.ui.home
 
-import androidx.compose.animation.core.Spring
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -52,6 +56,7 @@ import com.omnilauncher.app.themeengine.IconShapeMask
 import com.omnilauncher.app.themeengine.LocalOmniTheme
 import com.omnilauncher.app.themeengine.resolveIconShapeMask
 import com.omnilauncher.app.ui.design.LocalOmniTokens
+import com.omnilauncher.app.ui.design.OmniMotion
 
 @Composable
 fun AppIconTile(
@@ -116,12 +121,14 @@ fun AppIconTile(
     var isPressed by remember { mutableStateOf(false) }
 
     val pressScale by animateFloatAsState(
-        targetValue = if (isPressed && tokens.motion.allowPressScale) 0.92f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = Spring.StiffnessMediumLow
-        ),
+        targetValue = if (isPressed && tokens.motion.allowPressScale) 0.89f else 1f,
+        animationSpec = OmniMotion.bouncyTapSpring(),
         label = "iconPressScale"
+    )
+    val pressElevationAlpha by animateFloatAsState(
+        targetValue = if (isPressed && tokens.motion.allowPressScale) 0.22f else 0f,
+        animationSpec = tween(120),
+        label = "iconPressGlow"
     )
 
     val showUnreadBadge = app.unreadCount > 0 && !(settings.focusModeEnabled && app.isDistracting)
@@ -181,15 +188,15 @@ fun AppIconTile(
                 if (tokens.colors.isDark) {
                     Brush.verticalGradient(
                         colors = listOf(
-                            Color.White.copy(alpha = if (isOriginalOrBorderless) 0.24f else 0.32f),
+                            Color.White.copy(alpha = if (isOriginalOrBorderless) 0.24f else 0.34f),
                             Color.White.copy(alpha = 0.06f),
-                            Color.Black.copy(alpha = 0.20f)
+                            Color.Black.copy(alpha = 0.22f)
                         )
                     )
                 } else {
                     Brush.verticalGradient(
                         colors = listOf(
-                            Color.White.copy(alpha = 0.72f),
+                            Color.White.copy(alpha = 0.78f),
                             Color.Black.copy(alpha = 0.10f)
                         )
                     )
@@ -200,10 +207,10 @@ fun AppIconTile(
                 modifier = Modifier
                     .size(iconSize)
                     .shadow(
-                        elevation = if (isOriginalOrBorderless) 4.dp else 5.dp,
+                        elevation = if (isPressed) 2.dp else if (isOriginalOrBorderless) 4.dp else 6.dp,
                         shape = shape,
                         ambientColor = Color.Black.copy(alpha = 0.28f),
-                        spotColor = Color.Black.copy(alpha = 0.34f)
+                        spotColor = Color.Black.copy(alpha = 0.36f)
                     )
                     .clip(shape)
                     .background(tokens.colors.surfaceSolid.copy(alpha = 0.22f)),
@@ -228,33 +235,39 @@ fun AppIconTile(
                     )
                 }
 
-                // Subtle flagship top sheen + crisp hairline rim so every icon pops cleanly
+                // Specular top sheen + crisp hairline rim + subtle press glow
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .background(
                             Brush.verticalGradient(
                                 colors = listOf(
-                                    Color.White.copy(alpha = if (isOriginalOrBorderless) 0.07f else 0.12f),
+                                    Color.White.copy(alpha = if (isOriginalOrBorderless) 0.08f else 0.13f),
                                     Color.Transparent,
-                                    Color.Black.copy(alpha = 0.05f)
+                                    Color.Black.copy(alpha = 0.06f)
                                 )
                             )
                         )
+                        .background(tokens.colors.accent.copy(alpha = pressElevationAlpha))
                         .border(
-                            width = if (isOriginalOrBorderless) 0.6.dp else 0.85.dp,
+                            width = if (isOriginalOrBorderless) 0.65.dp else 0.9.dp,
                             brush = rimBrush,
                             shape = shape
                         )
                 )
             }
 
-            if (showUnreadBadge) {
+            androidx.compose.animation.AnimatedVisibility(
+                visible = showUnreadBadge,
+                enter = scaleIn(OmniMotion.bouncyTapSpring()) + fadeIn(tween(140)),
+                exit = scaleOut(tween(120)) + fadeOut(tween(120)),
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = 3.dp, y = (-3).dp)
+            ) {
                 val badgeText = if (app.unreadCount > 99) "99+" else app.unreadCount.toString()
                 Box(
                     modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .offset(x = 3.dp, y = (-3).dp)
                         .defaultMinSize(minWidth = 18.dp, minHeight = 18.dp)
                         .shadow(2.dp, CircleShape)
                         .clip(CircleShape)

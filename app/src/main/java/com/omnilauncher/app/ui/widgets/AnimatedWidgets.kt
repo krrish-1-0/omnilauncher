@@ -10,15 +10,11 @@ import android.os.Environment
 import android.os.StatFs
 import android.os.SystemClock
 import android.view.KeyEvent
-import androidx.compose.animation.*
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -48,10 +44,12 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.omnilauncher.app.core.glance.LiveWeatherSnapshot
 import com.omnilauncher.app.core.glance.OpenMeteoWeatherClient
-import com.omnilauncher.app.themeengine.LocalOmniTheme
+import com.omnilauncher.app.ui.design.LocalOmniTokens
+import com.omnilauncher.app.ui.design.omniGlassSurface
 import com.omnilauncher.app.ui.tour.FeatureHelpDot
 import com.omnilauncher.app.ui.tour.FeatureHelpId
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -68,45 +66,55 @@ private fun OmniWidgetCard(
     trailing: @Composable (() -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
-    val theme = LocalOmniTheme.current
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        color = theme.surfaceGlassColor,
-        border = BorderStroke(1.dp, theme.borderGlowColor.copy(alpha = 0.45f))
+    val tokens = LocalOmniTokens.current
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .omniGlassSurface(shape = RoundedCornerShape(22.dp), strong = true)
+            .padding(16.dp)
     ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                    Column(modifier = Modifier.weight(1f, fill = false)) {
-                        Text(title, color = theme.textPrimaryColor, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(subtitle, color = theme.textSecondaryColor, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    Spacer(Modifier.width(6.dp))
-                    FeatureHelpDot(FeatureHelpId.ANIMATED_WIDGETS, enabled = showHelpDots)
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                Column(modifier = Modifier.weight(1f, fill = false)) {
+                    Text(title, style = tokens.typography.titleMedium, color = tokens.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(subtitle, style = tokens.typography.labelSmall, color = tokens.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                trailing?.invoke()
+                Spacer(Modifier.width(6.dp))
+                FeatureHelpDot(FeatureHelpId.ANIMATED_WIDGETS, enabled = showHelpDots)
             }
-            Spacer(Modifier.height(12.dp))
-            content()
+            trailing?.invoke()
         }
+        Spacer(Modifier.height(12.dp))
+        content()
     }
 }
 
 // 1. 4-7-8 Breathing Ring
 @Composable
 fun AnimatedBreathingWidget(showHelpDots: Boolean = true, modifier: Modifier = Modifier) {
-    val theme = LocalOmniTheme.current
+    val tokens = LocalOmniTokens.current
     var running by remember { mutableStateOf(false) }
+    var isResumed by remember { mutableStateOf(true) }
     var phaseLabel by remember { mutableStateOf("Tap to Begin") }
     var secondsLeft by remember { mutableIntStateOf(0) }
     var progress by remember { mutableFloatStateOf(0f) }
 
-    LaunchedEffect(running) {
-        if (!running) { phaseLabel = "Tap to Begin"; secondsLeft = 0; progress = 0f; return@LaunchedEffect }
+    LifecycleResumeEffect(Unit) {
+        isResumed = true
+        onPauseOrDispose { isResumed = false }
+    }
+
+    LaunchedEffect(running, isResumed) {
+        if (!running) {
+            phaseLabel = "Tap to Begin"
+            secondsLeft = 0
+            progress = 0f
+            return@LaunchedEffect
+        }
+        if (!isResumed) return@LaunchedEffect
         val start = withFrameNanos { it }
         val total = 19_000L
-        while (running) {
+        while (running && isActive && isResumed) {
             withFrameNanos { now ->
                 val elapsed = ((now - start) / 1_000_000L) % total
                 when {
@@ -147,15 +155,15 @@ fun AnimatedBreathingWidget(showHelpDots: Boolean = true, modifier: Modifier = M
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val c = Offset(size.width / 2f, size.height / 2f)
                     val baseR = (size.minDimension / 2f) * ringScale
-                    drawCircle(theme.primaryAccentColor.copy(alpha = 0.22f), radius = baseR * 1.15f, center = c)
-                    drawCircle(theme.primaryAccentColor.copy(alpha = 0.70f), radius = baseR, center = c, style = Stroke(3f))
-                    drawCircle(theme.secondaryAccentColor.copy(alpha = 0.55f), radius = baseR * 0.72f, center = c, style = Stroke(2f))
+                    drawCircle(tokens.colors.accent.copy(alpha = 0.22f), radius = baseR * 1.15f, center = c)
+                    drawCircle(tokens.colors.accent.copy(alpha = 0.72f), radius = baseR, center = c, style = Stroke(3f))
+                    drawCircle(tokens.colors.accentSecondary.copy(alpha = 0.55f), radius = baseR * 0.72f, center = c, style = Stroke(2f))
                 }
-                Text(if (running && secondsLeft > 0) "$secondsLeft" else "4·7·8", color = theme.textPrimaryColor, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                Text(if (running && secondsLeft > 0) "$secondsLeft" else "4·7·8", color = tokens.colors.textPrimary, fontWeight = FontWeight.Bold, fontSize = 20.sp)
             }
             Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(phaseLabel, color = theme.primaryAccentColor, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text(phaseLabel, color = tokens.colors.accent, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 Text(
                     text = when (phaseLabel) {
                         "Inhale" -> "Breathe in gently through your nose."
@@ -163,7 +171,7 @@ fun AnimatedBreathingWidget(showHelpDots: Boolean = true, modifier: Modifier = M
                         "Exhale" -> "Release smoothly and slowly."
                         else -> "Tap anywhere on this card to start a calm cycle."
                     },
-                    color = theme.textSecondaryColor,
+                    color = tokens.colors.textSecondary,
                     fontSize = 12.sp
                 )
             }
@@ -171,18 +179,26 @@ fun AnimatedBreathingWidget(showHelpDots: Boolean = true, modifier: Modifier = M
     }
 }
 
-// 2. 12-Bar Animated Media Equalizer
+// 2. 12-Bar Animated Media Equalizer (lifecycle-aware + reducedMotion-safe)
 @Composable
 fun AnimatedMediaEqualizerWidget(showHelpDots: Boolean = true, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val theme = LocalOmniTheme.current
+    val tokens = LocalOmniTokens.current
     val audioManager = remember(context) { context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager }
     var isPlaying by remember { mutableStateOf(audioManager?.isMusicActive == true) }
+    var isResumed by remember { mutableStateOf(true) }
     var tSec by remember { mutableFloatStateOf(0f) }
 
-    LaunchedEffect(isPlaying) {
+    LifecycleResumeEffect(Unit) {
+        isResumed = true
+        isPlaying = audioManager?.isMusicActive == true
+        onPauseOrDispose { isResumed = false }
+    }
+
+    LaunchedEffect(isPlaying, isResumed, tokens.motion.reducedMotion) {
+        if (!isPlaying || !isResumed || tokens.motion.reducedMotion) return@LaunchedEffect
         var last = withFrameNanos { it }
-        while (isPlaying) {
+        while (isPlaying && isResumed && isActive) {
             withFrameNanos { now ->
                 tSec += ((now - last).coerceAtLeast(0L)) / 1e9f
                 last = now
@@ -214,7 +230,7 @@ fun AnimatedMediaEqualizerWidget(showHelpDots: Boolean = true, modifier: Modifie
                 val norm = ((wv + 1f) * 0.5f).coerceIn(0.12f, 1f)
                 val h = size.height * (norm * gain).coerceIn(0.10f, 1f)
                 drawRoundRect(
-                    brush = Brush.verticalGradient(listOf(theme.primaryAccentColor, theme.secondaryAccentColor.copy(alpha = 0.45f))),
+                    brush = Brush.verticalGradient(listOf(tokens.colors.accent, tokens.colors.accentSecondary.copy(alpha = 0.45f))),
                     topLeft = Offset(i * (bw + gap), size.height - h),
                     size = Size(bw, h),
                     cornerRadius = CornerRadius(bw / 2f, bw / 2f)
@@ -224,18 +240,18 @@ fun AnimatedMediaEqualizerWidget(showHelpDots: Boolean = true, modifier: Modifie
         Spacer(Modifier.height(10.dp))
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { sendMedia(KeyEvent.KEYCODE_MEDIA_PREVIOUS) }) {
-                Icon(Icons.Rounded.SkipPrevious, contentDescription = "Previous", tint = theme.textPrimaryColor)
+                Icon(Icons.Rounded.SkipPrevious, contentDescription = "Previous", tint = tokens.colors.textPrimary)
             }
             Spacer(Modifier.width(12.dp))
             FilledIconButton(
                 onClick = { sendMedia(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE); isPlaying = !isPlaying },
-                colors = IconButtonDefaults.filledIconButtonColors(containerColor = theme.primaryAccentColor)
+                colors = IconButtonDefaults.filledIconButtonColors(containerColor = tokens.colors.accent)
             ) {
-                Icon(if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, contentDescription = "Play/Pause", tint = Color(0xFF070B12))
+                Icon(if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, contentDescription = "Play/Pause", tint = tokens.colors.onAccent)
             }
             Spacer(Modifier.width(12.dp))
             IconButton(onClick = { sendMedia(KeyEvent.KEYCODE_MEDIA_NEXT) }) {
-                Icon(Icons.Rounded.SkipNext, contentDescription = "Next", tint = theme.textPrimaryColor)
+                Icon(Icons.Rounded.SkipNext, contentDescription = "Next", tint = tokens.colors.textPrimary)
             }
         }
     }
@@ -245,7 +261,7 @@ fun AnimatedMediaEqualizerWidget(showHelpDots: Boolean = true, modifier: Modifie
 @Composable
 fun AnimatedTelemetryRadarWidget(showHelpDots: Boolean = true, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val theme = LocalOmniTheme.current
+    val tokens = LocalOmniTokens.current
     var batteryPct by remember { mutableIntStateOf(100) }
     var ramPct by remember { mutableIntStateOf(0) }
     var storagePct by remember { mutableIntStateOf(0) }
@@ -283,8 +299,13 @@ fun AnimatedTelemetryRadarWidget(showHelpDots: Boolean = true, modifier: Modifie
         }
     }
 
-    val inf = rememberInfiniteTransition(label = "radar")
-    val sweep by inf.animateFloat(0f, 360f, infiniteRepeatable(tween(2800, easing = LinearEasing)), label = "sweep")
+    val sweep = if (tokens.motion.reducedMotion || !isResumed) {
+        45f
+    } else {
+        val inf = rememberInfiniteTransition(label = "radar")
+        val s by inf.animateFloat(0f, 360f, infiniteRepeatable(tween(2800, easing = LinearEasing)), label = "sweep")
+        s
+    }
 
     OmniWidgetCard(title = "Telemetry Radar", subtitle = "Live Battery • RAM • Storage", showHelpDots = showHelpDots, modifier = modifier) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -292,11 +313,11 @@ fun AnimatedTelemetryRadarWidget(showHelpDots: Boolean = true, modifier: Modifie
                 val c = Offset(size.width / 2f, size.height / 2f)
                 val r = size.minDimension / 2f - 4f
                 listOf(1f, 0.66f, 0.33f).forEach { f ->
-                    drawCircle(theme.primaryAccentColor.copy(alpha = 0.25f), r * f, c, style = Stroke(1.5f))
+                    drawCircle(tokens.colors.accent.copy(alpha = 0.25f), r * f, c, style = Stroke(1.5f))
                 }
                 rotate(sweep, c) {
                     drawArc(
-                        brush = Brush.sweepGradient(listOf(Color.Transparent, theme.primaryAccentColor.copy(alpha = 0.5f)), c),
+                        brush = Brush.sweepGradient(listOf(Color.Transparent, tokens.colors.accent.copy(alpha = 0.5f)), c),
                         startAngle = 0f, sweepAngle = 90f, useCenter = true,
                         topLeft = Offset(c.x - r, c.y - r), size = Size(r * 2f, r * 2f)
                     )
@@ -304,9 +325,9 @@ fun AnimatedTelemetryRadarWidget(showHelpDots: Boolean = true, modifier: Modifie
             }
             Spacer(Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                TelemetryBar("Battery", batteryPct, theme.primaryAccentColor)
-                TelemetryBar("Device RAM", ramPct, theme.secondaryAccentColor)
-                TelemetryBar("Storage", storagePct, Color(0xFFE6C79C))
+                TelemetryBar("Battery", batteryPct, tokens.colors.accent)
+                TelemetryBar("Device RAM", ramPct, tokens.colors.accentSecondary)
+                TelemetryBar("Storage", storagePct, tokens.colors.warning)
             }
         }
     }
@@ -314,11 +335,11 @@ fun AnimatedTelemetryRadarWidget(showHelpDots: Boolean = true, modifier: Modifie
 
 @Composable
 private fun TelemetryBar(label: String, pct: Int, color: Color) {
-    val theme = LocalOmniTheme.current
+    val tokens = LocalOmniTokens.current
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(label, color = theme.textSecondaryColor, fontSize = 11.sp)
-            Text("$pct%", color = theme.textPrimaryColor, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text(label, color = tokens.colors.textSecondary, fontSize = 11.sp)
+            Text("$pct%", color = tokens.colors.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         }
         LinearProgressIndicator(
             progress = { (pct / 100f).coerceIn(0f, 1f) },
@@ -329,7 +350,7 @@ private fun TelemetryBar(label: String, pct: Int, color: Color) {
     }
 }
 
-// 4. Animated Weather Card (Tap to cycle Sunny / Rain / Night Sky / Cloudy)
+// 4. Animated Weather Card
 private enum class PreviewWeather(val label: String, val temp: String, val aqi: String) {
     SUNNY("Clear Sunny", "28°", "AQI 32 • Good"),
     RAIN("Light Rain", "21°", "AQI 18 • Fresh"),
@@ -339,9 +360,15 @@ private enum class PreviewWeather(val label: String, val temp: String, val aqi: 
 
 @Composable
 fun AnimatedWeatherCardWidget(showHelpDots: Boolean = true, modifier: Modifier = Modifier) {
-    val theme = LocalOmniTheme.current
+    val tokens = LocalOmniTokens.current
     var refreshTick by remember { mutableIntStateOf(0) }
     var liveWeather by remember { mutableStateOf<LiveWeatherSnapshot?>(null) }
+    var isResumed by remember { mutableStateOf(true) }
+
+    LifecycleResumeEffect(Unit) {
+        isResumed = true
+        onPauseOrDispose { isResumed = false }
+    }
 
     LaunchedEffect(refreshTick) {
         liveWeather = (OpenMeteoWeatherClient.fetchCurrentWeather(location = null, forceRefresh = refreshTick > 0) as? com.omnilauncher.app.core.platform.ActionResult.Success)?.value
@@ -357,8 +384,14 @@ fun AnimatedWeatherCardWidget(showHelpDots: Boolean = true, modifier: Modifier =
             else -> PreviewWeather.SUNNY
         }
     }
-    val inf = rememberInfiniteTransition(label = "weather")
-    val phase by inf.animateFloat(0f, 6.2831855f, infiniteRepeatable(tween(4200, easing = LinearEasing)), label = "wPhase")
+
+    val phase = if (tokens.motion.reducedMotion || !isResumed) {
+        0f
+    } else {
+        val inf = rememberInfiniteTransition(label = "weather")
+        val p by inf.animateFloat(0f, 6.2831855f, infiniteRepeatable(tween(4200, easing = LinearEasing)), label = "wPhase")
+        p
+    }
 
     OmniWidgetCard(
         title = if (liveWeather?.isLive == true) "Live Weather" else "Animated Weather",
@@ -386,7 +419,7 @@ fun AnimatedWeatherCardWidget(showHelpDots: Boolean = true, modifier: Modifier =
                     }
                     PreviewWeather.NIGHT -> {
                         drawCircle(Color(0xFFE2E8F0), radius = 18f, center = Offset(cx - 4f, cy))
-                        drawCircle(theme.backgroundColor, radius = 15f, center = Offset(cx + 4f, cy - 4f))
+                        drawCircle(tokens.colors.surfaceSolid, radius = 15f, center = Offset(cx + 4f, cy - 4f))
                         for (i in 0 until 5) {
                             val alpha = 0.35f + 0.65f * ((sin(phase * 2f + i * 1.4f) + 1f) * 0.5f)
                             drawCircle(Color.White.copy(alpha = alpha), radius = 2.6f, center = Offset(14f + i * 15f, 14f + (i % 2) * 44f))
@@ -402,9 +435,9 @@ fun AnimatedWeatherCardWidget(showHelpDots: Boolean = true, modifier: Modifier =
             }
             Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(liveWeather?.let { "${it.tempC}°" } ?: weather.temp, color = theme.textPrimaryColor, fontSize = 32.sp, fontWeight = FontWeight.Bold)
-                Text(liveWeather?.condition ?: weather.label, color = theme.primaryAccentColor, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                Text(liveWeather?.let { "Wind ${it.windKmh} km/h • ${it.cityLabel}" } ?: weather.aqi, color = theme.textSecondaryColor, fontSize = 11.sp)
+                Text(liveWeather?.let { "${it.tempC}°" } ?: weather.temp, color = tokens.colors.textPrimary, fontSize = 32.sp, fontWeight = FontWeight.Bold)
+                Text(liveWeather?.condition ?: weather.label, color = tokens.colors.accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text(liveWeather?.let { "Wind ${it.windKmh} km/h • ${it.cityLabel}" } ?: weather.aqi, color = tokens.colors.textSecondary, fontSize = 11.sp)
             }
         }
     }
@@ -423,7 +456,7 @@ fun InteractiveQuickChecklistWidget(
     showHelpDots: Boolean = true,
     modifier: Modifier = Modifier
 ) {
-    val theme = LocalOmniTheme.current
+    val tokens = LocalOmniTokens.current
     val tasks = remember(tasksJson) {
         runCatching { checklistJson.decodeFromString<List<QuickTaskItem>>(tasksJson) }
             .getOrDefault(emptyList())
@@ -460,9 +493,9 @@ fun InteractiveQuickChecklistWidget(
             )
             FilledIconButton(
                 onClick = ::addTask,
-                colors = IconButtonDefaults.filledIconButtonColors(containerColor = theme.primaryAccentColor)
+                colors = IconButtonDefaults.filledIconButtonColors(containerColor = tokens.colors.accent)
             ) {
-                Icon(Icons.Rounded.Add, contentDescription = "Add Task", tint = Color(0xFF070B12))
+                Icon(Icons.Rounded.Add, contentDescription = "Add Task", tint = tokens.colors.onAccent)
             }
         }
         if (tasks.isNotEmpty()) {
@@ -473,7 +506,7 @@ fun InteractiveQuickChecklistWidget(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
-                            .background(theme.backgroundColor.copy(alpha = 0.35f))
+                            .background(tokens.colors.surfaceRaised)
                             .clickable {
                                 save(tasks.map { if (it.id == item.id) it.copy(done = !it.done) else it })
                             }
@@ -483,22 +516,22 @@ fun InteractiveQuickChecklistWidget(
                         Icon(
                             imageVector = if (item.done) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
                             contentDescription = null,
-                            tint = if (item.done) theme.primaryAccentColor else theme.textSecondaryColor,
+                            tint = if (item.done) tokens.colors.accent else tokens.colors.textSecondary,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(Modifier.width(10.dp))
                         Text(
                             text = item.text,
-                            color = if (item.done) theme.textSecondaryColor else theme.textPrimaryColor,
+                            color = if (item.done) tokens.colors.textSecondary else tokens.colors.textPrimary,
                             textDecoration = if (item.done) TextDecoration.LineThrough else TextDecoration.None,
                             fontSize = 13.sp,
                             modifier = Modifier.weight(1f)
                         )
                         IconButton(
                             onClick = { save(tasks.filterNot { it.id == item.id }) },
-                            modifier = Modifier.size(26.dp)
+                            modifier = Modifier.size(28.dp)
                         ) {
-                            Icon(Icons.Rounded.Close, contentDescription = "Delete", tint = theme.textSecondaryColor, modifier = Modifier.size(15.dp))
+                            Icon(Icons.Rounded.Close, contentDescription = "Delete", tint = tokens.colors.textSecondary, modifier = Modifier.size(15.dp))
                         }
                     }
                 }
@@ -507,44 +540,73 @@ fun InteractiveQuickChecklistWidget(
     }
 }
 
-// 6. Sweeping Analog + Digital Hybrid Clock
+// 6. Sweeping Analog + Digital Hybrid Clock (lifecycle-aware + reducedMotion-safe)
 @Composable
 fun AnimatedHybridClockWidget(showHelpDots: Boolean = true, modifier: Modifier = Modifier) {
-    val theme = LocalOmniTheme.current
+    val tokens = LocalOmniTokens.current
     var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var isResumed by remember { mutableStateOf(true) }
 
-    LaunchedEffect(Unit) {
-        while (true) {
-            withFrameNanos { nowMs = System.currentTimeMillis() }
+    LifecycleResumeEffect(Unit) {
+        isResumed = true
+        nowMs = System.currentTimeMillis()
+        onPauseOrDispose { isResumed = false }
+    }
+
+    LaunchedEffect(isResumed, tokens.motion.reducedMotion) {
+        if (!isResumed) return@LaunchedEffect
+        if (tokens.motion.reducedMotion) {
+            while (isResumed && isActive) {
+                nowMs = System.currentTimeMillis()
+                delay(1000L)
+            }
+        } else {
+            while (isResumed && isActive) {
+                withFrameNanos { nowMs = System.currentTimeMillis() }
+            }
         }
     }
 
     val cal = remember(nowMs / 1000L) { Calendar.getInstance().apply { timeInMillis = nowMs } }
-    val secSmooth = cal.get(Calendar.SECOND) + (nowMs % 1000L) / 1000f
+    val secSmooth = if (tokens.motion.reducedMotion) {
+        cal.get(Calendar.SECOND).toFloat()
+    } else {
+        cal.get(Calendar.SECOND) + (nowMs % 1000L) / 1000f
+    }
     val minAngle = (cal.get(Calendar.MINUTE) + secSmooth / 60f) * 6f
     val hourAngle = ((cal.get(Calendar.HOUR) % 12) + cal.get(Calendar.MINUTE) / 60f) * 30f
     val digitalStr = remember(nowMs / 1000L) { SimpleDateFormat("HH:mm:ss", Locale.US).format(Date(nowMs)) }
     val dateStr = remember(nowMs / 60_000L) { SimpleDateFormat("EEEE, MMM d", Locale.US).format(Date(nowMs)) }
 
-    OmniWidgetCard(title = "Hybrid Chronometer", subtitle = "60fps sweeping analog + digital", showHelpDots = showHelpDots, modifier = modifier) {
+    OmniWidgetCard(
+        title = "Hybrid Chronometer",
+        subtitle = if (tokens.motion.reducedMotion) "Analog + digital clock" else "Smooth sweeping analog + digital",
+        showHelpDots = showHelpDots,
+        modifier = modifier
+    ) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Canvas(modifier = Modifier.size(92.dp)) {
                 val c = Offset(size.width / 2f, size.height / 2f)
                 val r = size.minDimension / 2f - 4f
-                drawCircle(theme.borderGlowColor.copy(alpha = 0.55f), r, c, style = Stroke(2.5f))
+                drawCircle(tokens.colors.outlineSubtle, r, c, style = Stroke(2.5f))
                 for (i in 0 until 12) {
                     val a = (i * 30f - 90f) * 0.017453292f
-                    drawLine(theme.textSecondaryColor.copy(alpha = 0.6f), Offset(c.x + cos(a) * (r - 8f), c.y + sin(a) * (r - 8f)), Offset(c.x + cos(a) * (r - 2f), c.y + sin(a) * (r - 2f)), 2f)
+                    drawLine(
+                        tokens.colors.textSecondary.copy(alpha = 0.6f),
+                        Offset(c.x + cos(a) * (r - 8f), c.y + sin(a) * (r - 8f)),
+                        Offset(c.x + cos(a) * (r - 2f), c.y + sin(a) * (r - 2f)),
+                        2f
+                    )
                 }
-                rotate(hourAngle, c) { drawLine(theme.textPrimaryColor, c, Offset(c.x, c.y - r * 0.48f), 4f, StrokeCap.Round) }
-                rotate(minAngle, c) { drawLine(theme.primaryAccentColor, c, Offset(c.x, c.y - r * 0.72f), 3f, StrokeCap.Round) }
-                rotate(secSmooth * 6f, c) { drawLine(theme.secondaryAccentColor, c, Offset(c.x, c.y - r * 0.82f), 1.8f, StrokeCap.Round) }
-                drawCircle(theme.primaryAccentColor, 4f, c)
+                rotate(hourAngle, c) { drawLine(tokens.colors.textPrimary, c, Offset(c.x, c.y - r * 0.48f), 4f, StrokeCap.Round) }
+                rotate(minAngle, c) { drawLine(tokens.colors.accent, c, Offset(c.x, c.y - r * 0.72f), 3f, StrokeCap.Round) }
+                rotate(secSmooth * 6f, c) { drawLine(tokens.colors.accentSecondary, c, Offset(c.x, c.y - r * 0.82f), 1.8f, StrokeCap.Round) }
+                drawCircle(tokens.colors.accent, 4f, c)
             }
             Spacer(Modifier.width(16.dp))
             Column {
-                Text(digitalStr, color = theme.textPrimaryColor, fontSize = 26.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-                Text(dateStr, color = theme.textSecondaryColor, fontSize = 12.sp)
+                Text(digitalStr, color = tokens.colors.textPrimary, fontSize = 26.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                Text(dateStr, color = tokens.colors.textSecondary, fontSize = 12.sp)
             }
         }
     }

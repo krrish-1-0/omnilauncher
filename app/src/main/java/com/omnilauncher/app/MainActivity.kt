@@ -15,11 +15,17 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.HorizontalPager
@@ -27,6 +33,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -44,6 +51,7 @@ import com.omnilauncher.app.core.platform.ActionResult
 import com.omnilauncher.app.core.security.BiometricAuthManager
 import com.omnilauncher.app.core.security.LockAccessibilityService
 import com.omnilauncher.app.core.system.DeviceControlManager
+import com.omnilauncher.app.core.update.AppUpdateManager
 import com.omnilauncher.app.core.usage.AppUsageTracker
 import com.omnilauncher.app.core.wallpaper.WallpaperStudioManager
 import com.omnilauncher.app.core.widgets.WidgetManagerHelper
@@ -58,6 +66,7 @@ import com.omnilauncher.app.ui.controls.QuickControlDeckScreen
 import com.omnilauncher.app.ui.customizer.IconPackStudioScreen
 import com.omnilauncher.app.ui.design.LocalOmniTokens
 import com.omnilauncher.app.ui.design.OmniBackdrop
+import com.omnilauncher.app.ui.design.OmniMotion
 import com.omnilauncher.app.ui.design.ProvideOmniTheme
 import com.omnilauncher.app.ui.drawer.SmartAppDrawer
 import com.omnilauncher.app.ui.gestures.EdgeRadialWheel
@@ -72,7 +81,6 @@ import com.omnilauncher.app.ui.settings.HiddenSpaceScreen
 import com.omnilauncher.app.ui.settings.SettingsScreen
 import com.omnilauncher.app.ui.themestore.CustomThemeCreatorScreen
 import com.omnilauncher.app.ui.themestore.ThemeHubScreen
-import com.omnilauncher.app.core.update.AppUpdateManager
 import com.omnilauncher.app.ui.tour.AppTourOverlay
 import com.omnilauncher.app.ui.transitions.pagerPageTransition
 import com.omnilauncher.app.ui.update.UpdateAvailableDialog
@@ -139,7 +147,6 @@ class MainActivity : FragmentActivity() {
             val pagerMapping = remember(settings.showFocusPage, settings.homePageCount) {
                 HomeGridPolicy.pagerMapping(settings)
             }
-            val aiPredictions = emptyList<com.omnilauncher.app.core.ai.AiAppPrediction>()
 
             ProvideOmniTheme(
                 themeConfig = activeTheme,
@@ -218,7 +225,53 @@ class MainActivity : FragmentActivity() {
                     }
                 }
 
-                NavHost(navController = navController, startDestination = "launcher") {
+                val navEnterMs = if (tokens.motion.reducedMotion) 100 else 280
+                val navExitMs = if (tokens.motion.reducedMotion) 90 else 220
+
+                NavHost(
+                    navController = navController,
+                    startDestination = "launcher",
+                    enterTransition = {
+                        if (tokens.motion.reducedMotion) {
+                            fadeIn(tween(navEnterMs))
+                        } else {
+                            slideInHorizontally(
+                                animationSpec = tween(navEnterMs, easing = OmniMotion.EmphasizedDecelerate),
+                                initialOffsetX = { it / 6 }
+                            ) + fadeIn(tween(navEnterMs))
+                        }
+                    },
+                    exitTransition = {
+                        if (tokens.motion.reducedMotion) {
+                            fadeOut(tween(navExitMs))
+                        } else {
+                            scaleOut(
+                                targetScale = 0.96f,
+                                animationSpec = tween(navExitMs, easing = OmniMotion.StandardCurve)
+                            ) + fadeOut(tween(navExitMs))
+                        }
+                    },
+                    popEnterTransition = {
+                        if (tokens.motion.reducedMotion) {
+                            fadeIn(tween(navEnterMs))
+                        } else {
+                            scaleIn(
+                                initialScale = 0.96f,
+                                animationSpec = tween(navEnterMs, easing = OmniMotion.EmphasizedDecelerate)
+                            ) + fadeIn(tween(navEnterMs))
+                        }
+                    },
+                    popExitTransition = {
+                        if (tokens.motion.reducedMotion) {
+                            fadeOut(tween(navExitMs))
+                        } else {
+                            slideOutHorizontally(
+                                animationSpec = tween(navExitMs, easing = OmniMotion.EmphasizedAccelerate),
+                                targetOffsetX = { it / 6 }
+                            ) + fadeOut(tween(navExitMs))
+                        }
+                    }
+                ) {
                     composable("launcher") {
                         val pagerState = rememberPagerState(
                             initialPage = pagerMapping.firstHomePagerIndex,
@@ -227,6 +280,18 @@ class MainActivity : FragmentActivity() {
                         val scope = rememberCoroutineScope()
                         val isOnHomePage = pagerMapping.isHomePage(pagerState.currentPage)
                         val currentHomePageIndex = pagerMapping.homePageForPager(pagerState.currentPage)
+
+                        // Depth scale & dim choreography behind App Drawer
+                        val homeDepthScale by animateFloatAsState(
+                            targetValue = if (drawerOpen && !tokens.motion.reducedMotion) 0.92f else 1f,
+                            animationSpec = OmniMotion.fluidSpring(),
+                            label = "homeDepthScale"
+                        )
+                        val homeDepthDim by animateFloatAsState(
+                            targetValue = if (drawerOpen) 0.36f else 0f,
+                            animationSpec = tween(if (tokens.motion.reducedMotion) 90 else 220),
+                            label = "homeDepthDim"
+                        )
 
                         // Keep pager index valid if showFocusPage or homePageCount changes
                         LaunchedEffect(pagerMapping.totalPagerPages, pagerMapping.firstHomePagerIndex) {
@@ -256,116 +321,133 @@ class MainActivity : FragmentActivity() {
                             settings = settings,
                             modifier = Modifier.fillMaxSize()
                         ) {
-                            GestureDetectorLayer(
-                                onSwipeUp = { if (isOnHomePage && !drawerOpen) openDrawer(focusSearch = false) },
-                                onSwipeDown = {
-                                    if (isOnHomePage && !drawerOpen) {
-                                        when (settings.swipeDownAction.uppercase()) {
-                                            "SEARCH" -> openDrawer(focusSearch = true)
-                                            "CONTROLS" -> navController.navigate("quick_controls")
-                                            "FLASHLIGHT" -> deviceControlManager.toggleFlashlightResult()
-                                            "NONE" -> Unit
-                                            else -> openDrawer(focusSearch = true)
-                                        }
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .graphicsLayer {
+                                        scaleX = homeDepthScale
+                                        scaleY = homeDepthScale
                                     }
-                                },
-                                onDoubleTap = {
-                                    if (settings.doubleTapLockEnabled) {
-                                        when (val res = LockAccessibilityService.lockScreenResult(this@MainActivity)) {
-                                            is ActionResult.Success -> Unit
-                                            is ActionResult.NeedsPermission -> Toast.makeText(this@MainActivity, res.message, Toast.LENGTH_LONG).show()
-                                            is ActionResult.Unavailable -> Toast.makeText(this@MainActivity, res.reason, Toast.LENGTH_SHORT).show()
-                                            is ActionResult.UnsupportedDevice -> Toast.makeText(this@MainActivity, res.reason, Toast.LENGTH_SHORT).show()
-                                            is ActionResult.Failed -> Toast.makeText(this@MainActivity, res.reason, Toast.LENGTH_SHORT).show()
-                                            ActionResult.Cancelled -> Unit
-                                        }
-                                    }
-                                },
-                                onPinchIn = {
-                                    biometricAuthManager.authenticate(
-                                        activity = this@MainActivity,
-                                        title = "Hidden Space",
-                                        subtitle = "Authenticate to open hidden apps",
-                                        onSuccess = { navController.navigate("hidden_space") },
-                                        onError = {}
-                                    )
-                                }
                             ) {
-                                HorizontalPager(
-                                    state = pagerState,
-                                    modifier = Modifier.fillMaxSize(),
-                                    userScrollEnabled = !drawerOpen
-                                ) { page ->
-                                    val effectiveTransition = if (tokens.motion.reducedMotion) "FADE" else settings.pageTransition
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .pagerPageTransition(
-                                                pagerState = pagerState,
-                                                page = page,
-                                                transitionType = effectiveTransition
-                                            )
-                                    ) {
-                                        if (pagerMapping.isFocusPage(page)) {
-                                            FocusWidgetHub(
-                                                focusModeEnabled = settings.focusModeEnabled,
-                                                widgetManagerHelper = widgetManagerHelper,
-                                                stackedWidgetIds = persistedWidgetIds,
-                                                quickTasksJson = settings.quickTasksJson,
-                                                onQuickTasksJsonChange = { jsonStr ->
-                                                    lifecycleScope.launch {
-                                                        homeRepository.updateSettings { it.copy(quickTasksJson = jsonStr) }
-                                                    }
-                                                },
-                                                onToggleFocusMode = { enabled ->
-                                                    lifecycleScope.launch {
-                                                        homeRepository.updateSettings { it.copy(focusModeEnabled = enabled) }
-                                                    }
-                                                },
-                                                onAddWidget = { launchWidgetPicker() },
-                                                onRemoveWidget = { id ->
-                                                    widgetManagerHelper.deleteAppWidgetId(id)
-                                                    lifecycleScope.launch(Dispatchers.IO) {
-                                                        homeRepository.removeWidgetStackItem(id)
-                                                    }
-                                                },
-                                                onOpenSettings = { navController.navigate("settings") },
-                                                onOpenThemeHub = { navController.navigate("theme_hub") },
-                                                showHelpDots = settings.showHelpDots
-                                            )
-                                        } else {
-                                            HomeScreen(
-                                                pageIndex = pagerMapping.homePageForPager(page),
-                                                homePageCount = pagerMapping.homePageCount,
-                                                showFocusChip = pagerMapping.showFocusPage,
-                                                onSelectHomePage = { targetHomeIdx ->
-                                                    scope.launch {
-                                                        pagerState.animateScrollToPage(
-                                                            pagerMapping.pagerForHomePage(targetHomeIdx)
-                                                        )
-                                                    }
-                                                },
-                                                onOpenFocusHub = {
-                                                    val focusIdx = pagerMapping.focusPagerIndex
-                                                    if (focusIdx != null) {
-                                                        scope.launch { pagerState.animateScrollToPage(focusIdx) }
-                                                    } else {
-                                                        navController.navigate("wellbeing")
-                                                    }
-                                                },
-                                                onOpenDrawer = { openDrawer(focusSearch = false) },
-                                                onOpenSearch = { openDrawer(focusSearch = true) },
-                                                onOpenThemeHub = { navController.navigate("theme_hub") },
-                                                onOpenCustomCreator = { navController.navigate("theme_creator") },
-                                                onOpenSettings = { navController.navigate("settings") },
-                                                onOpenDeepCustomization = { navController.navigate("deep_customization") },
-                                                onOpenIconStudio = { navController.navigate("icon_studio") },
-                                                onOpenQuickControls = { navController.navigate("quick_controls") },
-                                                onAddWidget = { launchWidgetPicker() }
-                                            )
+                                GestureDetectorLayer(
+                                    onSwipeUp = { if (isOnHomePage && !drawerOpen) openDrawer(focusSearch = false) },
+                                    onSwipeDown = {
+                                        if (isOnHomePage && !drawerOpen) {
+                                            when (settings.swipeDownAction.uppercase()) {
+                                                "SEARCH" -> openDrawer(focusSearch = true)
+                                                "CONTROLS" -> navController.navigate("quick_controls")
+                                                "FLASHLIGHT" -> deviceControlManager.toggleFlashlightResult()
+                                                "NONE" -> Unit
+                                                else -> openDrawer(focusSearch = true)
+                                            }
+                                        }
+                                    },
+                                    onDoubleTap = {
+                                        if (settings.doubleTapLockEnabled) {
+                                            when (val res = LockAccessibilityService.lockScreenResult(this@MainActivity)) {
+                                                is ActionResult.Success -> Unit
+                                                is ActionResult.NeedsPermission -> Toast.makeText(this@MainActivity, res.message, Toast.LENGTH_LONG).show()
+                                                is ActionResult.Unavailable -> Toast.makeText(this@MainActivity, res.reason, Toast.LENGTH_SHORT).show()
+                                                is ActionResult.UnsupportedDevice -> Toast.makeText(this@MainActivity, res.reason, Toast.LENGTH_SHORT).show()
+                                                is ActionResult.Failed -> Toast.makeText(this@MainActivity, res.reason, Toast.LENGTH_SHORT).show()
+                                                ActionResult.Cancelled -> Unit
+                                            }
+                                        }
+                                    },
+                                    onPinchIn = {
+                                        biometricAuthManager.authenticate(
+                                            activity = this@MainActivity,
+                                            title = "Hidden Space",
+                                            subtitle = "Authenticate to open hidden apps",
+                                            onSuccess = { navController.navigate("hidden_space") },
+                                            onError = {}
+                                        )
+                                    }
+                                ) {
+                                    HorizontalPager(
+                                        state = pagerState,
+                                        modifier = Modifier.fillMaxSize(),
+                                        userScrollEnabled = !drawerOpen
+                                    ) { page ->
+                                        val effectiveTransition = if (tokens.motion.reducedMotion) "NONE" else settings.pageTransition
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .pagerPageTransition(
+                                                    pagerState = pagerState,
+                                                    page = page,
+                                                    transitionType = effectiveTransition
+                                                )
+                                        ) {
+                                            if (pagerMapping.isFocusPage(page)) {
+                                                FocusWidgetHub(
+                                                    focusModeEnabled = settings.focusModeEnabled,
+                                                    widgetManagerHelper = widgetManagerHelper,
+                                                    stackedWidgetIds = persistedWidgetIds,
+                                                    quickTasksJson = settings.quickTasksJson,
+                                                    onQuickTasksJsonChange = { jsonStr ->
+                                                        lifecycleScope.launch {
+                                                            homeRepository.updateSettings { it.copy(quickTasksJson = jsonStr) }
+                                                        }
+                                                    },
+                                                    onToggleFocusMode = { enabled ->
+                                                        lifecycleScope.launch {
+                                                            homeRepository.updateSettings { it.copy(focusModeEnabled = enabled) }
+                                                        }
+                                                    },
+                                                    onAddWidget = { launchWidgetPicker() },
+                                                    onRemoveWidget = { id ->
+                                                        widgetManagerHelper.deleteAppWidgetId(id)
+                                                        lifecycleScope.launch(Dispatchers.IO) {
+                                                            homeRepository.removeWidgetStackItem(id)
+                                                        }
+                                                    },
+                                                    onOpenSettings = { navController.navigate("settings") },
+                                                    onOpenThemeHub = { navController.navigate("theme_hub") },
+                                                    showHelpDots = settings.showHelpDots
+                                                )
+                                            } else {
+                                                HomeScreen(
+                                                    pageIndex = pagerMapping.homePageForPager(page),
+                                                    homePageCount = pagerMapping.homePageCount,
+                                                    showFocusChip = pagerMapping.showFocusPage,
+                                                    onSelectHomePage = { targetHomeIdx ->
+                                                        scope.launch {
+                                                            pagerState.animateScrollToPage(
+                                                                pagerMapping.pagerForHomePage(targetHomeIdx)
+                                                            )
+                                                        }
+                                                    },
+                                                    onOpenFocusHub = {
+                                                        val focusIdx = pagerMapping.focusPagerIndex
+                                                        if (focusIdx != null) {
+                                                            scope.launch { pagerState.animateScrollToPage(focusIdx) }
+                                                        } else {
+                                                            navController.navigate("wellbeing")
+                                                        }
+                                                    },
+                                                    onOpenDrawer = { openDrawer(focusSearch = false) },
+                                                    onOpenSearch = { openDrawer(focusSearch = true) },
+                                                    onOpenThemeHub = { navController.navigate("theme_hub") },
+                                                    onOpenCustomCreator = { navController.navigate("theme_creator") },
+                                                    onOpenSettings = { navController.navigate("settings") },
+                                                    onOpenDeepCustomization = { navController.navigate("deep_customization") },
+                                                    onOpenIconStudio = { navController.navigate("icon_studio") },
+                                                    onOpenQuickControls = { navController.navigate("quick_controls") },
+                                                    onAddWidget = { launchWidgetPicker() }
+                                                )
+                                            }
                                         }
                                     }
                                 }
+                            }
+
+                            if (homeDepthDim > 0.01f) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = homeDepthDim))
+                                )
                             }
 
                             if (!drawerOpen && isOnHomePage && !settings.edgeWheelSide.equals("OFF", ignoreCase = true)) {
@@ -407,12 +489,24 @@ class MainActivity : FragmentActivity() {
                                 enter = if (tokens.motion.reducedMotion) {
                                     fadeIn(tween(tokens.motion.standardMs))
                                 } else {
-                                    slideInVertically(initialOffsetY = { it / 2 }) + fadeIn()
+                                    slideInVertically(
+                                        animationSpec = OmniMotion.fluidSpring(),
+                                        initialOffsetY = { it / 3 }
+                                    ) + scaleIn(
+                                        initialScale = 0.95f,
+                                        animationSpec = OmniMotion.fluidSpring()
+                                    ) + fadeIn(tween(200))
                                 },
                                 exit = if (tokens.motion.reducedMotion) {
                                     fadeOut(tween(tokens.motion.standardMs))
                                 } else {
-                                    slideOutVertically(targetOffsetY = { it / 2 }) + fadeOut()
+                                    slideOutVertically(
+                                        animationSpec = tween(220, easing = OmniMotion.EmphasizedAccelerate),
+                                        targetOffsetY = { it / 3 }
+                                    ) + scaleOut(
+                                        targetScale = 0.96f,
+                                        animationSpec = tween(200)
+                                    ) + fadeOut(tween(180))
                                 }
                             ) {
                                 SmartAppDrawer(
@@ -436,7 +530,6 @@ class MainActivity : FragmentActivity() {
                                         drawerOpen = false
                                         navController.navigate("settings")
                                     },
-                                    aiPredictions = aiPredictions,
                                     onAutoFoldersClick = {
                                         drawerOpen = false
                                         lifecycleScope.launch(Dispatchers.IO) {

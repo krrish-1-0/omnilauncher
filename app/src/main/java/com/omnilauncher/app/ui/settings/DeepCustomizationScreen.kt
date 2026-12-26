@@ -3,6 +3,8 @@ package com.omnilauncher.app.ui.settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
@@ -17,14 +19,17 @@ import androidx.compose.ui.unit.sp
 import com.omnilauncher.app.core.layout.HomeGridPolicy
 import com.omnilauncher.app.data.prefs.LauncherSettings
 import com.omnilauncher.app.ui.design.*
+import com.omnilauncher.app.ui.design.components.OmniFilterChip
 import com.omnilauncher.app.ui.design.components.OmniSegmentedControl
+import com.omnilauncher.app.ui.transitions.PageTransitionType
 import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
- * OmniLauncher v6 Home & Layout customization screen.
+ * OmniLauncher Home & Layout customization screen.
  * - Slider ranges strictly aligned with `HomeGridPolicy` and responsive `LocalOmniLayoutPolicy`.
- * - Includes `showFocusPage` toggle and live `Aa` typography preview for `fontScale`.
+ * - Includes visual Page Transition picker (all 8 remade transitions), `showFocusPage` toggle,
+ *   and live `Aa` typography preview for `fontScale`.
  * - All sliders commit on release via `OmniSliderRow` (zero DataStore thrashing).
  */
 @Composable
@@ -49,12 +54,13 @@ fun DeepCustomizationScreen(
     val clampedRows = HomeGridPolicy.clampRows(settings.gridRows)
     val clampedDock = HomeGridPolicy.clampDockSlots(settings.dockIconCount, layoutPolicy.isCompact)
     val clampedPages = HomeGridPolicy.pageCount(settings)
+    val selectedTransition = PageTransitionType.fromName(settings.pageTransition)
 
     OmniScaffold(
         topBar = {
             OmniTopBar(
                 title = "Home & Layout",
-                subtitle = "Grid density, dock, pages & typography",
+                subtitle = "Grid density, dock, transitions & typography",
                 onBack = onBack
             )
         }
@@ -178,12 +184,39 @@ fun DeepCustomizationScreen(
                 }
             }
 
-            // 3. Motion, Typography & Edge Wheel
+            // 3. Motion, Page Transitions, Typography & Edge Wheel
             item {
                 OmniSectionHeader(title = "Motion & Typography")
                 OmniCard(variant = OmniCardVariant.Flat, contentPadding = PaddingValues(vertical = OmniSpacing.xs)) {
+                    Column(modifier = Modifier.padding(horizontal = OmniSpacing.md, vertical = OmniSpacing.xs)) {
+                        Text(
+                            text = "Home Page Transition",
+                            color = colors.textPrimary,
+                            fontSize = tokens.typography.bodyLarge.fontSize,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Text(
+                            text = selectedTransition.description,
+                            color = colors.textSecondary,
+                            fontSize = tokens.typography.bodyMedium.fontSize
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            items(PageTransitionType.entries, key = { it.name }) { transition ->
+                                OmniFilterChip(
+                                    label = transition.displayName,
+                                    selected = selectedTransition == transition,
+                                    onClick = { onApplySettings(settings.copy(pageTransition = transition.name)) }
+                                )
+                            }
+                        }
+                    }
+                    HorizontalDivider(color = colors.divider)
                     OmniSliderRow(
-                        label = "Transition Speed",
+                        label = "Animation Speed",
                         value = settings.animationSpeedMultiplier.coerceIn(0.5f, 1.8f),
                         valueRange = 0.5f..1.8f,
                         valueFormatter = { String.format(Locale.US, "%.1fx", it) },

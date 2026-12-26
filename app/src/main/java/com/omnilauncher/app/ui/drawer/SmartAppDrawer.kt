@@ -1,6 +1,13 @@
 package com.omnilauncher.app.ui.drawer
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.*
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -26,23 +33,25 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.unit.Velocity
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.omnilauncher.app.core.ai.AiAppPrediction
@@ -50,10 +59,9 @@ import com.omnilauncher.app.core.launcher.IconCache
 import com.omnilauncher.app.core.search.SearchResult
 import com.omnilauncher.app.data.model.AppInfo
 import com.omnilauncher.app.data.prefs.LauncherSettings
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import com.omnilauncher.app.themeengine.LocalOmniTheme
 import com.omnilauncher.app.ui.design.LocalOmniTokens
+import com.omnilauncher.app.ui.design.OmniMotion
 import com.omnilauncher.app.ui.design.components.OmniButton
 import com.omnilauncher.app.ui.design.components.OmniButtonStyle
 import com.omnilauncher.app.ui.design.components.OmniFilterChip
@@ -124,7 +132,11 @@ fun SmartAppDrawer(
             .nestedScroll(dismissScrollConnection)
             .background(
                 Brush.verticalGradient(
-                    listOf(theme.backgroundColor.copy(alpha = 0.95f), theme.backgroundColor.copy(alpha = 0.92f), theme.backgroundColor.copy(alpha = 0.97f))
+                    listOf(
+                        tokens.colors.canvas.copy(alpha = 0.96f),
+                        tokens.colors.canvas.copy(alpha = 0.93f),
+                        tokens.colors.canvas.copy(alpha = 0.98f)
+                    )
                 )
             )
     ) {
@@ -134,7 +146,7 @@ fun SmartAppDrawer(
                 .height(240.dp)
                 .background(
                     Brush.radialGradient(
-                        colors = listOf(theme.primaryAccentColor.copy(alpha = 0.14f), Color.Transparent),
+                        colors = listOf(tokens.colors.accent.copy(alpha = 0.14f), Color.Transparent),
                         center = Offset(540f, 0f),
                         radius = 780f
                     )
@@ -163,7 +175,7 @@ fun SmartAppDrawer(
                 )
             }
 
-            // Redesigned floating header bar with app count & tactile glass actions
+            // Floating header bar with app count & tactile glass actions
             Row(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -190,7 +202,7 @@ fun SmartAppDrawer(
                         modifier = Modifier
                             .heightIn(min = 44.dp)
                             .omniGlassSurface(shape = CircleShape, strong = true, accentBorder = true)
-                            .omniPressScale(0.97f, onClick = onAutoFoldersClick)
+                            .omniPressScale(0.95f, onClick = onAutoFoldersClick)
                             .padding(horizontal = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -226,19 +238,25 @@ fun SmartAppDrawer(
                 FeatureHelpDot(FeatureHelpId.UNIVERSAL_SEARCH, enabled = showHelpDots)
             }
 
-            // On-Device Smart Access Strip
+            // On-Device Smart Access Strip with smooth visibility animation
             val effectivePredictions = state.suggestedApps.ifEmpty { aiPredictions }
-            if (state.searchQuery.isBlank() && effectivePredictions.isNotEmpty()) {
-                Spacer(Modifier.height(12.dp))
-                SmartAccessStrip(
-                    predictions = effectivePredictions,
-                    settings = state.settings,
-                    iconCache = viewModel.iconCache,
-                    onAppTap = { app ->
-                        viewModel.launchApp(app)
-                        onClose()
-                    }
-                )
+            AnimatedVisibility(
+                visible = state.searchQuery.isBlank() && effectivePredictions.isNotEmpty(),
+                enter = fadeIn(tween(200)) + expandVertically(OmniMotion.fluidSpring()),
+                exit = fadeOut(tween(140)) + shrinkVertically(tween(160))
+            ) {
+                Column {
+                    Spacer(Modifier.height(12.dp))
+                    SmartAccessStrip(
+                        predictions = effectivePredictions,
+                        settings = state.settings,
+                        iconCache = viewModel.iconCache,
+                        onAppTap = { app ->
+                            viewModel.launchApp(app)
+                            onClose()
+                        }
+                    )
+                }
             }
 
             Spacer(Modifier.height(14.dp))
@@ -266,125 +284,34 @@ fun SmartAppDrawer(
 
             Spacer(Modifier.height(12.dp))
 
+            val activeRenderMode = if (state.searchQuery.isNotBlank()) "SEARCH" else state.drawerMode
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                when {
-                    state.searchQuery.isNotBlank() && displayedApps.isEmpty() -> {
-                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text("No matching apps found", color = theme.textSecondaryColor.copy(alpha = 0.72f), fontSize = 13.sp)
-                        }
-                    }
-
-                    state.searchQuery.isNotBlank() || state.drawerMode == DrawerMode.VERTICAL_GRID -> {
-                        Row(modifier = Modifier.fillMaxSize()) {
-                            LazyVerticalGrid(
-                                state = gridState,
-                                columns = GridCells.Fixed(4),
-                                modifier = Modifier.weight(1f),
-                                contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp),
-                                verticalArrangement = Arrangement.spacedBy(18.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                items(displayedApps, key = { it.appKey }) { app ->
-                                    AppIconTile(
-                                        app = app,
-                                        settings = state.settings,
-                                        iconCache = viewModel.iconCache,
-                                        onTap = {
-                                            viewModel.launchApp(app)
-                                            onClose()
-                                        },
-                                        onLongPress = { longPressedApp = it }
-                                    )
-                                }
-                            }
-                            if (state.searchQuery.isBlank()) {
-                                AZScrubber(
-                                    onLetterSelected = { letter ->
-                                        val idx = displayedApps.indexOfFirst { it.displayLabel.firstOrNull()?.uppercaseChar() == letter }
-                                        if (idx >= 0) scope.launch { gridState.scrollToItem(idx) }
-                                    },
-                                    modifier = Modifier.padding(start = 2.dp, top = 12.dp, bottom = 12.dp)
-                                )
+                AnimatedContent(
+                    targetState = activeRenderMode,
+                    transitionSpec = {
+                        fadeIn(tween(if (tokens.motion.reducedMotion) 80 else 200)) togetherWith
+                            fadeOut(tween(if (tokens.motion.reducedMotion) 80 else 140))
+                    },
+                    label = "drawerModeTransition"
+                ) { modeKey ->
+                    when {
+                        modeKey == "SEARCH" && displayedApps.isEmpty() -> {
+                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                Text("No matching apps found", style = tokens.typography.bodyMedium, color = tokens.colors.textSecondary)
                             }
                         }
-                    }
 
-                    state.drawerMode == DrawerMode.CATEGORIZED -> {
-                        CategoryCardsView(
-                            categorizedApps = state.categorizedApps,
-                            settings = state.settings,
-                            iconCache = viewModel.iconCache,
-                            onLaunchApp = { app ->
-                                viewModel.launchApp(app)
-                                onClose()
-                            },
-                            onLongPressApp = { longPressedApp = it }
-                        )
-                    }
-
-                    state.drawerMode == DrawerMode.MINIMAL_LIST -> {
-                        Row(modifier = Modifier.fillMaxSize()) {
-                            LazyColumn(
-                                state = listState,
-                                modifier = Modifier.weight(1f),
-                                contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                items(displayedApps, key = { it.appKey }) { app ->
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .omniGlassSurface(shape = RoundedCornerShape(22.dp), strong = true)
-                                            .omniPressScale(0.97f) {
-                                                viewModel.launchApp(app)
-                                                onClose()
-                                            }
-                                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        AppIconTile(
-                                            app = app,
-                                            settings = state.settings,
-                                            iconCache = viewModel.iconCache,
-                                            baseIconSize = 38.dp,
-                                            showLabel = false,
-                                            onTap = {
-                                                viewModel.launchApp(app)
-                                                onClose()
-                                            },
-                                            onLongPress = { longPressedApp = it }
-                                        )
-                                        Spacer(Modifier.width(12.dp))
-                                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                            Text(app.displayLabel, color = theme.textPrimaryColor, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                            Text(app.category.displayName.uppercase(), color = theme.textSecondaryColor.copy(alpha = 0.75f), fontSize = 10.sp, letterSpacing = 0.9.sp)
-                                        }
-                                        Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = theme.textSecondaryColor.copy(alpha = 0.45f), modifier = Modifier.size(18.dp))
-                                    }
-                                }
-                            }
-                            AZScrubber(
-                                onLetterSelected = { letter ->
-                                    val idx = displayedApps.indexOfFirst { it.displayLabel.firstOrNull()?.uppercaseChar() == letter }
-                                    if (idx >= 0) scope.launch { listState.scrollToItem(idx) }
-                                },
-                                modifier = Modifier.padding(start = 4.dp, top = 12.dp, bottom = 12.dp)
-                            )
-                        }
-                    }
-
-                    state.drawerMode == DrawerMode.HORIZONTAL_PAGED -> {
-                        val pages = remember(displayedApps) { displayedApps.chunked(20).ifEmpty { listOf(emptyList()) } }
-                        val pagerState = rememberPagerState(pageCount = { pages.size })
-                        Column(modifier = Modifier.fillMaxSize()) {
-                            HorizontalPager(state = pagerState, modifier = Modifier.weight(1f).fillMaxWidth()) { page ->
+                        modeKey == "SEARCH" || modeKey == DrawerMode.VERTICAL_GRID -> {
+                            Row(modifier = Modifier.fillMaxSize()) {
                                 LazyVerticalGrid(
+                                    state = gridState,
                                     columns = GridCells.Fixed(4),
-                                    contentPadding = PaddingValues(top = 6.dp, bottom = 12.dp),
+                                    modifier = Modifier.weight(1f),
+                                    contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp),
                                     verticalArrangement = Arrangement.spacedBy(18.dp),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    items(pages[page], key = { it.appKey }) { app ->
+                                    items(displayedApps, key = { it.appKey }) { app ->
                                         AppIconTile(
                                             app = app,
                                             settings = state.settings,
@@ -393,23 +320,134 @@ fun SmartAppDrawer(
                                                 viewModel.launchApp(app)
                                                 onClose()
                                             },
-                                            onLongPress = { longPressedApp = it }
+                                            onLongPress = { longPressedApp = it },
+                                            modifier = Modifier.animateItem()
                                         )
                                     }
                                 }
+                                if (state.searchQuery.isBlank()) {
+                                    AZScrubber(
+                                        onLetterSelected = { letter ->
+                                            val idx = displayedApps.indexOfFirst { it.displayLabel.firstOrNull()?.uppercaseChar() == letter }
+                                            if (idx >= 0) scope.launch { gridState.scrollToItem(idx) }
+                                        },
+                                        modifier = Modifier.padding(start = 2.dp, top = 12.dp, bottom = 12.dp)
+                                    )
+                                }
                             }
-                            if (pages.size > 1) {
-                                Row(modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.Center) {
-                                    repeat(pages.size) { index ->
-                                        val isCurrent = pagerState.currentPage == index
-                                        Box(
+                        }
+
+                        modeKey == DrawerMode.CATEGORIZED -> {
+                            CategoryCardsView(
+                                categorizedApps = state.categorizedApps,
+                                settings = state.settings,
+                                iconCache = viewModel.iconCache,
+                                onLaunchApp = { app ->
+                                    viewModel.launchApp(app)
+                                    onClose()
+                                },
+                                onLongPressApp = { longPressedApp = it }
+                            )
+                        }
+
+                        modeKey == DrawerMode.MINIMAL_LIST -> {
+                            Row(modifier = Modifier.fillMaxSize()) {
+                                LazyColumn(
+                                    state = listState,
+                                    modifier = Modifier.weight(1f),
+                                    contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    items(displayedApps, key = { it.appKey }) { app ->
+                                        Row(
                                             modifier = Modifier
-                                                .padding(horizontal = 3.dp)
-                                                .height(5.dp)
-                                                .width(if (isCurrent) 18.dp else 5.dp)
-                                                .clip(CircleShape)
-                                                .background(if (isCurrent) theme.primaryAccentColor else Color.White.copy(alpha = 0.24f))
-                                        )
+                                                .animateItem()
+                                                .fillMaxWidth()
+                                                .omniGlassSurface(shape = RoundedCornerShape(22.dp), strong = true)
+                                                .omniPressScale(0.97f) {
+                                                    viewModel.launchApp(app)
+                                                    onClose()
+                                                }
+                                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            AppIconTile(
+                                                app = app,
+                                                settings = state.settings,
+                                                iconCache = viewModel.iconCache,
+                                                baseIconSize = 38.dp,
+                                                showLabel = false,
+                                                onTap = {
+                                                    viewModel.launchApp(app)
+                                                    onClose()
+                                                },
+                                                onLongPress = { longPressedApp = it }
+                                            )
+                                            Spacer(Modifier.width(12.dp))
+                                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                Text(app.displayLabel, color = tokens.colors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                Text(app.category.displayName.uppercase(), color = tokens.colors.textSecondary, fontSize = 10.sp, letterSpacing = 0.9.sp)
+                                            }
+                                            Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = tokens.colors.textTertiary, modifier = Modifier.size(18.dp))
+                                        }
+                                    }
+                                }
+                                AZScrubber(
+                                    onLetterSelected = { letter ->
+                                        val idx = displayedApps.indexOfFirst { it.displayLabel.firstOrNull()?.uppercaseChar() == letter }
+                                        if (idx >= 0) scope.launch { listState.scrollToItem(idx) }
+                                    },
+                                    modifier = Modifier.padding(start = 4.dp, top = 12.dp, bottom = 12.dp)
+                                )
+                            }
+                        }
+
+                        modeKey == DrawerMode.HORIZONTAL_PAGED -> {
+                            val pages = remember(displayedApps) { displayedApps.chunked(20).ifEmpty { listOf(emptyList()) } }
+                            val pagerState = rememberPagerState(pageCount = { pages.size })
+                            Column(modifier = Modifier.fillMaxSize()) {
+                                HorizontalPager(state = pagerState, modifier = Modifier.weight(1f).fillMaxWidth()) { page ->
+                                    LazyVerticalGrid(
+                                        columns = GridCells.Fixed(4),
+                                        contentPadding = PaddingValues(top = 6.dp, bottom = 12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(18.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        items(pages[page], key = { it.appKey }) { app ->
+                                            AppIconTile(
+                                                app = app,
+                                                settings = state.settings,
+                                                iconCache = viewModel.iconCache,
+                                                onTap = {
+                                                    viewModel.launchApp(app)
+                                                    onClose()
+                                                },
+                                                onLongPress = { longPressedApp = it }
+                                            )
+                                        }
+                                    }
+                                }
+                                if (pages.size > 1) {
+                                    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.Center) {
+                                        repeat(pages.size) { index ->
+                                            val isCurrent = pagerState.currentPage == index
+                                            val dotWidth by animateDpAsState(
+                                                targetValue = if (isCurrent) 20.dp else 6.dp,
+                                                animationSpec = OmniMotion.snappySpring(),
+                                                label = "drawerPageDot"
+                                            )
+                                            Box(
+                                                modifier = Modifier
+                                                    .padding(horizontal = 3.dp)
+                                                    .height(6.dp)
+                                                    .width(dotWidth)
+                                                    .clip(CircleShape)
+                                                    .background(
+                                                        if (isCurrent) tokens.colors.accent
+                                                        else tokens.colors.textSecondary.copy(alpha = 0.30f)
+                                                    )
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -420,86 +458,85 @@ fun SmartAppDrawer(
         }
     }
 
-        longPressedApp?.let { targetApp ->
-            Dialog(onDismissRequest = { longPressedApp = null }) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .omniGlassSurface(shape = tokens.radii.sheet, strong = true, accentBorder = true)
-                        .padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+    longPressedApp?.let { targetApp ->
+        Dialog(onDismissRequest = { longPressedApp = null }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .omniGlassSurface(shape = tokens.radii.sheet, strong = true, accentBorder = true)
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        AppIconTile(
-                            app = targetApp,
-                            settings = state.settings,
-                            iconCache = viewModel.iconCache,
-                            baseIconSize = 46.dp,
-                            showLabel = false,
-                            onTap = {},
-                            onLongPress = {}
+                    AppIconTile(
+                        app = targetApp,
+                        settings = state.settings,
+                        iconCache = viewModel.iconCache,
+                        baseIconSize = 46.dp,
+                        showLabel = false,
+                        onTap = {},
+                        onLongPress = {}
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = targetApp.displayLabel,
+                            style = tokens.typography.titleMedium,
+                            color = tokens.colors.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = targetApp.displayLabel,
-                                style = tokens.typography.titleMedium,
-                                color = tokens.colors.textPrimary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = "${targetApp.category.displayName} · Pin to Home or Dock",
-                                style = tokens.typography.bodyMedium,
-                                color = tokens.colors.textSecondary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
+                        Text(
+                            text = "${targetApp.category.displayName} · Pin to Home or Dock",
+                            style = tokens.typography.bodyMedium,
+                            color = tokens.colors.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
-                    OmniButton(
-                        label = "Add to Home Screen",
-                        icon = Icons.Rounded.AddToHomeScreen,
-                        style = OmniButtonStyle.PRIMARY,
-                        onClick = {
-                            onAddAppToHome(targetApp)
-                            longPressedApp = null
-                            onClose()
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    OmniButton(
-                        label = "Pin / Unpin in Dock",
-                        icon = Icons.Rounded.SpaceDashboard,
-                        style = OmniButtonStyle.SECONDARY,
-                        onClick = {
-                            onTogglePinToDock(targetApp)
-                            longPressedApp = null
-                            onClose()
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    OmniButton(
-                        label = "Cancel",
-                        style = OmniButtonStyle.GHOST,
-                        onClick = { longPressedApp = null },
-                        modifier = Modifier.fillMaxWidth()
-                    )
                 }
+                OmniButton(
+                    label = "Add to Home Screen",
+                    icon = Icons.Rounded.AddToHomeScreen,
+                    style = OmniButtonStyle.PRIMARY,
+                    onClick = {
+                        onAddAppToHome(targetApp)
+                        longPressedApp = null
+                        onClose()
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OmniButton(
+                    label = "Pin / Unpin in Dock",
+                    icon = Icons.Rounded.SpaceDashboard,
+                    style = OmniButtonStyle.SECONDARY,
+                    onClick = {
+                        onTogglePinToDock(targetApp)
+                        longPressedApp = null
+                        onClose()
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OmniButton(
+                    label = "Cancel",
+                    style = OmniButtonStyle.GHOST,
+                    onClick = { longPressedApp = null },
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         }
+    }
 }
 
 @Composable
 private fun DrawerIconCapsule(icon: ImageVector, contentDescription: String, tint: Color, onClick: () -> Unit) {
-    val theme = LocalOmniTheme.current
     Box(
         modifier = Modifier
             .size(48.dp)
             .omniGlassSurface(shape = RoundedCornerShape(22.dp), strong = true)
-            .omniPressScale(0.97f, onClick = onClick),
+            .omniPressScale(0.94f, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Icon(icon, contentDescription = contentDescription, tint = tint, modifier = Modifier.size(18.dp))
@@ -521,7 +558,7 @@ private fun DrawerGlassSearchCapsule(
     onWebSearchClick: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val theme = LocalOmniTheme.current
+    val tokens = LocalOmniTokens.current
     val clipboard = LocalClipboardManager.current
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(focusOnOpen) {
@@ -542,18 +579,18 @@ private fun DrawerGlassSearchCapsule(
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(Icons.Rounded.Search, contentDescription = null, tint = theme.primaryAccentColor, modifier = Modifier.size(18.dp))
+            Icon(Icons.Rounded.Search, contentDescription = null, tint = tokens.colors.accent, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(10.dp))
             Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                 if (query.isEmpty()) {
-                    Text("Search apps, math, units, web…", color = theme.textSecondaryColor.copy(alpha = 0.76f), fontSize = 13.sp)
+                    Text("Search apps, math, units, web…", color = tokens.colors.textSecondary, fontSize = 13.sp)
                 }
                 BasicTextField(
                     value = query,
                     onValueChange = onQueryChange,
                     singleLine = true,
-                    textStyle = TextStyle(color = theme.textPrimaryColor, fontSize = 14.sp),
-                    cursorBrush = SolidColor(theme.primaryAccentColor),
+                    textStyle = TextStyle(color = tokens.colors.textPrimary, fontSize = 14.sp),
+                    cursorBrush = SolidColor(tokens.colors.accent),
                     modifier = Modifier
                         .fillMaxWidth()
                         .focusRequester(focusRequester)
@@ -564,7 +601,7 @@ private fun DrawerGlassSearchCapsule(
                     icon = Icons.Rounded.Close,
                     contentDescription = "Clear search",
                     onClick = onClear,
-                    tint = theme.textPrimaryColor,
+                    tint = tokens.colors.textPrimary,
                     iconSize = 18.dp
                 )
             }
@@ -574,18 +611,18 @@ private fun DrawerGlassSearchCapsule(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .omniGlassSurface(shape = RoundedCornerShape(22.dp), strong = true)
+                    .omniGlassSurface(shape = RoundedCornerShape(22.dp), strong = true, accentBorder = true)
                     .omniPressScale(0.97f) { clipboard.setText(AnnotatedString(math.formattedAnswer)) }
                     .padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Rounded.Calculate, contentDescription = null, tint = theme.primaryAccentColor, modifier = Modifier.size(18.dp))
+                Icon(Icons.Rounded.Calculate, contentDescription = null, tint = tokens.colors.accent, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(math.expression, color = theme.textSecondaryColor, fontSize = 11.sp)
-                    Text("= ${math.formattedAnswer}", color = theme.textPrimaryColor, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text(math.expression, color = tokens.colors.textSecondary, fontSize = 11.sp)
+                    Text("= ${math.formattedAnswer}", color = tokens.colors.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
-                Icon(Icons.Rounded.ContentCopy, contentDescription = "Copy", tint = theme.textSecondaryColor, modifier = Modifier.size(16.dp))
+                Icon(Icons.Rounded.ContentCopy, contentDescription = "Copy", tint = tokens.colors.textSecondary, modifier = Modifier.size(16.dp))
             }
         }
 
@@ -600,8 +637,8 @@ private fun DrawerGlassSearchCapsule(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Icon(Icons.Rounded.Shortcut, contentDescription = null, tint = theme.secondaryAccentColor, modifier = Modifier.size(14.dp))
-                        Text(sc.label, color = theme.textPrimaryColor, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                        Icon(Icons.Rounded.Shortcut, contentDescription = null, tint = tokens.colors.accentSecondary, modifier = Modifier.size(14.dp))
+                        Text(sc.label, color = tokens.colors.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.Medium)
                     }
                 }
             }
@@ -618,8 +655,8 @@ private fun DrawerGlassSearchCapsule(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Icon(Icons.Rounded.Bolt, contentDescription = null, tint = theme.primaryAccentColor, modifier = Modifier.size(14.dp))
-                        Text(act.title, color = theme.textPrimaryColor, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        Icon(Icons.Rounded.Bolt, contentDescription = null, tint = tokens.colors.accent, modifier = Modifier.size(14.dp))
+                        Text(act.title, color = tokens.colors.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -635,16 +672,16 @@ private fun DrawerGlassSearchCapsule(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(Icons.Rounded.Person, contentDescription = null, tint = theme.primaryAccentColor, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.Person, contentDescription = null, tint = tokens.colors.accent, modifier = Modifier.size(18.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(c.match.displayName, color = theme.textPrimaryColor, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(c.match.phoneNumber, color = theme.textSecondaryColor, fontSize = 11.sp, maxLines = 1)
+                        Text(c.match.displayName, color = tokens.colors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(c.match.phoneNumber, color = tokens.colors.textSecondary, fontSize = 11.sp, maxLines = 1)
                     }
                     IconButton(onClick = { onDialContact(c.match.phoneNumber) }, modifier = Modifier.size(32.dp)) {
                         Icon(Icons.Rounded.Call, contentDescription = "Call", tint = Color(0xFF66BB6A), modifier = Modifier.size(16.dp))
                     }
                     IconButton(onClick = { onSmsContact(c.match.phoneNumber) }, modifier = Modifier.size(32.dp)) {
-                        Icon(Icons.Rounded.Sms, contentDescription = "SMS", tint = theme.primaryAccentColor, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Rounded.Sms, contentDescription = "SMS", tint = tokens.colors.accent, modifier = Modifier.size(16.dp))
                     }
                     IconButton(onClick = { onWhatsappContact(c.match.phoneNumber) }, modifier = Modifier.size(32.dp)) {
                         Icon(Icons.Rounded.Chat, contentDescription = "WhatsApp", tint = Color(0xFF25D366), modifier = Modifier.size(16.dp))
@@ -662,10 +699,10 @@ private fun DrawerGlassSearchCapsule(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(Icons.Rounded.Person, contentDescription = null, tint = theme.secondaryAccentColor, modifier = Modifier.size(16.dp))
+                Icon(Icons.Rounded.Person, contentDescription = null, tint = tokens.colors.accentSecondary, modifier = Modifier.size(16.dp))
                 Text(
                     "Grant Contacts permission in Settings to search people",
-                    color = theme.textSecondaryColor,
+                    color = tokens.colors.textSecondary,
                     fontSize = 11.5.sp,
                     maxLines = 2
                 )
@@ -682,8 +719,8 @@ private fun DrawerGlassSearchCapsule(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(Icons.Rounded.OpenInBrowser, contentDescription = null, tint = theme.primaryAccentColor, modifier = Modifier.size(16.dp))
-                Text("Search web for \"$query\"", color = theme.textPrimaryColor, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Icon(Icons.Rounded.OpenInBrowser, contentDescription = null, tint = tokens.colors.accent, modifier = Modifier.size(16.dp))
+                Text("Search web for \"$query\"", color = tokens.colors.textPrimary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -697,14 +734,18 @@ private fun SmartAccessStrip(
     onAppTap: (AppInfo) -> Unit
 ) {
     val tokens = LocalOmniTokens.current
-    val theme = LocalOmniTheme.current
-    val pulse = rememberInfiniteTransition(label = "aiDot")
-    val dotAlpha by pulse.animateFloat(
-        initialValue = 0.45f,
-        targetValue = 1.0f,
-        animationSpec = infiniteRepeatable(tween(1500, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "dotAlpha"
-    )
+    val dotAlpha = if (tokens.motion.reducedMotion) {
+        1f
+    } else {
+        val pulse = rememberInfiniteTransition(label = "aiDot")
+        val a by pulse.animateFloat(
+            initialValue = 0.45f,
+            targetValue = 1.0f,
+            animationSpec = infiniteRepeatable(tween(1500, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+            label = "dotAlpha"
+        )
+        a
+    }
 
     Column(
         modifier = Modifier
@@ -714,8 +755,8 @@ private fun SmartAccessStrip(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            Box(Modifier.size(7.dp).clip(CircleShape).background(theme.primaryAccentColor.copy(alpha = if (tokens.motion.reducedMotion) 1f else dotAlpha)))
-            Text("SMART ACCESS · ON-DEVICE", color = theme.textSecondaryColor.copy(alpha = 0.85f), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+            Box(Modifier.size(7.dp).clip(CircleShape).background(tokens.colors.accent.copy(alpha = dotAlpha)))
+            Text("SMART ACCESS · ON-DEVICE", color = tokens.colors.textSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
         }
         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             items(predictions.take(6), key = { "drawer_ai_${it.app.appKey}" }) { pred ->

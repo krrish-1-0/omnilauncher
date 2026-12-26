@@ -1,29 +1,28 @@
 package com.omnilauncher.app.ui.home
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
-import androidx.compose.material3.*
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,10 +35,6 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Velocity
@@ -54,16 +49,16 @@ import com.omnilauncher.app.data.model.FolderWithApps
 import com.omnilauncher.app.data.prefs.LauncherSettings
 import com.omnilauncher.app.ui.design.LocalOmniLayoutPolicy
 import com.omnilauncher.app.ui.design.LocalOmniTokens
+import com.omnilauncher.app.ui.design.OmniMotion
 import com.omnilauncher.app.ui.design.components.OmniButton
-import com.omnilauncher.app.ui.design.components.OmniButtonStyle
 import com.omnilauncher.app.ui.design.components.OmniIconButton
+import com.omnilauncher.app.ui.design.omniEditJiggle
 import com.omnilauncher.app.ui.design.omniGlassSurface
 import com.omnilauncher.app.ui.folders.CoverFolderTile
 import com.omnilauncher.app.ui.folders.LargeFolderCard
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyGridState
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeGridCanvas(
     pageIndex: Int,
@@ -97,7 +92,6 @@ fun HomeGridCanvas(
     // Local optimistic list keeps drag-and-drop responsive
     var localItems by remember(gridItems) { mutableStateOf(gridItems) }
     var selectedEditItemId by remember(isEditMode, pageIndex) { mutableStateOf<String?>(null) }
-    var showOverflowSheet by remember { mutableStateOf(false) }
 
     val lazyGridState = rememberLazyGridState()
     val reorderableGridState = rememberReorderableLazyGridState(lazyGridState) { from, to ->
@@ -157,104 +151,60 @@ fun HomeGridCanvas(
                 availableHeightDp = (maxHeight.value - 16f).coerceAtLeast(HomeGridPolicy.MIN_TILE_DP)
             )
         }
-        // Smoothly scrollable Home grid renders all items on this page
-        val visibleItems = localItems
-        val overflowItems = emptyList<HomeItemEntity>()
 
         if (localItems.isEmpty()) {
             if (isEditMode || settings.showHomeAddButton) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = layoutPolicy.horizontalMargin),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(
+                Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .omniGlassSurface(shape = tokens.radii.sheet, strong = true)
-                        .padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                        .fillMaxSize()
+                        .padding(horizontal = layoutPolicy.horizontalMargin),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Box(
+                    Column(
                         modifier = Modifier
-                            .size(52.dp)
-                            .clip(CircleShape)
-                            .background(tokens.colors.surfaceSelected),
-                        contentAlignment = Alignment.Center
+                            .fillMaxWidth()
+                            .omniGlassSurface(shape = tokens.radii.sheet, strong = true)
+                            .padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.AddToHomeScreen,
-                            contentDescription = null,
-                            tint = tokens.colors.accent,
-                            modifier = Modifier.size(26.dp)
+                        Box(
+                            modifier = Modifier
+                                .size(52.dp)
+                                .clip(CircleShape)
+                                .background(tokens.colors.surfaceSelected),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.AddToHomeScreen,
+                                contentDescription = null,
+                                tint = tokens.colors.accent,
+                                modifier = Modifier.size(26.dp)
+                            )
+                        }
+                        Text(
+                            text = "Home Page ${pageIndex + 1}",
+                            style = tokens.typography.headlineSmall,
+                            color = tokens.colors.textPrimary
+                        )
+                        Text(
+                            text = "Swipe up for the App Drawer, swipe sideways to switch pages, or add apps here.",
+                            style = tokens.typography.bodyMedium,
+                            color = tokens.colors.textSecondary,
+                            textAlign = TextAlign.Center
+                        )
+                        OmniButton(
+                            label = "Add Apps to Page ${pageIndex + 1}",
+                            icon = Icons.Rounded.Add,
+                            onClick = onAddAppsToPage
                         )
                     }
-                    Text(
-                        text = "Home Page ${pageIndex + 1}",
-                        style = tokens.typography.headlineSmall,
-                        color = tokens.colors.textPrimary
-                    )
-                    Text(
-                        text = "Swipe up for the App Drawer, swipe sideways to switch pages, or add apps here.",
-                        style = tokens.typography.bodyMedium,
-                        color = tokens.colors.textSecondary,
-                        textAlign = TextAlign.Center
-                    )
-                    OmniButton(
-                        label = "Add Apps to Page ${pageIndex + 1}",
-                        icon = Icons.Rounded.Add,
-                        onClick = onAddAppsToPage
-                    )
                 }
-            }
             } else {
-                // Clean, clutter-free Home canvas when Add Apps button is hidden
                 Spacer(modifier = Modifier.fillMaxSize())
             }
         } else {
             Column(modifier = Modifier.fillMaxSize()) {
-                // Explicit overflow banner whenever gridRows/gridColumns leaves items off-page
-                if (overflowItems.isNotEmpty()) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = layoutPolicy.horizontalMargin, vertical = 4.dp)
-                            .omniGlassSurface(shape = tokens.radii.control, strong = true, accentBorder = true)
-                            .clickable(role = Role.Button) { showOverflowSheet = true }
-                            .heightIn(min = tokens.dimens.minTouchTarget)
-                            .padding(horizontal = 14.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.WarningAmber,
-                                contentDescription = null,
-                                tint = tokens.colors.warning,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Text(
-                                text = "${overflowItems.size} item${if (overflowItems.size == 1) "" else "s"} don't fit in ${effectiveGrid.cols}×${effectiveGrid.rows}",
-                                style = tokens.typography.labelLarge,
-                                color = tokens.colors.textPrimary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        Text(
-                            text = "Review",
-                            style = tokens.typography.labelLarge,
-                            color = tokens.colors.accent
-                        )
-                    }
-                }
-
                 LazyVerticalGrid(
                     state = lazyGridState,
                     columns = GridCells.Fixed(effectiveGrid.cols),
@@ -267,7 +217,7 @@ fun HomeGridCanvas(
                         .fillMaxWidth()
                 ) {
                     itemsIndexed(
-                        items = visibleItems,
+                        items = localItems,
                         key = { _, item -> item.itemId },
                         contentType = { _, item -> item.itemType },
                         span = { _, item ->
@@ -279,15 +229,12 @@ fun HomeGridCanvas(
                             }
                             GridItemSpan(span)
                         }
-                    ) { _, item ->
+                    ) { idx, item ->
                         ReorderableItem(reorderableGridState, key = item.itemId) { isDragging ->
                             val isSelectedForEdit = isEditMode && selectedEditItemId == item.itemId
                             val dragScale by animateFloatAsState(
-                                targetValue = if (isDragging && !tokens.motion.reducedMotion) 1.06f else 1f,
-                                animationSpec = spring(
-                                    dampingRatio = Spring.DampingRatioNoBouncy,
-                                    stiffness = Spring.StiffnessMedium
-                                ),
+                                targetValue = if (isDragging && !tokens.motion.reducedMotion) 1.08f else 1f,
+                                animationSpec = OmniMotion.bouncyTapSpring(),
                                 label = "gridDragScale"
                             )
                             val dragModifier = if (isEditMode) {
@@ -303,9 +250,11 @@ fun HomeGridCanvas(
 
                             Box(
                                 modifier = Modifier
+                                    .animateItem()
                                     .fillMaxWidth()
                                     .heightIn(min = HomeGridPolicy.MIN_TILE_DP.dp, max = effectiveGrid.cellHeightDp.dp)
                                     .zIndex(if (isDragging) 12f else 0f)
+                                    .omniEditJiggle(enabled = isEditMode && !isDragging, seed = idx)
                                     .graphicsLayer {
                                         scaleX = dragScale
                                         scaleY = dragScale
@@ -382,11 +331,11 @@ fun HomeGridCanvas(
                     }
                 }
 
-                // 48dp accessible Edit Mode action bar for the selected tile (replaces 21dp micro buttons)
+                // 48dp accessible Edit Mode action bar with smooth spring slide/fade
                 AnimatedVisibility(
                     visible = isEditMode && selectedEditItemId != null,
-                    enter = fadeIn(),
-                    exit = fadeOut()
+                    enter = fadeIn(tween(180)) + slideInVertically(OmniMotion.fluidSpring()) { it / 2 } + expandVertically(),
+                    exit = fadeOut(tween(140)) + slideOutVertically(tween(140)) { it / 2 } + shrinkVertically()
                 ) {
                     val selId = selectedEditItemId ?: return@AnimatedVisibility
                     val selIndex = localItems.indexOfFirst { it.itemId == selId }
@@ -461,84 +410,6 @@ fun HomeGridCanvas(
                             }
                         }
                     }
-                }
-            }
-        }
-
-        if (showOverflowSheet && overflowItems.isNotEmpty()) {
-            ModalBottomSheet(
-                onDismissRequest = { showOverflowSheet = false },
-                containerColor = tokens.colors.surfaceSolid,
-                contentColor = tokens.colors.textPrimary,
-                shape = tokens.radii.bottomSheetTop
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(horizontal = 20.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Text(
-                        text = "Overflow Items (${overflowItems.size})",
-                        style = tokens.typography.headlineSmall,
-                        color = tokens.colors.textPrimary
-                    )
-                    Text(
-                        text = "These items exceed the current ${effectiveGrid.cols}×${effectiveGrid.rows} grid on Page ${pageIndex + 1}. Move them to another page or remove them from Home.",
-                        style = tokens.typography.bodyMedium,
-                        color = tokens.colors.textSecondary
-                    )
-                    LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.heightIn(max = 320.dp)
-                    ) {
-                        items(overflowItems, key = { it.itemId }) { item ->
-                            val title = when (item.itemType) {
-                                HomeItemEntity.TYPE_APP -> appsByKey[item.refId]?.displayLabel ?: item.refId
-                                HomeItemEntity.TYPE_FOLDER -> foldersById[item.refId]?.folder?.title ?: "Folder"
-                                else -> "Home Item"
-                            }
-                            Surface(
-                                shape = tokens.radii.control,
-                                color = tokens.colors.surfaceRaised,
-                                border = BorderStroke(1.dp, tokens.colors.outlineSubtle),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .heightIn(min = tokens.dimens.minRowHeight)
-                                        .padding(horizontal = 14.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = title,
-                                        style = tokens.typography.bodyLarge,
-                                        color = tokens.colors.textPrimary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    if (pageIndex + 1 < HomeGridPolicy.MAX_PAGES) {
-                                        OmniButton(
-                                            label = "Next page",
-                                            style = OmniButtonStyle.TONAL,
-                                            onClick = { onMoveItemToPage(item.itemId, pageIndex + 1) }
-                                        )
-                                    }
-                                    Spacer(Modifier.width(6.dp))
-                                    OmniIconButton(
-                                        icon = Icons.Rounded.DeleteOutline,
-                                        contentDescription = "Remove $title from Home",
-                                        tint = tokens.colors.error,
-                                        onClick = { onRemoveItem(item.itemId) }
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(8.dp))
                 }
             }
         }
