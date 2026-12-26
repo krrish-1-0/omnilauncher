@@ -71,10 +71,15 @@ class AppUpdateManager @Inject constructor(
     val uiState: StateFlow<UpdateUiState> = _uiState.asStateFlow()
 
     @Volatile
-    private var hasCheckedThisSession = false
+    private var lastAutoCheckMs = 0L
 
     suspend fun checkForUpdate(manual: Boolean = false) {
-        if (!manual && hasCheckedThisSession) return
+        if (!manual) {
+            val currentState = _uiState.value
+            if (currentState !is UpdateUiState.Idle && currentState !is UpdateUiState.UpToDate) return
+            val now = System.currentTimeMillis()
+            if (lastAutoCheckMs != 0L && (now - lastAutoCheckMs) < AUTO_CHECK_INTERVAL_MS) return
+        }
         val manifestUrl = BuildConfig.UPDATE_MANIFEST_URL.trim()
 
         if (!isConfiguredManifestUrl(manifestUrl)) {
@@ -86,7 +91,7 @@ class AppUpdateManager @Inject constructor(
             return
         }
 
-        hasCheckedThisSession = true
+        lastAutoCheckMs = System.currentTimeMillis()
         if (manual) {
             _uiState.value = UpdateUiState.Checking
         }
@@ -304,6 +309,7 @@ class AppUpdateManager @Inject constructor(
         private const val CONNECT_TIMEOUT_MS = 10_000
         private const val READ_TIMEOUT_MS = 20_000
         private const val MAX_REDIRECTS = 5
+        private const val AUTO_CHECK_INTERVAL_MS = 30L * 60L * 1000L
         private const val HTTPS_PREFIX = "https://"
 
         private val json = Json {

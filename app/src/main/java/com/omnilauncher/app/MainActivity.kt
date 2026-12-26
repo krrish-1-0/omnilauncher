@@ -778,6 +778,13 @@ class MainActivity : FragmentActivity() {
         widgetManagerHelper.startListening()
     }
 
+    override fun onResume() {
+        super.onResume()
+        lifecycleScope.launch {
+            appUpdateManager.checkForUpdate(manual = false)
+        }
+    }
+
     override fun onStop() {
         super.onStop()
         widgetManagerHelper.stopListening()
