@@ -5,13 +5,28 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Orbital Glass Core: transparent foreground strictly within 66dp safe zone -->
-    <!-- Broken Luminous Orbital Ring -->
+
+    <!-- Soft Grounded Depth Halo Behind Emblem (strictly inside 66dp safe zone) -->
+    <path android:pathData="M54,27 A27,27 0 1,0 54,81 A27,27 0 1,0 54,27 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="54"
+                android:centerY="56"
+                android:gradientRadius="27"
+                android:type="radial">
+                <item android:offset="0" android:color="#55000000" />
+                <item android:offset="0.7" android:color="#22000000" />
+                <item android:offset="1" android:color="#00000000" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Primary Sculpted 3D Orbital Prism Ring (Cyan -> Indigo -> Violet) -->
     <path
-        android:strokeWidth="4.5"
+        android:strokeWidth="6.2"
         android:strokeLineCap="round"
         android:fillColor="#00000000"
-        android:pathData="M79,54 A25,25 0 1,1 66.5,32.3">
+        android:pathData="M78,54 A24,24 0 1,1 65.8,33.1">
         <aapt:attr name="android:strokeColor">
             <gradient
                 android:startX="28"
@@ -19,27 +34,98 @@
                 android:endX="80"
                 android:endY="80"
                 android:type="linear">
-                <item android:offset="0" android:color="#FF38BDF8" />
-                <item android:offset="1" android:color="#FF818CF8" />
+                <item android:offset="0" android:color="#FF22D3EE" />
+                <item android:offset="0.52" android:color="#FF6366F1" />
+                <item android:offset="1" android:color="#FFC084FC" />
             </gradient>
         </aapt:attr>
     </path>
-    <!-- Central Frosted Glass Sphere -->
-    <path android:pathData="M54,40 A14,14 0 1,0 54,68 A14,14 0 1,0 54,40 Z">
+
+    <!-- Top-Left Liquid Glass Specular Catch-Light on Orbital Ring -->
+    <path
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000"
+        android:pathData="M33.2,42 A24,24 0 0,1 62.5,31.6">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:startX="32"
+                android:startY="42"
+                android:endX="63"
+                android:endY="31"
+                android:type="linear">
+                <item android:offset="0" android:color="#00FFFFFF" />
+                <item android:offset="0.5" android:color="#CCFFFFFF" />
+                <item android:offset="1" android:color="#00FFFFFF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Inner Frosted Glass Rim Ring -->
+    <path
+        android:strokeWidth="1.2"
+        android:fillColor="#00000000"
+        android:pathData="M54,39 A15,15 0 1,0 54,69 A15,15 0 1,0 54,39 Z">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:startX="40"
+                android:startY="39"
+                android:endX="68"
+                android:endY="69"
+                android:type="linear">
+                <item android:offset="0" android:color="#99FFFFFF" />
+                <item android:offset="1" android:color="#2238BDF8" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Central 3D Pearlescent Liquid Glass Core Orb -->
+    <path android:pathData="M54,41 A13,13 0 1,0 54,67 A13,13 0 1,0 54,41 Z">
         <aapt:attr name="android:fillColor">
             <gradient
-                android:startX="44"
-                android:startY="42"
-                android:endX="64"
-                android:endY="66"
-                android:type="linear">
-                <item android:offset="0" android:color="#FFF8FAFC" />
-                <item android:offset="1" android:color="#FF94A3B8" />
+                android:centerX="49"
+                android:centerY="48"
+                android:gradientRadius="17"
+                android:type="radial">
+                <item android:offset="0" android:color="#FFFFFFFF" />
+                <item android:offset="0.45" android:color="#FFE2E8F0" />
+                <item android:offset="0.82" android:color="#FF94A3B8" />
+                <item android:offset="1" android:color="#FF475569" />
             </gradient>
         </aapt:attr>
     </path>
-    <!-- Warm Amber Orbiting Satellite Node -->
+
+    <!-- Crisp Top-Left Specular Reflection on Core Orb -->
     <path
-        android:fillColor="#FFF59E0B"
-        android:pathData="M76,32 A5.5,5.5 0 1,0 76,43 A5.5,5.5 0 1,0 76,32 Z" />
+        android:fillColor="#B3FFFFFF"
+        android:pathData="M48.5,45.5 A4.2,2.6 -35 1,0 52.8,49.2 A4.2,2.6 -35 1,0 48.5,45.5 Z" />
+
+    <!-- Warm Solar-Gold Halo Behind Orbital Node -->
+    <path android:pathData="M74.5,27.5 A10.5,10.5 0 1,0 74.5,48.5 A10.5,10.5 0 1,0 74.5,27.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="74.5"
+                android:centerY="38"
+                android:gradientRadius="10.5"
+                android:type="radial">
+                <item android:offset="0" android:color="#80F59E0B" />
+                <item android:offset="1" android:color="#00F59E0B" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Luminous Gold-Amber Orbital Spark Node -->
+    <path android:pathData="M74.5,32.5 A5.5,5.5 0 1,0 74.5,43.5 A5.5,5.5 0 1,0 74.5,32.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="72.8"
+                android:centerY="36"
+                android:gradientRadius="6.5"
+                android:type="radial">
+                <item android:offset="0" android:color="#FFFFFBEB" />
+                <item android:offset="0.4" android:color="#FFFDE047" />
+                <item android:offset="1" android:color="#FFF59E0B" />
+            </gradient>
+        </aapt:attr>
+    </path>
 </vector>
