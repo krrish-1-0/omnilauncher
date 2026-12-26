@@ -45,7 +45,7 @@ jobs:
         run: |
           if [ -n "$KEYSTORE_B64" ]; then
             mkdir -p "$HOME/.android"
-            printf '%s' "$KEYSTORE_B64" | base64 -d > "$HOME/.android/debug.keystore"
+            printf '%s' "$KEYSTORE_B64" | tr -d '\r\n ' | base64 -d > "$HOME/.android/debug.keystore"
             echo "HAS_PERSISTENT_KEYSTORE=true" >> "$GITHUB_ENV"
             echo "Restored persistent debug.keystore for clean in-place updates."
           else
