@@ -43,6 +43,18 @@ android {
     }
 
     signingConfigs {
+        getByName("debug") {
+            val ciDebugStore = (project.findProperty("OMNI_DEBUG_STORE_FILE") as? String)?.trim()
+            if (!ciDebugStore.isNullOrBlank()) {
+                val resolvedDebugStore = file(ciDebugStore)
+                if (resolvedDebugStore.exists()) {
+                    storeFile = resolvedDebugStore
+                    storePassword = "android"
+                    keyAlias = "androiddebugkey"
+                    keyPassword = "android"
+                }
+            }
+        }
         create("release") {
             val storeFilePath = keystoreProperties.getProperty("storeFile")
             if (!storeFilePath.isNullOrBlank()) {

@@ -46,8 +46,10 @@ jobs:
           if [ -n "$KEYSTORE_B64" ]; then
             mkdir -p "$HOME/.android"
             printf '%s' "$KEYSTORE_B64" | tr -d '\r\n ' | base64 -d > "$HOME/.android/debug.keystore"
+            keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey | grep -E "Alias name|SHA-256"
             echo "HAS_PERSISTENT_KEYSTORE=true" >> "$GITHUB_ENV"
-            echo "Restored persistent debug.keystore for clean in-place updates."
+            echo "ANDROID_USER_HOME=$HOME/.android" >> "$GITHUB_ENV"
+            echo "Restored and verified persistent debug.keystore for clean in-place updates."
           else
             echo "HAS_PERSISTENT_KEYSTORE=false" >> "$GITHUB_ENV"
             echo "::warning::DEBUG_KEYSTORE_BASE64 secret is not set. Auto-release will be skipped to prevent Android signature mismatch."
@@ -80,6 +82,7 @@ jobs:
           gradle assembleDebug \
             -POMNI_VERSION_CODE=${{ steps.ver.outputs.code }} \
             -POMNI_VERSION_NAME=${{ steps.ver.outputs.name }} \
+            -POMNI_DEBUG_STORE_FILE="$HOME/.android/debug.keystore" \
             --stacktrace --no-daemon
           cp app/build/outputs/apk/debug/app-debug.apk OmniLauncher.apk
 
