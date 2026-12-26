@@ -1,5 +1,6 @@
 package com.omnilauncher.app.ui.customizer
 
+import com.omnilauncher.app.ui.design.LocalOmniTokens
 import com.omnilauncher.app.ui.design.omniGlassSurface
 import com.omnilauncher.app.ui.design.omniPressScale
 import com.omnilauncher.app.ui.design.components.OmniHeadingText
@@ -71,6 +72,7 @@ fun AppQuickActionMenu(
     onLaunchShortcut: (ShortcutInfo) -> Unit
 ) {
     val theme = LocalOmniTheme.current
+    val tokens = LocalOmniTokens.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val iconShape = if (app.shapeOverride != null) resolveIconShapeMask(app.shapeOverride) else theme.iconShape
 
@@ -82,7 +84,7 @@ fun AppQuickActionMenu(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = Color.Transparent,
-        scrimColor = Color.Black.copy(alpha = 0.58f),
+        scrimColor = tokens.colors.scrim,
         dragHandle = null
     ) {
         Box(
@@ -105,7 +107,7 @@ fun AppQuickActionMenu(
                         .width(38.dp)
                         .height(4.dp)
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.26f))
+                        .background(tokens.colors.textTertiary.copy(alpha = 0.55f))
                 )
 
                 Row(
@@ -124,11 +126,11 @@ fun AppQuickActionMenu(
                                 Brush.linearGradient(
                                     colors = listOf(
                                         theme.primaryAccentColor.copy(alpha = 0.18f),
-                                        Color.White.copy(alpha = 0.06f)
+                                        tokens.colors.surfaceRaised
                                     )
                                 )
                             )
-                            .border(0.8.dp, Color.White.copy(alpha = 0.24f), iconShape),
+                            .border(0.8.dp, tokens.colors.outlineSubtle, iconShape),
                         contentAlignment = Alignment.Center
                     ) {
                         val bmp = appIcon
@@ -183,8 +185,8 @@ fun AppQuickActionMenu(
                         modifier = Modifier
                             .size(32.dp)
                             .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.08f))
-                            .border(0.6.dp, Color.White.copy(alpha = 0.16f), CircleShape)
+                            .background(tokens.colors.surfaceRaised)
+                            .border(0.6.dp, tokens.colors.outlineSubtle, CircleShape)
                             .omniPressScale(0.90f, onClick = onDismiss),
                         contentAlignment = Alignment.Center
                     ) {
@@ -299,7 +301,7 @@ fun AppQuickActionMenu(
                             label = "Uninstall",
                             subtitle = "Remove app from device",
                             icon = Icons.Rounded.DeleteOutline,
-                            iconTint = Color(0xFFFF6B6B),
+                            iconTint = tokens.colors.error,
                             isDestructive = true
                         ) {
                             onDismiss()
@@ -341,6 +343,7 @@ private fun GlassActionRow(
     onClick: () -> Unit
 ) {
     val theme = LocalOmniTheme.current
+    val tokens = LocalOmniTokens.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -367,7 +370,7 @@ private fun GlassActionRow(
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(
                 text = label,
-                color = if (isDestructive) Color(0xFFFF7D7D) else theme.textPrimaryColor,
+                color = if (isDestructive) tokens.colors.error else theme.textPrimaryColor,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
@@ -384,7 +387,7 @@ private fun GlassActionRow(
         Icon(
             imageVector = Icons.Rounded.ChevronRight,
             contentDescription = null,
-            tint = if (isDestructive) Color(0xFFFF7D7D).copy(alpha = 0.55f) else theme.textSecondaryColor.copy(alpha = 0.45f),
+            tint = if (isDestructive) tokens.colors.error.copy(alpha = 0.65f) else theme.textSecondaryColor.copy(alpha = 0.45f),
             modifier = Modifier.size(18.dp)
         )
     }

@@ -1,5 +1,6 @@
 package com.omnilauncher.app.ui.folders
 
+import com.omnilauncher.app.ui.design.LocalOmniTokens
 import com.omnilauncher.app.ui.design.omniGlassSurface
 
 import androidx.compose.animation.core.Spring
@@ -20,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shadow
@@ -115,6 +115,7 @@ private fun CoverFolderTileContent(
     modifier: Modifier = Modifier
 ) {
     val theme = LocalOmniTheme.current
+    val tokens = LocalOmniTokens.current
     val preset = remember(folder.coverIconPreset) { FolderIconPreset.fromName(folder.coverIconPreset) }
     val iconStyle = remember(folder.coverIconStyle) { FolderIconStyle.fromName(folder.coverIconStyle) }
     val accentColor = remember(folder.coverTintHex, preset, theme.primaryAccentColor) {
@@ -209,7 +210,7 @@ private fun CoverFolderTileContent(
                                             modifier = Modifier
                                                 .size(slotSize)
                                                 .clip(RoundedCornerShape(5.dp))
-                                                .background(Color.White.copy(alpha = 0.05f))
+                                                .background(tokens.colors.surfaceRaised.copy(alpha = if (tokens.colors.isDark) 0.35f else 0.65f))
                                         )
                                     }
                                 }
@@ -225,18 +226,14 @@ private fun CoverFolderTileContent(
                         .offset(x = 3.dp, y = (-3).dp)
                         .sizeIn(minWidth = 16.dp, minHeight = 16.dp)
                         .clip(CircleShape)
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(Color(0xFF1E2636).copy(alpha = 0.94f), Color(0xFF0E131D).copy(alpha = 0.96f))
-                            )
-                        )
-                        .border(0.6.dp, Color.White.copy(alpha = 0.30f), CircleShape)
+                        .background(tokens.colors.surfaceGlassStrong)
+                        .border(0.6.dp, tokens.colors.outlineSubtle, CircleShape)
                         .padding(horizontal = 4.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = if (apps.size > 99) "99" else apps.size.toString(),
-                        color = Color.White,
+                        color = tokens.colors.textPrimary,
                         fontSize = 8.5.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1
@@ -249,13 +246,13 @@ private fun CoverFolderTileContent(
             Spacer(Modifier.height(5.dp))
             Text(
                 text = folder.title,
-                color = theme.textPrimaryColor,
+                color = tokens.colors.directWallpaperText,
                 style = TextStyle(
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Medium,
                     letterSpacing = 0.15.sp,
                     shadow = Shadow(
-                        color = Color.Black.copy(alpha = 0.72f),
+                        color = tokens.colors.directWallpaperShadow,
                         offset = Offset(0f, 1.5f),
                         blurRadius = 4f
                     )
@@ -274,6 +271,7 @@ private fun MiniPreviewAppIcon(
     iconCache: IconCache,
     size: Dp
 ) {
+    val tokens = LocalOmniTokens.current
     val bmp by produceState<ImageBitmap?>(null, app.appKey) {
         value = iconCache.getIcon(app, 96)
     }
@@ -281,14 +279,14 @@ private fun MiniPreviewAppIcon(
         modifier = Modifier
             .size(size)
             .clip(RoundedCornerShape(5.dp))
-            .background(Color.White.copy(alpha = 0.08f)),
+            .background(tokens.colors.surfaceRaised.copy(alpha = if (tokens.colors.isDark) 0.55f else 0.80f)),
         contentAlignment = Alignment.Center
     ) {
         val loaded = bmp
         if (loaded != null) {
             Image(bitmap = loaded, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         } else {
-            Text(app.displayLabel.take(1).uppercase(), color = Color.White.copy(alpha = 0.75f), fontSize = 8.sp, fontWeight = FontWeight.Bold)
+            Text(app.displayLabel.take(1).uppercase(), color = tokens.colors.textPrimary.copy(alpha = 0.80f), fontSize = 8.sp, fontWeight = FontWeight.Bold)
         }
     }
 }

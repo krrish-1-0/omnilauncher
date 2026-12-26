@@ -1,5 +1,6 @@
 package com.omnilauncher.app.ui.folders
 
+import com.omnilauncher.app.ui.design.LocalOmniTokens
 import com.omnilauncher.app.ui.design.omniGlassSurface
 import com.omnilauncher.app.ui.design.omniPressScale
 
@@ -49,6 +50,8 @@ fun LargeFolderCard(
     modifier: Modifier = Modifier
 ) {
     val theme = LocalOmniTheme.current
+    val tokens = LocalOmniTokens.current
+    val emptySlotColor = tokens.colors.surfaceRaised.copy(alpha = if (tokens.colors.isDark) 0.35f else 0.65f)
     val accentColor = remember(folder.coverTintHex, theme.primaryAccentColor) {
         parseHexColor(folder.coverTintHex ?: "", theme.primaryAccentColor)
     }
@@ -66,7 +69,11 @@ fun LargeFolderCard(
             .omniGlassSurface(shape = cardShape)
             .background(
                 Brush.verticalGradient(
-                    colors = listOf(Color.White.copy(alpha = 0.08f), Color.Transparent, accentColor.copy(alpha = 0.05f))
+                    colors = listOf(
+                        Color.White.copy(alpha = if (tokens.colors.isDark) 0.08f else 0.22f),
+                        Color.Transparent,
+                        accentColor.copy(alpha = 0.05f)
+                    )
                 )
             )
             .padding(horizontal = 10.dp, vertical = 9.dp),
@@ -87,7 +94,7 @@ fun LargeFolderCard(
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.SemiBold,
                     letterSpacing = 0.2.sp,
-                    shadow = Shadow(color = Color.Black.copy(alpha = 0.55f), offset = Offset(0f, 1f), blurRadius = 3f)
+                    shadow = if (tokens.colors.isDark) Shadow(color = Color.Black.copy(alpha = 0.55f), offset = Offset(0f, 1f), blurRadius = 3f) else null
                 ),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -123,7 +130,7 @@ fun LargeFolderCard(
                                 if (app != null) {
                                     MiniFolderIcon(app, iconCache, 10.dp, Modifier.weight(1f)) { onLaunchApp(app) }
                                 } else {
-                                    Box(Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.04f)))
+                                    Box(Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(10.dp)).background(emptySlotColor))
                                 }
                             }
                         }
@@ -140,7 +147,7 @@ fun LargeFolderCard(
                         if (app != null) {
                             MiniFolderIcon(app, iconCache, 13.dp, Modifier.weight(1f)) { onLaunchApp(app) }
                         } else {
-                            Box(Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(13.dp)).background(Color.White.copy(alpha = 0.04f)))
+                            Box(Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(13.dp)).background(emptySlotColor))
                         }
                     }
                 }
@@ -149,7 +156,7 @@ fun LargeFolderCard(
                     if (thirdApp != null) {
                         MiniFolderIcon(thirdApp, iconCache, 13.dp, Modifier.weight(1f)) { onLaunchApp(thirdApp) }
                     } else {
-                        Box(Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(13.dp)).background(Color.White.copy(alpha = 0.04f)))
+                        Box(Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(13.dp)).background(emptySlotColor))
                     }
                     OverflowFolderTile(overflowCount, accentColor, 13.dp, Modifier.weight(1f), onOpenFolder)
                 }
@@ -167,6 +174,7 @@ private fun MiniFolderIcon(
     onClick: () -> Unit
 ) {
     val theme = LocalOmniTheme.current
+    val tokens = LocalOmniTokens.current
     val shape = RoundedCornerShape(cornerRadius)
     val bmp by produceState<ImageBitmap?>(null, app.appKey) {
         value = iconCache.getIcon(app, 96)
@@ -177,8 +185,8 @@ private fun MiniFolderIcon(
             .aspectRatio(1f)
             .omniPressScale(0.88f, onClick = onClick)
             .clip(shape)
-            .background(Color.White.copy(alpha = 0.07f))
-            .border(0.6.dp, Color.White.copy(alpha = 0.14f), shape),
+            .background(tokens.colors.surfaceRaised.copy(alpha = if (tokens.colors.isDark) 0.55f else 0.80f))
+            .border(0.6.dp, tokens.colors.outlineSubtle, shape),
         contentAlignment = Alignment.Center
     ) {
         val loaded = bmp
@@ -203,20 +211,28 @@ private fun OverflowFolderTile(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
+    val tokens = LocalOmniTokens.current
     val shape = RoundedCornerShape(cornerRadius)
     Box(
         modifier = modifier
             .aspectRatio(1f)
             .omniPressScale(0.88f, onClick = onClick)
             .clip(shape)
-            .background(Brush.verticalGradient(listOf(accentColor.copy(alpha = 0.28f), accentColor.copy(alpha = 0.14f))))
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        accentColor.copy(alpha = if (tokens.colors.isDark) 0.28f else 0.20f),
+                        accentColor.copy(alpha = if (tokens.colors.isDark) 0.14f else 0.10f)
+                    )
+                )
+            )
             .border(0.75.dp, accentColor.copy(alpha = 0.45f), shape),
         contentAlignment = Alignment.Center
     ) {
         if (overflowCount > 0) {
-            Text("+$overflowCount", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.2).sp, maxLines = 1)
+            Text("+$overflowCount", color = tokens.colors.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.2).sp, maxLines = 1)
         } else {
-            Icon(Icons.Rounded.MoreHoriz, contentDescription = "Open Folder", tint = Color.White.copy(alpha = 0.92f), modifier = Modifier.size(18.dp))
+            Icon(Icons.Rounded.MoreHoriz, contentDescription = "Open Folder", tint = tokens.colors.textPrimary.copy(alpha = 0.92f), modifier = Modifier.size(18.dp))
         }
     }
 }
