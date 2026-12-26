@@ -27,14 +27,22 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.lerp
 import androidx.fragment.app.FragmentActivity
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.compose.NavHost
@@ -68,11 +76,14 @@ import com.omnilauncher.app.ui.design.LocalOmniTokens
 import com.omnilauncher.app.ui.design.OmniBackdrop
 import com.omnilauncher.app.ui.design.OmniMotion
 import com.omnilauncher.app.ui.design.ProvideOmniTheme
+import com.omnilauncher.app.ui.design.components.OmniPageIndicator
 import com.omnilauncher.app.ui.drawer.SmartAppDrawer
 import com.omnilauncher.app.ui.gestures.EdgeRadialWheel
 import com.omnilauncher.app.ui.gestures.GestureDetectorLayer
 import com.omnilauncher.app.ui.gestures.RadialQuickAction
+import com.omnilauncher.app.ui.home.AdaptiveDock
 import com.omnilauncher.app.ui.home.HomeScreen
+import com.omnilauncher.app.ui.home.HomeViewModel
 import com.omnilauncher.app.ui.hub.FocusWidgetHub
 import com.omnilauncher.app.ui.settings.BackupScreen
 import com.omnilauncher.app.ui.settings.DeepCustomizationScreen
@@ -273,6 +284,11 @@ class MainActivity : FragmentActivity() {
                     }
                 ) {
                     composable("launcher") {
+                        val homeViewModel: HomeViewModel = hiltViewModel()
+                        val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
+                        val anchoredDockApps = remember(homeState.dockItems, homeState.appsByKey) {
+                            homeState.dockItems.mapNotNull { homeState.appsByKey[it.refId] }
+                        }
                         val pagerState = rememberPagerState(
                             initialPage = pagerMapping.firstHomePagerIndex,
                             pageCount = { pagerMapping.totalPagerPages }
@@ -280,6 +296,19 @@ class MainActivity : FragmentActivity() {
                         val scope = rememberCoroutineScope()
                         val isOnHomePage = pagerMapping.isHomePage(pagerState.currentPage)
                         val currentHomePageIndex = pagerMapping.homePageForPager(pagerState.currentPage)
+
+                        // Continuous scroll coordinates for spatial wallpaper parallax & anchored Liquid Glass dock
+                        val rawPagerPosition = (pagerState.currentPage + pagerState.currentPageOffsetFraction)
+                            .coerceIn(0f, (pagerMapping.totalPagerPages - 1).coerceAtLeast(0).toFloat())
+                        val totalScrollSpan = (pagerMapping.totalPagerPages - 1).coerceAtLeast(1).toFloat()
+                        val wallpaperScrollFraction = (rawPagerPosition / totalScrollSpan).coerceIn(0f, 1f)
+                        val homeChromeFraction = if (pagerMapping.showFocusPage) {
+                            rawPagerPosition.coerceIn(0f, 1f)
+                        } else {
+                            1f
+                        }
+                        val continuousHomePagePosition = (rawPagerPosition - pagerMapping.firstHomePagerIndex)
+                            .coerceIn(0f, (pagerMapping.homePageCount - 1).coerceAtLeast(0).toFloat())
 
                         // Depth scale & dim choreography behind App Drawer
                         val homeDepthScale by animateFloatAsState(
@@ -315,10 +344,11 @@ class MainActivity : FragmentActivity() {
                             }
                         }
 
-                        // Single root wallpaper + adaptive readability veil + Haze source
+                        // Single root wallpaper + spatial scroll parallax + adaptive readability veil + Haze source
                         OmniBackdrop(
                             themeConfig = activeTheme,
                             settings = settings,
+                            scrollFraction = wallpaperScrollFraction,
                             modifier = Modifier.fillMaxSize()
                         ) {
                             Box(
@@ -366,6 +396,12 @@ class MainActivity : FragmentActivity() {
                                 ) {
                                     HorizontalPager(
                                         state = pagerState,
+                                        beyondViewportPageCount = 1,
+                                        flingBehavior = PagerDefaults.flingBehavior(
+                                            state = pagerState,
+                                            snapPositionalThreshold = 0.28f,
+                                            snapAnimationSpec = OmniMotion.fluidSpring<Float>()
+                                        ),
                                         modifier = Modifier.fillMaxSize(),
                                         userScrollEnabled = !drawerOpen
                                     ) { page ->
@@ -434,10 +470,87 @@ class MainActivity : FragmentActivity() {
                                                     onOpenDeepCustomization = { navController.navigate("deep_customization") },
                                                     onOpenIconStudio = { navController.navigate("icon_studio") },
                                                     onOpenQuickControls = { navController.navigate("quick_controls") },
-                                                    onAddWidget = { launchWidgetPicker() }
+                                                    onAddWidget = { launchWidgetPicker() },
+                                                    showBottomChrome = false,
+                                                    viewModel = homeViewModel
                                                 )
                                             }
                                         }
+                                    }
+                                }
+
+                                // Globally anchored Liquid Glass Page Scrubber + AdaptiveDock
+                                // Stays rock-solid across Home pages and glides away smoothly on Focus Hub
+                                if (homeChromeFraction > 0.01f) {
+                                    Column(
+                                        modifier = Modifier
+                                            .align(Alignment.BottomCenter)
+                                            .fillMaxWidth()
+                                            .graphicsLayer {
+                                                alpha = homeChromeFraction
+                                                translationY = (1f - homeChromeFraction) * 140f * density
+                                                val sc = lerp(0.94f, 1f, homeChromeFraction)
+                                                scaleX = sc
+                                                scaleY = sc
+                                            },
+                                        horizontalAlignment = Alignment.CenterHorizontally
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(bottom = 2.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            OmniPageIndicator(
+                                                pageCount = pagerMapping.homePageCount,
+                                                currentPage = currentHomePageIndex,
+                                                scrollPosition = continuousHomePagePosition,
+                                                showFocusChip = pagerMapping.showFocusPage,
+                                                isEditMode = homeState.isEditMode,
+                                                canAddPage = pagerMapping.homePageCount < HomeGridPolicy.MAX_PAGES,
+                                                onSelectPage = { targetHomeIdx ->
+                                                    scope.launch {
+                                                        pagerState.animateScrollToPage(
+                                                            pagerMapping.pagerForHomePage(targetHomeIdx)
+                                                        )
+                                                    }
+                                                },
+                                                onOpenFocusHub = {
+                                                    val focusIdx = pagerMapping.focusPagerIndex
+                                                    if (focusIdx != null) {
+                                                        scope.launch { pagerState.animateScrollToPage(focusIdx) }
+                                                    } else {
+                                                        navController.navigate("wellbeing")
+                                                    }
+                                                },
+                                                onAddPage = {
+                                                    val newIdx = homeViewModel.addNewHomePage()
+                                                    scope.launch {
+                                                        pagerState.animateScrollToPage(
+                                                            pagerMapping.pagerForHomePage(newIdx)
+                                                        )
+                                                    }
+                                                }
+                                            )
+                                        }
+
+                                        AdaptiveDock(
+                                            dockApps = anchoredDockApps,
+                                            settings = homeState.settings,
+                                            iconCache = homeViewModel.iconCache,
+                                            batteryPercent = homeState.batteryPercent,
+                                            onOpenDrawer = { openDrawer(focusSearch = false) },
+                                            onOpenSearch = { openDrawer(focusSearch = true) },
+                                            onOpenQuickControls = { navController.navigate("quick_controls") },
+                                            onTapApp = { homeViewModel.launchApp(it) },
+                                            onLongPressApp = { homeViewModel.openQuickAction(it) },
+                                            onSwipeUpApp = {
+                                                homeViewModel.handleSwipeUp(
+                                                    it,
+                                                    onOpenDrawer = { openDrawer(focusSearch = false) }
+                                                )
+                                            }
+                                        )
                                     }
                                 }
                             }

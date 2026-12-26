@@ -164,18 +164,34 @@ fun ProvideOmniTheme(
 fun OmniBackdrop(
     themeConfig: ThemePackConfig,
     settings: LauncherSettings,
+    scrollFraction: Float = 0.5f,
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit
 ) {
     val tokens = LocalOmniTokens.current
     val hazeState = remember { HazeState() }
+    val clampedScroll = scrollFraction.coerceIn(0f, 1f)
 
     CompositionLocalProvider(LocalOmniHazeState provides if (tokens.useBlur) hazeState else null) {
         Box(modifier = modifier.fillMaxSize()) {
-            val bgModifier = if (tokens.useBlur) {
-                Modifier.fillMaxSize().hazeSource(state = hazeState)
+            val parallaxModifier = if (!tokens.motion.reducedMotion) {
+                Modifier.graphicsLayer {
+                    scaleX = 1.09f
+                    scaleY = 1.09f
+                    translationX = (0.5f - clampedScroll) * 44f * density
+                }
             } else {
-                Modifier.fillMaxSize()
+                Modifier
+            }
+            val bgModifier = if (tokens.useBlur) {
+                Modifier
+                    .fillMaxSize()
+                    .then(parallaxModifier)
+                    .hazeSource(state = hazeState)
+            } else {
+                Modifier
+                    .fillMaxSize()
+                    .then(parallaxModifier)
             }
 
             if (settings.liveWallpaperBgEnabled) {

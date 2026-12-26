@@ -390,20 +390,21 @@ fun OmniPageIndicator(
     onSelectPage: (Int) -> Unit,
     onOpenFocusHub: () -> Unit,
     onAddPage: () -> Unit,
+    scrollPosition: Float = currentPage.toFloat(),
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalOmniTokens.current
     Row(
         modifier = modifier
-            .omniGlassSurface(shape = CircleShape, strong = false)
-            .padding(horizontal = 6.dp),
+            .omniGlassSurface(shape = CircleShape, strong = false, borderWidth = 0.85.dp)
+            .padding(horizontal = 8.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         if (showFocusChip) {
             Row(
                 modifier = Modifier
-                    .heightIn(min = tokens.dimens.minTouchTarget)
+                    .heightIn(min = 38.dp)
                     .clip(CircleShape)
                     .clickable(role = Role.Tab, onClick = onOpenFocusHub)
                     .semantics { contentDescription = "Open Focus Hub" }
@@ -415,7 +416,7 @@ fun OmniPageIndicator(
                     imageVector = Icons.Rounded.Spa,
                     contentDescription = null,
                     tint = tokens.colors.accent,
-                    modifier = Modifier.size(16.dp)
+                    modifier = Modifier.size(15.dp)
                 )
                 Text(
                     text = "Focus",
@@ -427,15 +428,18 @@ fun OmniPageIndicator(
         }
 
         repeat(pageCount) { idx ->
+            val distance = kotlin.math.abs(scrollPosition - idx.toFloat()).coerceIn(0f, 1f)
+            val activeFraction = 1f - distance
             val isCurrent = idx == currentPage
-            val pillWidth by animateDpAsState(
-                targetValue = if (isCurrent) 22.dp else 7.dp,
-                animationSpec = tween(durationMillis = tokens.motion.standardMs),
-                label = "pageIndicatorWidth"
+            val pillWidth = (7f + 19f * activeFraction).dp
+            val pillColor = androidx.compose.ui.graphics.lerp(
+                tokens.colors.textSecondary.copy(alpha = 0.42f),
+                tokens.colors.accent,
+                activeFraction
             )
             Box(
                 modifier = Modifier
-                    .sizeIn(minWidth = 34.dp, minHeight = tokens.dimens.minTouchTarget)
+                    .sizeIn(minWidth = 30.dp, minHeight = 38.dp)
                     .clip(CircleShape)
                     .clickable(role = Role.Tab) { onSelectPage(idx) }
                     .semantics {
@@ -449,10 +453,7 @@ fun OmniPageIndicator(
                         .width(pillWidth)
                         .height(7.dp)
                         .clip(CircleShape)
-                        .background(
-                            if (isCurrent) tokens.colors.accent
-                            else tokens.colors.textSecondary.copy(alpha = 0.45f)
-                        )
+                        .background(pillColor)
                 )
             }
         }

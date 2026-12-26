@@ -82,6 +82,7 @@ fun HomeScreen(
     onOpenIconStudio: () -> Unit = {},
     onOpenQuickControls: () -> Unit = {},
     onAddWidget: () -> Unit,
+    showBottomChrome: Boolean = true,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -241,46 +242,51 @@ fun HomeScreen(
                         onSelectHomePage(targetPage)
                     },
                     onRemoveItem = { itemId -> viewModel.removeFromHome(itemId) },
+                    extraBottomPaddingDp = if (showBottomChrome) 0f else 196f,
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
                 )
             }
 
-            // Accessible Multi-Page Indicator Strip
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 2.dp, bottom = 2.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                OmniPageIndicator(
-                    pageCount = homePageCount,
-                    currentPage = pageIndex,
-                    showFocusChip = showFocusChip,
-                    isEditMode = state.isEditMode,
-                    canAddPage = homePageCount < HomeGridPolicy.MAX_PAGES,
-                    onSelectPage = onSelectHomePage,
-                    onOpenFocusHub = onOpenFocusHub,
-                    onAddPage = {
-                        val newIdx = viewModel.addNewHomePage()
-                        onSelectHomePage(newIdx)
-                    }
-                )
-            }
+            if (showBottomChrome) {
+                // Accessible Multi-Page Indicator Strip
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 2.dp, bottom = 2.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    OmniPageIndicator(
+                        pageCount = homePageCount,
+                        currentPage = pageIndex,
+                        showFocusChip = showFocusChip,
+                        isEditMode = state.isEditMode,
+                        canAddPage = homePageCount < HomeGridPolicy.MAX_PAGES,
+                        onSelectPage = onSelectHomePage,
+                        onOpenFocusHub = onOpenFocusHub,
+                        onAddPage = {
+                            val newIdx = viewModel.addNewHomePage()
+                            onSelectHomePage(newIdx)
+                        }
+                    )
+                }
 
-            AdaptiveDock(
-                dockApps = dockApps,
-                settings = state.settings,
-                iconCache = viewModel.iconCache,
-                batteryPercent = state.batteryPercent,
-                onOpenDrawer = onOpenDrawer,
-                onOpenSearch = onOpenSearch,
-                onOpenQuickControls = onOpenQuickControls,
-                onTapApp = { viewModel.launchApp(it) },
-                onLongPressApp = { viewModel.openQuickAction(it) },
-                onSwipeUpApp = { viewModel.handleSwipeUp(it, onOpenDrawer = onOpenDrawer) }
-            )
+                AdaptiveDock(
+                    dockApps = dockApps,
+                    settings = state.settings,
+                    iconCache = viewModel.iconCache,
+                    batteryPercent = state.batteryPercent,
+                    onOpenDrawer = onOpenDrawer,
+                    onOpenSearch = onOpenSearch,
+                    onOpenQuickControls = onOpenQuickControls,
+                    onTapApp = { viewModel.launchApp(it) },
+                    onLongPressApp = { viewModel.openQuickAction(it) },
+                    onSwipeUpApp = { viewModel.handleSwipeUp(it, onOpenDrawer = onOpenDrawer) }
+                )
+            } else if (isSystemCategoriesHome) {
+                Spacer(Modifier.height(192.dp))
+            }
         }
 
         if (showHomeMenuSheet) {

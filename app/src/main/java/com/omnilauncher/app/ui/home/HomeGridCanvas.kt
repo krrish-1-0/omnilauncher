@@ -27,7 +27,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -80,6 +85,7 @@ fun HomeGridCanvas(
     onReorderItem: (Int, Int) -> Unit = { _, _ -> },
     onMoveItemToPage: (String, Int) -> Unit = { _, _ -> },
     onRemoveItem: (String) -> Unit = {},
+    extraBottomPaddingDp: Float = 0f,
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalOmniTokens.current
@@ -92,6 +98,12 @@ fun HomeGridCanvas(
     // Local optimistic list keeps drag-and-drop responsive
     var localItems by remember(gridItems) { mutableStateOf(gridItems) }
     var selectedEditItemId by remember(isEditMode, pageIndex) { mutableStateOf<String?>(null) }
+    var rawPullUpPx by remember { mutableFloatStateOf(0f) }
+    val animatedPullUpPx by animateFloatAsState(
+        targetValue = if (tokens.motion.reducedMotion) 0f else rawPullUpPx.coerceIn(0f, 36f),
+        animationSpec = OmniMotion.snappySpring(),
+        label = "gridPullUpLift"
+    )
 
     val lazyGridState = rememberLazyGridState()
     val reorderableGridState = rememberReorderableLazyGridState(lazyGridState) { from, to ->
@@ -114,12 +126,15 @@ fun HomeGridCanvas(
                 if (!currentEditMode && source == NestedScrollSource.UserInput) {
                     if (available.y < -4f) {
                         overscrollUpPx += -available.y
+                        rawPullUpPx = (overscrollUpPx * 0.35f).coerceIn(0f, 36f)
                         if (overscrollUpPx > 90f) {
                             overscrollUpPx = 0f
+                            rawPullUpPx = 0f
                             currentOpenDrawer()
                         }
                     } else if (available.y > 4f || consumed.y != 0f) {
                         overscrollUpPx = 0f
+                        rawPullUpPx = 0f
                     }
                 }
                 return Offset.Zero
@@ -128,18 +143,26 @@ fun HomeGridCanvas(
             override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
                 if (!currentEditMode && available.y < -900f) {
                     overscrollUpPx = 0f
+                    rawPullUpPx = 0f
                     currentOpenDrawer()
                 }
                 overscrollUpPx = 0f
+                rawPullUpPx = 0f
                 return Velocity.Zero
             }
         }
     }
 
+    val canScrollTop by remember { derivedStateOf { lazyGridState.canScrollBackward } }
+    val canScrollBottom by remember { derivedStateOf { lazyGridState.canScrollForward } }
+
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             .nestedScroll(drawerTriggerScrollConnection)
+            .graphicsLayer {
+                translationY = -animatedPullUpPx
+            }
             .pointerInput(Unit) {
                 detectTapGestures(onLongPress = { onLongPressEmptySpace() })
             }
@@ -209,12 +232,34 @@ fun HomeGridCanvas(
                     state = lazyGridState,
                     columns = GridCells.Fixed(effectiveGrid.cols),
                     userScrollEnabled = true,
-                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 24.dp),
+                    contentPadding = PaddingValues(
+                        start = 12.dp,
+                        end = 12.dp,
+                        top = 6.dp,
+                        bottom = (24f + extraBottomPaddingDp).dp
+                    ),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(HomeGridPolicy.ROW_GAP_DP.dp),
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
+                        .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+                        .drawWithContent {
+                            drawContent()
+                            if (canScrollTop || canScrollBottom) {
+                                val topStop = if (canScrollTop) 0.06f else 0f
+                                val bottomStop = if (canScrollBottom) 0.90f else 1f
+                                drawRect(
+                                    brush = Brush.verticalGradient(
+                                        0f to if (canScrollTop) Color.Transparent else Color.Black,
+                                        topStop to Color.Black,
+                                        bottomStop to Color.Black,
+                                        1f to if (canScrollBottom) Color.Transparent else Color.Black
+                                    ),
+                                    blendMode = BlendMode.DstIn
+                                )
+                            }
+                        }
                 ) {
                     itemsIndexed(
                         items = localItems,

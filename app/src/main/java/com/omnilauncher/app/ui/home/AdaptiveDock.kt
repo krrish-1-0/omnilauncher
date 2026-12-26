@@ -71,16 +71,25 @@ fun AdaptiveDock(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = if (isTaskbar) 0.dp else layoutPolicy.horizontalMargin, vertical = 8.dp),
+            .padding(horizontal = if (isTaskbar) 0.dp else layoutPolicy.horizontalMargin, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         if (!isTaskbar) {
-            // Sculpted Universal Search Capsule with tactile press feedback
+            // Subtle tactile drawer handle pill hinting at swipe-up for App Drawer
+            Box(
+                modifier = Modifier
+                    .width(38.dp)
+                    .height(4.dp)
+                    .clip(CircleShape)
+                    .background(tokens.colors.textSecondary.copy(alpha = 0.34f))
+                    .clickable(role = Role.Button, onClick = onOpenDrawer)
+            )
+            // Sculpted Liquid Glass Universal Search Capsule with tactile press feedback
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 52.dp)
+                    .heightIn(min = 50.dp)
                     .omniGlassSurface(shape = CircleShape, strong = true, borderWidth = 1.dp)
                     .padding(start = 10.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
