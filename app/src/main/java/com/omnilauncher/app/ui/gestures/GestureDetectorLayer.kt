@@ -13,6 +13,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 
 @Composable
@@ -28,10 +30,14 @@ fun GestureDetectorLayer(
     val currentSwipeDown by rememberUpdatedState(onSwipeDown)
     val currentDoubleTap by rememberUpdatedState(onDoubleTap)
     val currentPinchIn by rememberUpdatedState(onPinchIn)
+    val density = LocalDensity.current
+    val swipeUpThresholdPx = remember(density) { with(density) { 54.dp.toPx() } }
+    val swipeDownThresholdPx = remember(density) { with(density) { 58.dp.toPx() } }
+    val tapSlopPx = remember(density) { with(density) { 14.dp.toPx() } }
     var lastTapTime by remember { mutableLongStateOf(0L) }
 
     Box(
-        modifier = modifier.pointerInput(Unit) {
+        modifier = modifier.pointerInput(swipeUpThresholdPx, swipeDownThresholdPx, tapSlopPx) {
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Final)
                 val startPos = down.position
@@ -64,10 +70,10 @@ fun GestureDetectorLayer(
                     val absY = abs(totalDy)
                     val absX = abs(totalDx)
                     when {
-                        // Clearly vertical upward swipe opens App Menu smoothly (never fires on horizontal left/right swipes)
-                        !anyConsumed && absY > 90f && absY > absX * 1.3f && totalDy < 0f -> currentSwipeUp()
-                        !anyConsumed && absY > 95f && absY > absX * 1.3f && totalDy > 0f -> currentSwipeDown()
-                        !anyConsumed && absY < 20f && absX < 20f -> {
+                        // Density-aware vertical swipe opens App Drawer or Search without misfiring on horizontal swipes
+                        !anyConsumed && absY > swipeUpThresholdPx && absY > absX * 1.35f && totalDy < 0f -> currentSwipeUp()
+                        !anyConsumed && absY > swipeDownThresholdPx && absY > absX * 1.35f && totalDy > 0f -> currentSwipeDown()
+                        !anyConsumed && absY < tapSlopPx && absX < tapSlopPx -> {
                             val now = System.currentTimeMillis()
                             if (now - lastTapTime in 50L..320L) {
                                 lastTapTime = 0L

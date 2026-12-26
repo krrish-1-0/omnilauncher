@@ -39,6 +39,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.omnilauncher.app.core.launcher.IconCache
 import com.omnilauncher.app.data.model.AppInfo
 import com.omnilauncher.app.themeengine.LocalOmniTheme
+import com.omnilauncher.app.ui.design.LocalOmniTokens
 
 @Composable
 fun MultiAppPickerDialog(
@@ -49,6 +50,7 @@ fun MultiAppPickerDialog(
     iconCache: IconCache? = null
 ) {
     val theme = LocalOmniTheme.current
+    val tokens = LocalOmniTokens.current
     var query by remember { mutableStateOf("") }
     val selected = remember { mutableStateListOf<String>().apply { addAll(initialSelectedKeys) } }
 
@@ -65,7 +67,8 @@ fun MultiAppPickerDialog(
         Column(
             modifier = Modifier
                 .fillMaxWidth(0.92f)
-                .fillMaxHeight(0.80f)
+                .fillMaxHeight(0.82f)
+                .imePadding()
                 .omniGlassSurface(shape = RoundedCornerShape(30.dp), strong = true)
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -76,18 +79,19 @@ fun MultiAppPickerDialog(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column {
-                    Text("Select Apps", color = theme.textPrimaryColor, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    Text("${selected.size} selected", color = theme.primaryAccentColor, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Select Apps", color = tokens.colors.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text("${selected.size} selected", color = tokens.colors.accent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 }
                 Box(
                     modifier = Modifier
-                        .size(32.dp)
+                        .size(36.dp)
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.08f))
+                        .background(tokens.colors.surfaceRaised)
+                        .border(0.75.dp, tokens.colors.outlineSubtle, CircleShape)
                         .omniPressScale(0.90f, onClick = onDismiss),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Close", tint = theme.textSecondaryColor, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Rounded.Close, contentDescription = "Close", tint = tokens.colors.textPrimary, modifier = Modifier.size(17.dp))
                 }
             }
 
@@ -141,12 +145,13 @@ fun MultiAppPickerDialog(
                     }
                     Row(
                         modifier = Modifier
+                            .animateItem()
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(16.dp))
-                            .background(if (isSelected) theme.primaryAccentColor.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.04f))
+                            .background(if (isSelected) tokens.colors.accent.copy(alpha = 0.16f) else tokens.colors.surfaceRaised.copy(alpha = 0.55f))
                             .border(
                                 0.75.dp,
-                                if (isSelected) theme.primaryAccentColor.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.10f),
+                                if (isSelected) tokens.colors.accent.copy(alpha = 0.55f) else tokens.colors.outlineSubtle,
                                 RoundedCornerShape(16.dp)
                             )
                             .clickable {
@@ -160,19 +165,19 @@ fun MultiAppPickerDialog(
                             modifier = Modifier
                                 .size(36.dp)
                                 .clip(theme.iconShape)
-                                .background(Color.White.copy(alpha = 0.07f)),
+                                .background(tokens.colors.surfaceRaised),
                             contentAlignment = Alignment.Center
                         ) {
                             val loadedBmp = bmp
                             if (loadedBmp != null) {
                                 Image(bitmap = loadedBmp, contentDescription = app.displayLabel, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                             } else {
-                                Icon(Icons.Rounded.Apps, contentDescription = null, tint = theme.primaryAccentColor, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Rounded.Apps, contentDescription = null, tint = tokens.colors.accent, modifier = Modifier.size(18.dp))
                             }
                         }
                         Text(
                             text = app.displayLabel,
-                            color = theme.textPrimaryColor,
+                            color = tokens.colors.textPrimary,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Medium,
                             maxLines = 1,
@@ -183,12 +188,12 @@ fun MultiAppPickerDialog(
                             modifier = Modifier
                                 .size(24.dp)
                                 .clip(CircleShape)
-                                .background(if (isSelected) theme.primaryAccentColor else Color.White.copy(alpha = 0.08f))
-                                .border(0.75.dp, if (isSelected) theme.primaryAccentColor else Color.White.copy(alpha = 0.22f), CircleShape),
+                                .background(if (isSelected) tokens.colors.accent else tokens.colors.surfaceRaised)
+                                .border(0.75.dp, if (isSelected) tokens.colors.accent else tokens.colors.outlineSubtle, CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
                             if (isSelected) {
-                                Icon(Icons.Rounded.Check, contentDescription = null, tint = Color(0xFF070B12), modifier = Modifier.size(14.dp))
+                                Icon(Icons.Rounded.Check, contentDescription = null, tint = tokens.colors.onAccent, modifier = Modifier.size(14.dp))
                             }
                         }
                     }

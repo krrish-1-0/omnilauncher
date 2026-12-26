@@ -4,7 +4,10 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.AddToHomeScreen
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -84,6 +87,7 @@ fun HomeLongPressMenuSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
@@ -237,7 +241,7 @@ fun HomeLongPressMenuSheet(
                     modifier = Modifier.weight(1f)
                 )
                 SheetActionTile(
-                    icon = Icons.Rounded.AddToHomeScreen,
+                    icon = Icons.AutoMirrored.Rounded.AddToHomeScreen,
                     label = "Page Apps",
                     accent = tokens.colors.accent,
                     onClick = { onDismiss(); onManagePageApps() },

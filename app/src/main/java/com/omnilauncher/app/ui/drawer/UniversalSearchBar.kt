@@ -1,5 +1,10 @@
 package com.omnilauncher.app.ui.drawer
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -10,6 +15,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Shortcut
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -26,7 +32,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.omnilauncher.app.core.search.SearchResult
-import com.omnilauncher.app.themeengine.LocalOmniTheme
+import com.omnilauncher.app.ui.design.LocalOmniTokens
+import com.omnilauncher.app.ui.design.omniGlassSurface
 
 @Composable
 fun UniversalSearchBar(
@@ -38,7 +45,7 @@ fun UniversalSearchBar(
     onWebSearchClick: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val theme = LocalOmniTheme.current
+    val tokens = LocalOmniTokens.current
     val clipboard = LocalClipboardManager.current
     val mathResults = results.filterIsInstance<SearchResult.MathOrUnit>()
     val shortcutResults = results.filterIsInstance<SearchResult.Shortcut>()
@@ -47,89 +54,124 @@ fun UniversalSearchBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(50.dp)
-                .clip(RoundedCornerShape(26.dp))
-                .background(theme.surfaceGlassColor)
-                .border(1.2.dp, theme.primaryAccentColor.copy(alpha = 0.55f), RoundedCornerShape(26.dp))
+                .heightIn(min = 52.dp)
+                .omniGlassSurface(shape = CircleShape, strong = true, accentBorder = query.isNotBlank())
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(Icons.Rounded.Search, contentDescription = null, tint = theme.primaryAccentColor, modifier = Modifier.size(20.dp))
+            Icon(
+                imageVector = Icons.Rounded.Search,
+                contentDescription = null,
+                tint = tokens.colors.accent,
+                modifier = Modifier.size(20.dp)
+            )
             Spacer(Modifier.width(10.dp))
             Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                 if (query.isEmpty()) {
-                    Text("Search apps, shortcuts, math, web…", color = theme.textSecondaryColor, fontSize = 14.sp)
+                    Text(
+                        text = "Search apps, shortcuts, math, web…",
+                        color = tokens.colors.textSecondary,
+                        fontSize = 14.sp
+                    )
                 }
                 BasicTextField(
                     value = query,
                     onValueChange = onQueryChange,
                     singleLine = true,
-                    textStyle = TextStyle(color = theme.textPrimaryColor, fontSize = 15.sp),
-                    cursorBrush = SolidColor(theme.primaryAccentColor),
+                    textStyle = TextStyle(color = tokens.colors.textPrimary, fontSize = 15.sp),
+                    cursorBrush = SolidColor(tokens.colors.accent),
                     modifier = Modifier.fillMaxWidth()
                 )
             }
             if (query.isNotEmpty()) {
-                IconButton(onClick = onClear, modifier = Modifier.size(28.dp).clip(CircleShape)) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Clear", tint = theme.textPrimaryColor, modifier = Modifier.size(16.dp))
+                IconButton(onClick = onClear, modifier = Modifier.size(32.dp).clip(CircleShape)) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = "Clear search",
+                        tint = tokens.colors.textPrimary,
+                        modifier = Modifier.size(17.dp)
+                    )
                 }
             }
         }
 
-        mathResults.forEach { math ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(theme.primaryAccentColor.copy(alpha = 0.16f))
-                    .border(1.dp, theme.primaryAccentColor.copy(alpha = 0.5f), RoundedCornerShape(18.dp))
-                    .clickable { clipboard.setText(AnnotatedString(math.formattedAnswer)) }
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Rounded.Calculate, contentDescription = null, tint = theme.primaryAccentColor)
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(math.expression, color = theme.textSecondaryColor, fontSize = 12.sp)
-                    Text("= ${math.formattedAnswer}", color = theme.textPrimaryColor, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                }
-                Icon(Icons.Rounded.ContentCopy, contentDescription = "Copy", tint = theme.primaryAccentColor, modifier = Modifier.size(18.dp))
-            }
-        }
-
-        if (shortcutResults.isNotEmpty()) {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(shortcutResults) { sc ->
+        AnimatedVisibility(
+            visible = mathResults.isNotEmpty(),
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically()
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                mathResults.forEach { math ->
                     Row(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(theme.surfaceGlassColor)
-                            .border(1.dp, theme.secondaryAccentColor.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
-                            .clickable { onShortcutClick(sc) }
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(tokens.colors.accent.copy(alpha = 0.16f))
+                            .border(1.dp, tokens.colors.accent.copy(alpha = 0.45f), RoundedCornerShape(18.dp))
+                            .clickable { clipboard.setText(AnnotatedString(math.formattedAnswer)) }
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Rounded.Shortcut, contentDescription = null, tint = theme.secondaryAccentColor, modifier = Modifier.size(14.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("${sc.appLabel}: ${sc.label}", color = theme.textPrimaryColor, fontSize = 12.sp)
+                        Icon(Icons.Rounded.Calculate, contentDescription = null, tint = tokens.colors.accent)
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(math.expression, color = tokens.colors.textSecondary, fontSize = 12.sp)
+                            Text("= ${math.formattedAnswer}", color = tokens.colors.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Icon(Icons.Rounded.ContentCopy, contentDescription = "Copy result", tint = tokens.colors.accent, modifier = Modifier.size(18.dp))
                     }
                 }
             }
         }
 
-        if (query.isNotBlank()) {
+        AnimatedVisibility(
+            visible = shortcutResults.isNotEmpty(),
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically()
+        ) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(shortcutResults) { sc ->
+                    Row(
+                        modifier = Modifier
+                            .omniGlassSurface(shape = CircleShape, strong = false)
+                            .clickable { onShortcutClick(sc) }
+                            .padding(horizontal = 12.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.Shortcut,
+                            contentDescription = null,
+                            tint = tokens.colors.accentSecondary,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text("${sc.appLabel}: ${sc.label}", color = tokens.colors.textPrimary, fontSize = 12.sp)
+                    }
+                }
+            }
+        }
+
+        AnimatedVisibility(
+            visible = query.isNotBlank(),
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically()
+        ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(theme.surfaceGlassColor.copy(alpha = 0.7f))
+                    .omniGlassSurface(shape = RoundedCornerShape(16.dp), strong = false)
                     .clickable { onWebSearchClick(query.trim()) }
-                    .padding(horizontal = 14.dp, vertical = 9.dp),
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Rounded.OpenInBrowser, contentDescription = null, tint = theme.primaryAccentColor, modifier = Modifier.size(18.dp))
+                Icon(Icons.Rounded.OpenInBrowser, contentDescription = null, tint = tokens.colors.accent, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Search web for \"${query.trim()}\"", color = theme.textPrimaryColor, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                Text(
+                    text = "Search web for \"${query.trim()}\"",
+                    color = tokens.colors.textPrimary,
+                    fontSize = 13.sp,
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
     }

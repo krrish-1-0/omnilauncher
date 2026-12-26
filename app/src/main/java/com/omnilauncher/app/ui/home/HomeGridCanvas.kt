@@ -180,7 +180,11 @@ fun HomeGridCanvas(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = layoutPolicy.horizontalMargin),
+                        .padding(
+                            start = layoutPolicy.horizontalMargin,
+                            end = layoutPolicy.horizontalMargin,
+                            bottom = extraBottomPaddingDp.dp
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
                     Column(
