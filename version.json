@@ -1,6 +1,6 @@
 {
-  "latest_version": 7,
-  "version_name": "7.0.0",
-  "apk_url": "https://github.com/krrish-1-0/omnilauncher/releases/download/v7.0.0/OmniLauncher.apk",
-  "changelog": "OmniLauncher v7.0.0: Full glass redesign, stability fixes, and built-in GitHub Releases updater."
+  "latest_version": 8,
+  "version_name": "7.1.0",
+  "apk_url": "https://github.com/krrish-1-0/omnilauncher/releases/download/v7.1.0/OmniLauncher.apk",
+  "changelog": "OmniLauncher v7.1.0: Remade flagship motion system, 8 hardware-accelerated page transitions, Home-behind-Drawer depth choreography, animated GlanceableHeader with live mini visualizer, spring-staggered EdgeRadialWheel, animated folders & Edit Mode jiggle, Light Mode contrast & battery fixes, plus automatic resume update checks."
 }
