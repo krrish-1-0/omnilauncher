@@ -1,9 +1,12 @@
-name: Build & Test OmniLauncher APK
+name: Build, Test & Auto-Release OmniLauncher
 
 on:
   push:
     branches: [ "main", "master" ]
-    tags: [ "v*" ]
+    paths-ignore:
+      - "version.json"
+      - "README.md"
+      - "docs/**"
   pull_request:
     branches: [ "main", "master" ]
   workflow_dispatch:
@@ -11,12 +14,19 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: omnilauncher-release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
-  build-and-test:
+  build-and-release:
+    if: "!contains(github.event.head_commit.message, '[skip ci]')"
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -24,35 +34,103 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Setup Gradle
+      - name: Setup Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
+      - name: Restore Persistent Debug Keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            mkdir -p "$HOME/.android"
+            printf '%s' "$KEYSTORE_B64" | base64 -d > "$HOME/.android/debug.keystore"
+            echo "HAS_PERSISTENT_KEYSTORE=true" >> "$GITHUB_ENV"
+            echo "Restored persistent debug.keystore for clean in-place updates."
+          else
+            echo "HAS_PERSISTENT_KEYSTORE=false" >> "$GITHUB_ENV"
+            echo "::warning::DEBUG_KEYSTORE_BASE64 secret is not set. Auto-release will be skipped to prevent Android signature mismatch."
+          fi
+
+      - name: Compute Next Version from version.json
+        id: ver
+        run: |
+          python3 - << 'PY' >> "$GITHUB_OUTPUT"
+          import json, re
+          with open("version.json", "r", encoding="utf-8") as f:
+              data = json.load(f)
+          next_code = int(data.get("latest_version", 8)) + 1
+          cur_name = str(data.get("version_name", "7.1.0")).strip()
+          m = re.match(r"^(\d+)\.(\d+)\.(\d+)$", cur_name)
+          if m:
+              next_name = f"{m.group(1)}.{m.group(2)}.{int(m.group(3)) + 1}"
+          else:
+              next_name = f"7.1.{next_code}"
+          print(f"code={next_code}")
+          print(f"name={next_name}")
+          print(f"tag=v{next_name}")
+          PY
+
       - name: Run Unit Tests
         run: gradle testDebugUnitTest --stacktrace --no-daemon
 
-      - name: Build Debug APK
-        run: gradle assembleDebug --stacktrace --no-daemon
+      - name: Build Signed APK
+        run: |
+          gradle assembleDebug \
+            -POMNI_VERSION_CODE=${{ steps.ver.outputs.code }} \
+            -POMNI_VERSION_NAME=${{ steps.ver.outputs.name }} \
+            --stacktrace --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk OmniLauncher.apk
 
       - name: Upload Test Reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: omnilauncher-v7-unit-test-reports
+          name: omnilauncher-unit-test-reports
           path: app/build/reports/tests/testDebugUnitTest/
           if-no-files-found: ignore
 
-      - name: Upload Debug APK Artifact
+      - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: omnilauncher-v7-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: OmniLauncher-${{ steps.ver.outputs.tag }}
+          path: OmniLauncher.apk
 
-      - name: Publish GitHub Release on Tag
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          generate_release_notes: true
-          files: |
-            app/build/outputs/apk/debug/app-debug.apk
+      - name: Publish GitHub Release & Update version.json
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && env.HAS_PERSISTENT_KEYSTORE == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NEXT_CODE: ${{ steps.ver.outputs.code }}
+          NEXT_NAME: ${{ steps.ver.outputs.name }}
+          NEXT_TAG: ${{ steps.ver.outputs.tag }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+        run: |
+          NOTES="${COMMIT_MSG:-Automated release of OmniLauncher ${NEXT_TAG}}"
+          export NOTES_LINE=$(printf '%s' "$NOTES" | head -n 1)
+
+          gh release create "$NEXT_TAG" OmniLauncher.apk \
+            --title "OmniLauncher ${NEXT_TAG}" \
+            --notes "OmniLauncher ${NEXT_TAG} (versionCode ${NEXT_CODE}): ${NOTES_LINE}" \
+            --latest
+
+          export APK_URL=$(gh release view "$NEXT_TAG" --json assets --jq '.assets[] | select(.name=="OmniLauncher.apk") | .url')
+
+          python3 - << 'PY'
+          import json, os
+          manifest = {
+              "latest_version": int(os.environ["NEXT_CODE"]),
+              "version_name": os.environ["NEXT_NAME"],
+              "apk_url": os.environ["APK_URL"],
+              "changelog": f"OmniLauncher {os.environ['NEXT_TAG']}: " + os.environ.get("NOTES_LINE", "Bug fixes and improvements.")
+          }
+          with open("version.json", "w", encoding="utf-8") as f:
+              json.dump(manifest, f, indent=2)
+              f.write("\n")
+          PY
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add version.json
+          git commit -m "Auto-update version.json to ${NEXT_TAG} (versionCode ${NEXT_CODE}) [skip ci]"
+          git push origin HEAD:${{ github.ref_name }}

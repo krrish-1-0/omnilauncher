@@ -25,8 +25,10 @@ android {
         applicationId = "com.omnilauncher.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 8
-        versionName = "7.1.0"
+        val ciVersionCode = (project.findProperty("OMNI_VERSION_CODE") as? String)?.trim()?.toIntOrNull()
+        val ciVersionName = (project.findProperty("OMNI_VERSION_NAME") as? String)?.trim()?.takeIf { it.isNotEmpty() }
+        versionCode = ciVersionCode ?: 8
+        versionName = ciVersionName ?: "7.1.0"
 
         val updateManifestUrl = (project.findProperty("OMNI_UPDATE_MANIFEST_URL") as? String)
             ?.trim()
