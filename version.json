@@ -1,6 +1,6 @@
 {
-  "latest_version": 12,
-  "version_name": "7.1.4",
-  "apk_url": "https://github.com/krrish-1-0/omnilauncher/releases/download/v7.1.4/OmniLauncher.apk",
-  "changelog": "OmniLauncher v7.1.4: Whole-app UI/UX polish: density-aware gestures, Niagara wave A-Z scrubber, Liquid Glass search bar, scrollable home menu, empty-page dock clearance, and Light Mode contrast fixes"
+  "latest_version": 13,
+  "version_name": "7.1.5",
+  "apk_url": "https://github.com/krrish-1-0/omnilauncher/releases/download/v7.1.5/OmniLauncher.apk",
+  "changelog": "OmniLauncher v7.1.5: Polish Light/Dark mode contrast in Quick Action Menu and folder tiles"
 }
