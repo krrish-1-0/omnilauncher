@@ -127,7 +127,7 @@ fun HomeGridCanvas(
                     if (available.y < -4f) {
                         overscrollUpPx += -available.y
                         rawPullUpPx = (overscrollUpPx * 0.35f).coerceIn(0f, 36f)
-                        if (overscrollUpPx > 90f) {
+                        if (overscrollUpPx > 70f) {
                             overscrollUpPx = 0f
                             rawPullUpPx = 0f
                             currentOpenDrawer()
@@ -141,7 +141,7 @@ fun HomeGridCanvas(
             }
 
             override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-                if (!currentEditMode && available.y < -900f) {
+                if (!currentEditMode && available.y < -650f) {
                     overscrollUpPx = 0f
                     rawPullUpPx = 0f
                     currentOpenDrawer()

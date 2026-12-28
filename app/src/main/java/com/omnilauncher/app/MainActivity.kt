@@ -360,6 +360,7 @@ class MainActivity : FragmentActivity() {
                                     }
                             ) {
                                 GestureDetectorLayer(
+                                    enableVerticalSwipes = isOnHomePage && !homeState.isEditMode && !drawerOpen,
                                     onSwipeUp = { if (isOnHomePage && !drawerOpen) openDrawer(focusSearch = false) },
                                     onSwipeDown = {
                                         if (isOnHomePage && !drawerOpen) {

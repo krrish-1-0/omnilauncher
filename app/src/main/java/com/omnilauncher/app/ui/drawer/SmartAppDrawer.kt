@@ -10,6 +10,9 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -24,6 +27,8 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.Icon
@@ -43,10 +48,15 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
@@ -71,7 +81,9 @@ import com.omnilauncher.app.ui.design.omniPressScale
 import com.omnilauncher.app.ui.home.AppIconTile
 import com.omnilauncher.app.ui.tour.FeatureHelpDot
 import com.omnilauncher.app.ui.tour.FeatureHelpId
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 @Composable
 fun SmartAppDrawer(
@@ -91,10 +103,22 @@ fun SmartAppDrawer(
     val tokens = LocalOmniTokens.current
     val theme = LocalOmniTheme.current
     val scope = rememberCoroutineScope()
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val density = LocalDensity.current
+    val swipeDownClosePx = remember(density) { with(density) { 64.dp.toPx() } }
     val gridState = rememberLazyGridState()
     val listState = rememberLazyListState()
     var longPressedApp by remember { mutableStateOf<AppInfo?>(null) }
-    val currentOnClose by rememberUpdatedState(onClose)
+    val handleClose: () -> Unit = {
+        keyboardController?.hide()
+        viewModel.clearSearch()
+        onClose()
+    }
+    val currentOnClose by rememberUpdatedState(handleClose)
+
+    DisposableEffect(Unit) {
+        onDispose { viewModel.clearSearch() }
+    }
 
     val dismissScrollConnection = remember {
         object : NestedScrollConnection {
@@ -126,10 +150,38 @@ fun SmartAppDrawer(
         else state.searchResults.filterIsInstance<SearchResult.App>().map { it.app }
     }
 
+    val allowSwipeDownClose = state.searchQuery.isBlank() &&
+        (state.drawerMode == DrawerMode.CATEGORIZED || state.drawerMode == DrawerMode.HORIZONTAL_PAGED)
+    val currentAllowSwipeDownClose by rememberUpdatedState(allowSwipeDownClose)
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .nestedScroll(dismissScrollConnection)
+            .pointerInput(swipeDownClosePx) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Final)
+                    val startPos = down.position
+                    var maxPointers = 1
+                    var totalDx = 0f
+                    var totalDy = 0f
+
+                    do {
+                        val event = awaitPointerEvent(PointerEventPass.Final)
+                        val pressed = event.changes.count { it.pressed }
+                        if (pressed > maxPointers) maxPointers = pressed
+                        if (pressed == 1) {
+                            val change = event.changes.first()
+                            totalDx = change.position.x - startPos.x
+                            totalDy = change.position.y - startPos.y
+                        }
+                    } while (event.changes.any { it.pressed })
+
+                    if (currentAllowSwipeDownClose && maxPointers == 1 && totalDy > swipeDownClosePx && abs(totalDy) > abs(totalDx) * 1.4f) {
+                        currentOnClose()
+                    }
+                }
+            }
             .background(
                 Brush.verticalGradient(
                     listOf(
@@ -158,6 +210,7 @@ fun SmartAppDrawer(
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
+                .imePadding()
                 .padding(horizontal = 16.dp)
         ) {
             // Pull handle (theme-aware contrast for both Dark & Light modes)
@@ -171,7 +224,7 @@ fun SmartAppDrawer(
                         .height(4.dp)
                         .clip(CircleShape)
                         .background(tokens.colors.textTertiary.copy(alpha = 0.45f))
-                        .clickable(onClick = onClose)
+                        .clickable(onClick = handleClose)
                 )
             }
 
@@ -184,7 +237,7 @@ fun SmartAppDrawer(
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.clickable(onClick = onClose)
+                    modifier = Modifier.clickable(onClick = handleClose)
                 ) {
                     Text(
                         text = "Apps",
@@ -445,6 +498,15 @@ fun SmartAppDrawer(
                 focusOnOpen = focusSearchOnOpen,
                 onQueryChange = viewModel::onQueryChange,
                 onClear = viewModel::clearSearch,
+                onSubmitSearch = {
+                    val topApp = displayedApps.firstOrNull()
+                    if (topApp != null) {
+                        viewModel.launchApp(topApp)
+                        handleClose()
+                    } else if (state.searchQuery.isNotBlank()) {
+                        viewModel.openWebSearch(state.searchQuery)
+                    }
+                },
                 results = state.searchResults,
                 onShortcutClick = viewModel::launchShortcut,
                 onDialContact = viewModel::dialContact,
@@ -550,6 +612,7 @@ private fun DrawerGlassSearchCapsule(
     focusOnOpen: Boolean = false,
     onQueryChange: (String) -> Unit,
     onClear: () -> Unit,
+    onSubmitSearch: () -> Unit = {},
     results: List<SearchResult>,
     onShortcutClick: (SearchResult.Shortcut) -> Unit,
     onDialContact: (String) -> Unit = {},
@@ -561,9 +624,15 @@ private fun DrawerGlassSearchCapsule(
 ) {
     val tokens = LocalOmniTokens.current
     val clipboard = LocalClipboardManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
     val focusRequester = remember { FocusRequester() }
+    val capsuleInteraction = remember { MutableInteractionSource() }
     LaunchedEffect(focusOnOpen) {
-        if (focusOnOpen) runCatching { focusRequester.requestFocus() }
+        if (focusOnOpen) {
+            delay(120)
+            runCatching { focusRequester.requestFocus() }
+            keyboardController?.show()
+        }
     }
     val mathResults = remember(results) { results.filterIsInstance<SearchResult.MathOrUnit>() }
     val shortcutResults = remember(results) { results.filterIsInstance<SearchResult.Shortcut>() }
@@ -572,42 +641,7 @@ private fun DrawerGlassSearchCapsule(
     val needsContactsPermission = remember(results) { results.any { it is SearchResult.ContactsPermissionNeeded } }
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp)
-                .omniGlassSurface(shape = RoundedCornerShape(22.dp), strong = true)
-                .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(Icons.Rounded.Search, contentDescription = null, tint = tokens.colors.accent, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(10.dp))
-            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                if (query.isEmpty()) {
-                    Text("Search apps, math, units…", color = tokens.colors.textSecondary, fontSize = 13.sp)
-                }
-                BasicTextField(
-                    value = query,
-                    onValueChange = onQueryChange,
-                    singleLine = true,
-                    textStyle = TextStyle(color = tokens.colors.textPrimary, fontSize = 14.sp),
-                    cursorBrush = SolidColor(tokens.colors.accent),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .focusRequester(focusRequester)
-                )
-            }
-            if (query.isNotEmpty()) {
-                OmniIconButton(
-                    icon = Icons.Rounded.Close,
-                    contentDescription = "Clear search",
-                    onClick = onClear,
-                    tint = tokens.colors.textPrimary,
-                    iconSize = 18.dp
-                )
-            }
-        }
-
+        // Instant results appear ABOVE the bottom search bar so the keyboard never hides them
         mathResults.firstOrNull()?.let { math ->
             Row(
                 modifier = Modifier
@@ -722,6 +756,48 @@ private fun DrawerGlassSearchCapsule(
             ) {
                 Icon(Icons.Rounded.OpenInBrowser, contentDescription = null, tint = tokens.colors.accent, modifier = Modifier.size(16.dp))
                 Text("Search web for \"$query\"", color = tokens.colors.textPrimary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+                .omniGlassSurface(shape = RoundedCornerShape(22.dp), strong = true)
+                .clickable(interactionSource = capsuleInteraction, indication = null) {
+                    runCatching { focusRequester.requestFocus() }
+                    keyboardController?.show()
+                }
+                .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(Icons.Rounded.Search, contentDescription = null, tint = tokens.colors.accent, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(10.dp))
+            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                if (query.isEmpty()) {
+                    Text("Search apps, math, units…", color = tokens.colors.textSecondary, fontSize = 13.sp)
+                }
+                BasicTextField(
+                    value = query,
+                    onValueChange = onQueryChange,
+                    singleLine = true,
+                    textStyle = TextStyle(color = tokens.colors.textPrimary, fontSize = 14.sp),
+                    cursorBrush = SolidColor(tokens.colors.accent),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { onSubmitSearch() }),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(focusRequester)
+                )
+            }
+            if (query.isNotEmpty()) {
+                OmniIconButton(
+                    icon = Icons.Rounded.Close,
+                    contentDescription = "Clear search",
+                    onClick = onClear,
+                    tint = tokens.colors.textPrimary,
+                    iconSize = 18.dp
+                )
             }
         }
     }
