@@ -79,43 +79,43 @@ data class ThemePackConfig(
 
     companion object {
         fun default(): ThemePackConfig = ThemePackConfig(
-            themeId = "obsidian_titanium",
-            name = "Obsidian Titanium",
-            category = "LUXURY",
+            themeId = "slate_teal_harmony",
+            name = "Slate Teal Harmony",
+            category = "MINIMAL",
             isDark = true,
             layoutPreset = "CLASSIC_GRID",
-            dockStyle = "FLOATING_GLASS_DOCK",
+            dockStyle = "MINIMAL_DOCK",
             colors = ThemeColors(
-                background = "#0B0B0C",
-                surfaceGlass = "#CC18181B",
-                primaryAccent = "#E6C79C",
-                secondaryAccent = "#DF7A5E",
-                textPrimary = "#F5F2EC",
-                textSecondary = "#ADA79E",
-                borderGlow = "#55E6C79C"
+                background = "#0E1315",
+                surfaceGlass = "#CC1B2428",
+                primaryAccent = "#A8E6CF",
+                secondaryAccent = "#7FD4B8",
+                textPrimary = "#E6EEEC",
+                textSecondary = "#9AA8A5",
+                borderGlow = "#44A8E6CF"
             ),
             typography = ThemeTypography(
-                clockFont = "serif_semibold",
+                clockFont = "sans_regular",
                 bodyFont = "inter_medium",
-                clockStyle = "EDITORIAL_ATELIER"
+                clockStyle = "ZERO_SCROLL_MINIMAL"
             ),
             icons = ThemeIcons(
                 shapeMask = "SQUIRCLE",
                 borderWidthDp = 0.8f,
-                tintMode = "NONE",
+                tintMode = "MONOCHROME_LINE",
                 showLabels = true
             ),
             backgroundEffect = ThemeBackgroundEffect(
-                type = "AGSL_3D_SHADER",
-                assetName = "obsidian_titanium",
+                type = "AURORA_WAVES",
+                assetName = "slate_teal_harmony",
                 interactiveParticles = false,
-                animatedBgType = AnimatedBgType.ENG_SDF_SCULPTURE.name,
-                animationSpeed = 0.55f,
-                wallpaper = "obsidian_silk.jpg",
+                animatedBgType = AnimatedBgType.AURORA_WAVES.name,
+                animationSpeed = 0.45f,
+                wallpaper = "",
                 overlay = "NONE"
             ),
             widgets = listOf("LIVE_WEATHER_PILL"),
-            tagline = "Anodized obsidian • warm champagne & sculpted glass"
+            tagline = "Material 3 Tonal Dark • Adaptive Deep Slate-Teal"
         )
     }
 }

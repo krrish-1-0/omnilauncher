@@ -90,8 +90,23 @@ fun AppIconTile(
         theme.config.icons.tintMode.equals("MONOCHROME_LINE", ignoreCase = true) ||
         (settings.focusModeEnabled && app.isDistracting)
 
-    val colorFilter = remember(grayscale) {
-        if (grayscale) ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) else null
+    val colorFilter = remember(grayscale, tokens.colors.accent) {
+        if (grayscale) {
+            val a = tokens.colors.accent
+            val r = a.red
+            val g = a.green
+            val b = a.blue
+            // Tonal monochrome tint: maps luminance to the active adaptive accent color
+            val tintMatrix = ColorMatrix(
+                floatArrayOf(
+                    0.299f * r, 0.587f * r, 0.114f * r, 0f, r * 28f,
+                    0.299f * g, 0.587f * g, 0.114f * g, 0f, g * 28f,
+                    0.299f * b, 0.587f * b, 0.114f * b, 0f, b * 28f,
+                    0f, 0f, 0f, 1f, 0f
+                )
+            )
+            ColorFilter.colorMatrix(tintMatrix)
+        } else null
     }
 
     val accentInt = tokens.colors.accent.toArgb()
@@ -213,7 +228,10 @@ fun AppIconTile(
                         spotColor = Color.Black.copy(alpha = 0.36f)
                     )
                     .clip(shape)
-                    .background(tokens.colors.surfaceSolid.copy(alpha = 0.22f)),
+                    .background(
+                        if (grayscale) tokens.colors.surfaceSolid.copy(alpha = 0.88f)
+                        else tokens.colors.surfaceSolid.copy(alpha = 0.22f)
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 val bmp = iconBitmap
@@ -224,7 +242,9 @@ fun AppIconTile(
                         contentScale = ContentScale.Fit,
                         filterQuality = FilterQuality.High,
                         colorFilter = colorFilter,
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(if (grayscale) 6.dp else 0.dp)
                     )
                 } else {
                     Icon(

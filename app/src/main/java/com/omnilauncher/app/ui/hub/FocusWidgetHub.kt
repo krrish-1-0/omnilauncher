@@ -93,49 +93,107 @@ fun FocusWidgetHub(
     }
 
     val todayLabel = remember {
-        SimpleDateFormat("EEEE, MMM d", Locale.getDefault()).format(Date())
+        SimpleDateFormat("EEE, MMM d", Locale.getDefault()).format(Date())
     }
 
-    OmniScaffold(
-        modifier = modifier,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        topBar = {
-            OmniTopBar(
-                title = "Focus",
-                subtitle = todayLabel,
-                actions = {
-                    IconButton(
-                        onClick = onOpenThemeHub,
-                        modifier = Modifier.size(OmniSpacing.minTouchTarget)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Palette,
-                            contentDescription = "Themes",
-                            tint = colors.textPrimary
-                        )
-                    }
-                    IconButton(
-                        onClick = onOpenSettings,
-                        modifier = Modifier.size(OmniSpacing.minTouchTarget)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Settings,
-                            contentDescription = "Settings",
-                            tint = colors.textPrimary
-                        )
-                    }
-                }
+    val mins = state.remainingSeconds / 60
+    val secs = state.remainingSeconds % 60
+    val formattedTime = String.format(Locale.US, "%02d:%02d", mins, secs)
+    val totalSec = (state.settings.focusDefaultMinutes.coerceAtLeast(1) * 60).toFloat()
+    val progress = if (state.isRunning || state.isPaused) {
+        (state.remainingSeconds / totalSec).coerceIn(0.03f, 1f)
+    } else 0.72f
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    listOf(
+                        tokens.colors.canvas.copy(alpha = 0.94f),
+                        tokens.colors.canvasElevated.copy(alpha = 0.96f),
+                        tokens.colors.canvas.copy(alpha = 0.98f)
+                    )
+                )
             )
-        }
-    ) { innerPadding ->
+    ) {
+        // Subtle ambient luminous glow centered behind the focus ring
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(440.dp)
+                .align(Alignment.TopCenter)
+                .background(
+                    androidx.compose.ui.graphics.Brush.radialGradient(
+                        colors = listOf(
+                            tokens.colors.accent.copy(alpha = if (state.isRunning) 0.24f else 0.14f),
+                            Color.Transparent
+                        ),
+                        radius = 640f
+                    )
+                )
+        )
+
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .padding(horizontal = OmniSpacing.md),
-            contentPadding = PaddingValues(bottom = 110.dp),
-            verticalArrangement = Arrangement.spacedBy(OmniSpacing.md)
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(horizontal = OmniSpacing.lg),
+            contentPadding = PaddingValues(top = 8.dp, bottom = 110.dp),
+            verticalArrangement = Arrangement.spacedBy(OmniSpacing.lg)
         ) {
+            // Centered Top Header with subtle Palette & Settings actions
+            item {
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.align(Alignment.Center),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = "Focus",
+                            style = tokens.typography.titleMedium.copy(
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.SemiBold
+                            ),
+                            color = tokens.colors.textPrimary
+                        )
+                        Text(
+                            text = todayLabel,
+                            style = tokens.typography.labelMedium,
+                            color = tokens.colors.textSecondary
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.align(Alignment.CenterEnd),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(
+                            onClick = onOpenThemeHub,
+                            modifier = Modifier.size(40.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Palette,
+                                contentDescription = "Themes & Colors",
+                                tint = tokens.colors.textSecondary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        IconButton(
+                            onClick = onOpenSettings,
+                            modifier = Modifier.size(40.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Settings,
+                                contentDescription = "Settings",
+                                tint = tokens.colors.textSecondary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
             state.errorBanner?.let { err ->
                 item {
                     OmniErrorBanner(
@@ -145,276 +203,276 @@ fun FocusWidgetHub(
                 }
             }
 
-            // 1. Focus Mode Status Card (honest launcher-only scope)
+            // 02 — UNIFIED FOCUS: Luminous Focus Ring, Duration Presets & Primary CTA
             item {
-                OmniCard(variant = OmniCardVariant.Elevated) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(OmniSpacing.xs)
-                            ) {
-                                Text(
-                                    text = "Focus Mode",
-                                    color = colors.textPrimary,
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                                OmniStatusChip(
-                                    label = if (focusModeEnabled) "Active" else "Off",
-                                    state = if (focusModeEnabled) OmniStatusState.Active else OmniStatusState.Inactive
-                                )
-                            }
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = "Dims distracting apps and hides their launcher badges. Does not block app launches.",
-                                color = colors.textSecondary,
-                                fontSize = 12.sp,
-                                lineHeight = 16.sp
-                            )
-                        }
-                        Spacer(Modifier.width(OmniSpacing.sm))
-                        Switch(
-                            checked = focusModeEnabled,
-                            onCheckedChange = onToggleFocusMode
-                        )
-                    }
-                }
-            }
-
-            // 2. Persisted Timestamp-Based Focus Timer Card
-            item {
-                val mins = state.remainingSeconds / 60
-                val secs = state.remainingSeconds % 60
-                val formattedTime = String.format(Locale.US, "%02d:%02d", mins, secs)
-
-                OmniCard(variant = OmniCardVariant.Elevated) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = "Focus Session",
-                            color = colors.textSecondary,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        OmniStatusChip(
-                            label = when {
-                                state.isRunning -> "Running"
-                                state.isPaused -> "Paused"
-                                else -> "Ready"
-                            },
-                            state = when {
-                                state.isRunning -> OmniStatusState.Active
-                                state.isPaused -> OmniStatusState.NeedsPermission
-                                else -> OmniStatusState.Inactive
-                            }
-                        )
-                    }
-                    Spacer(Modifier.height(OmniSpacing.md))
-                    val totalSec = (state.settings.focusDefaultMinutes.coerceAtLeast(1) * 60).toFloat()
-                    val progress = if (state.isRunning || state.isPaused) {
-                        (1f - (state.remainingSeconds / totalSec)).coerceIn(0.03f, 1f)
-                    } else 1f
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(22.dp)
+                ) {
+                    // Ambient Luminous Circular Progress Ring
                     Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp),
+                        modifier = Modifier.size(226.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Box(modifier = Modifier.size(164.dp), contentAlignment = Alignment.Center) {
-                            Canvas(modifier = Modifier.fillMaxSize()) {
-                                val strokePx = 9.dp.toPx()
-                                drawArc(
-                                    color = tokens.colors.surfaceRaised,
-                                    startAngle = 0f,
-                                    sweepAngle = 360f,
-                                    useCenter = false,
-                                    style = Stroke(width = strokePx)
-                                )
-                                drawArc(
-                                    color = if (state.isRunning) tokens.colors.accent else tokens.colors.accent.copy(alpha = 0.45f),
-                                    startAngle = -90f,
-                                    sweepAngle = progress * 360f,
-                                    useCenter = false,
-                                    style = Stroke(width = strokePx, cap = StrokeCap.Round)
-                                )
-                            }
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(
-                                    text = formattedTime,
-                                    style = tokens.typography.headlineLarge.copy(
-                                        fontSize = 38.sp,
-                                        fontFeatureSettings = "tnum"
-                                    ),
-                                    color = tokens.colors.textPrimary
-                                )
-                                Text(
-                                    text = if (state.isRunning) "In focus" else if (state.isPaused) "Paused" else "${state.settings.focusDefaultMinutes} min",
-                                    style = tokens.typography.labelSmall,
-                                    color = tokens.colors.textSecondary
-                                )
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(OmniSpacing.sm))
-                    Text(
-                        text = if (state.todayCompletedCount == 0 && state.todayFocusMinutes == 0) {
-                            "Today: No completed sessions yet"
-                        } else {
-                            "Today: ${state.todayFocusMinutes} min across ${state.todayCompletedCount} completed session${if (state.todayCompletedCount == 1) "" else "s"}"
-                        },
-                        color = colors.textSecondary,
-                        fontSize = 13.sp
-                    )
-                    Spacer(Modifier.height(OmniSpacing.md))
-
-                    // Preset duration pills when idle
-                    if (!state.isRunning && !state.isPaused) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(OmniSpacing.xs),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            listOf(15, 25, 45).forEach { preset ->
-                                FilterChip(
-                                    selected = state.settings.focusDefaultMinutes == preset,
-                                    onClick = { viewModel.startFocusSession(preset) },
-                                    label = { Text("${preset}m") }
-                                )
-                            }
-                            FilterChip(
-                                selected = state.settings.focusDefaultMinutes !in listOf(15, 25, 45),
-                                onClick = {
-                                    customMinutesInput = state.settings.focusDefaultMinutes.coerceIn(1, 180).toString()
-                                    showCustomDurationDialog = true
-                                },
-                                label = { Text("Custom") }
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            val trackStroke = 9.dp.toPx()
+                            val glowStroke = 18.dp.toPx()
+                            drawArc(
+                                color = tokens.colors.surfaceRaised,
+                                startAngle = 0f,
+                                sweepAngle = 360f,
+                                useCenter = false,
+                                style = Stroke(width = trackStroke)
+                            )
+                            // Soft outer luminous halo
+                            drawArc(
+                                color = tokens.colors.accent.copy(alpha = if (state.isRunning) 0.30f else 0.18f),
+                                startAngle = -90f,
+                                sweepAngle = progress * 360f,
+                                useCenter = false,
+                                style = Stroke(width = glowStroke, cap = StrokeCap.Round)
+                            )
+                            // Crisp primary luminous arc
+                            drawArc(
+                                color = tokens.colors.accent,
+                                startAngle = -90f,
+                                sweepAngle = progress * 360f,
+                                useCenter = false,
+                                style = Stroke(width = trackStroke, cap = StrokeCap.Round)
                             )
                         }
-                        Spacer(Modifier.height(OmniSpacing.xs))
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.padding(horizontal = 24.dp)
+                        ) {
+                            Text(
+                                text = formattedTime,
+                                style = tokens.typography.displayHero.copy(
+                                    fontSize = 44.sp,
+                                    lineHeight = 48.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = (-1.0).sp,
+                                    fontFeatureSettings = "tnum"
+                                ),
+                                color = tokens.colors.textPrimary,
+                                maxLines = 1
+                            )
+                            Text(
+                                text = when {
+                                    state.isRunning -> "Distracting apps dimmed\nStay in flow"
+                                    state.isPaused -> "Session paused\nTap Resume to continue"
+                                    else -> "Dims distracting apps\nautomatically"
+                                },
+                                style = tokens.typography.labelMedium.copy(
+                                    fontSize = 11.5.sp,
+                                    lineHeight = 15.sp
+                                ),
+                                color = tokens.colors.textSecondary,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            )
+                        }
                     }
 
+                    // Duration Preset Pills (15m / 25m / 45m / Custom)
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(OmniSpacing.xs)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        listOf(15, 25, 45).forEach { preset ->
+                            val isSelected = state.settings.focusDefaultMinutes == preset
+                            Surface(
+                                onClick = {
+                                    if (!state.isRunning && !state.isPaused) {
+                                        viewModel.selectDefaultDuration(preset)
+                                    }
+                                },
+                                shape = CircleShape,
+                                color = if (isSelected) tokens.colors.accent else tokens.colors.surfaceSolid,
+                                border = if (isSelected) null else BorderStroke(1.dp, tokens.colors.outlineSubtle)
+                            ) {
+                                Text(
+                                    text = "${preset}m",
+                                    style = tokens.typography.labelMedium.copy(
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                    ),
+                                    color = if (isSelected) tokens.colors.onAccent else tokens.colors.textSecondary,
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                                )
+                            }
+                        }
+                        val isCustomSelected = state.settings.focusDefaultMinutes !in listOf(15, 25, 45)
+                        Surface(
+                            onClick = {
+                                customMinutesInput = state.settings.focusDefaultMinutes.coerceIn(1, 180).toString()
+                                showCustomDurationDialog = true
+                            },
+                            shape = CircleShape,
+                            color = if (isCustomSelected) tokens.colors.accent else tokens.colors.surfaceSolid,
+                            border = if (isCustomSelected) null else BorderStroke(1.dp, tokens.colors.outlineSubtle)
+                        ) {
+                            Text(
+                                text = if (isCustomSelected) "${state.settings.focusDefaultMinutes}m" else "Custom",
+                                style = tokens.typography.labelMedium.copy(
+                                    fontWeight = if (isCustomSelected) FontWeight.Bold else FontWeight.Medium
+                                ),
+                                color = if (isCustomSelected) tokens.colors.onAccent else tokens.colors.textSecondary,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                            )
+                        }
+                    }
+
+                    // Primary Pill CTA Button
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         when {
                             state.isRunning -> {
                                 Button(
                                     onClick = viewModel::pauseFocusSession,
-                                    shape = OmniShapes.control,
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .heightIn(min = OmniSpacing.minTouchTarget)
+                                    shape = CircleShape,
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = tokens.colors.accent,
+                                        contentColor = tokens.colors.onAccent
+                                    ),
+                                    contentPadding = PaddingValues(horizontal = 28.dp, vertical = 14.dp),
+                                    modifier = Modifier.heightIn(min = 48.dp)
                                 ) {
                                     Icon(Icons.Rounded.Pause, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(6.dp))
-                                    Text("Pause")
+                                    Text("Pause Focus", fontWeight = FontWeight.Bold)
                                 }
                                 OutlinedButton(
-                                    onClick = viewModel::completeFocusSession,
-                                    shape = OmniShapes.control,
-                                    modifier = Modifier.heightIn(min = OmniSpacing.minTouchTarget)
+                                    onClick = {
+                                        viewModel.completeFocusSession()
+                                        onToggleFocusMode(false)
+                                    },
+                                    shape = CircleShape,
+                                    border = BorderStroke(1.dp, tokens.colors.outlineSubtle),
+                                    modifier = Modifier.heightIn(min = 48.dp)
                                 ) {
-                                    Text("Complete")
+                                    Text("Finish", color = tokens.colors.textPrimary)
                                 }
                             }
                             state.isPaused -> {
                                 Button(
                                     onClick = viewModel::resumeFocusSession,
-                                    shape = OmniShapes.control,
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .heightIn(min = OmniSpacing.minTouchTarget)
-                                ) {
-                                    Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(6.dp))
-                                    Text("Resume")
-                                }
-                                OutlinedButton(
-                                    onClick = viewModel::completeFocusSession,
-                                    shape = OmniShapes.control,
-                                    modifier = Modifier.heightIn(min = OmniSpacing.minTouchTarget)
-                                ) {
-                                    Text("Finish")
-                                }
-                            }
-                            else -> {
-                                Button(
-                                    onClick = { viewModel.startFocusSession() },
-                                    shape = OmniShapes.control,
+                                    shape = CircleShape,
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = tokens.colors.accent,
                                         contentColor = tokens.colors.onAccent
                                     ),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .heightIn(min = OmniSpacing.minTouchTarget)
+                                    contentPadding = PaddingValues(horizontal = 28.dp, vertical = 14.dp),
+                                    modifier = Modifier.heightIn(min = 48.dp)
                                 ) {
                                     Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(6.dp))
-                                    Text("Start Session")
+                                    Text("Resume Focus", fontWeight = FontWeight.Bold)
+                                }
+                                IconButton(
+                                    onClick = {
+                                        viewModel.resetFocusSession()
+                                        onToggleFocusMode(false)
+                                    },
+                                    modifier = Modifier.size(48.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Refresh,
+                                        contentDescription = "Reset session",
+                                        tint = tokens.colors.textSecondary
+                                    )
+                                }
+                            }
+                            else -> {
+                                Button(
+                                    onClick = {
+                                        viewModel.startFocusSession()
+                                        if (!focusModeEnabled) onToggleFocusMode(true)
+                                    },
+                                    shape = CircleShape,
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = tokens.colors.accent,
+                                        contentColor = tokens.colors.onAccent
+                                    ),
+                                    contentPadding = PaddingValues(horizontal = 36.dp, vertical = 14.dp),
+                                    modifier = Modifier.heightIn(min = 48.dp)
+                                ) {
+                                    Text(
+                                        text = "Start Focus",
+                                        style = tokens.typography.labelLarge.copy(
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    )
                                 }
                             }
                         }
-                        if (state.isRunning || state.isPaused) {
-                            IconButton(
-                                onClick = viewModel::resetFocusSession,
-                                modifier = Modifier.size(OmniSpacing.minTouchTarget)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Refresh,
-                                    contentDescription = "Reset session",
-                                    tint = colors.textSecondary
-                                )
-                            }
-                        }
+                    }
+
+                    // Subtle Focus Dimming Toggle & Today's Session Summary
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(tokens.colors.surfaceSolid.copy(alpha = 0.72f))
+                            .clickable { onToggleFocusMode(!focusModeEnabled) }
+                            .padding(horizontal = 14.dp, vertical = 7.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(7.dp)
+                                .clip(CircleShape)
+                                .background(if (focusModeEnabled) tokens.colors.accent else tokens.colors.textTertiary)
+                        )
+                        Text(
+                            text = if (state.todayCompletedCount > 0) {
+                                "Dimming ${if (focusModeEnabled) "On" else "Off"} · ${state.todayFocusMinutes}m today"
+                            } else {
+                                "App Dimming: ${if (focusModeEnabled) "Active" else "Off"}"
+                            },
+                            style = tokens.typography.labelSmall,
+                            color = tokens.colors.textSecondary
+                        )
                     }
                 }
             }
 
-            // 3. Quick Actions (Shared Torch + Explicit Android System Panels)
+            // 3. Bottom Quick Action Tiles (Flashlight · Internet · Bluetooth)
             item {
-                OmniSectionHeader(title = "Quick Actions")
+                val torchOn = state.torchState == TorchState.ON
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(OmniSpacing.xs)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    val torchSub = when (state.torchState) {
-                        TorchState.ON -> "On"
-                        TorchState.OFF -> "Off"
-                        TorchState.UNSUPPORTED -> "No flash"
-                        TorchState.UNAVAILABLE -> "Busy"
-                        TorchState.ERROR -> "Error"
-                    }
-                    OmniActionTile(
-                        icon = if (state.torchState == TorchState.ON) Icons.Rounded.FlashlightOn else Icons.Rounded.FlashlightOff,
+                    FocusQuickTile(
+                        icon = if (torchOn) Icons.Rounded.FlashlightOn else Icons.Rounded.FlashlightOff,
                         label = "Flashlight",
-                        sublabel = torchSub,
-                        selected = state.torchState == TorchState.ON,
+                        selected = torchOn,
                         enabled = state.torchState != TorchState.UNSUPPORTED,
                         onClick = viewModel::toggleFlashlight,
                         modifier = Modifier.weight(1f)
                     )
-                    OmniActionTile(
+                    FocusQuickTile(
                         icon = Icons.Rounded.Wifi,
                         label = "Internet",
-                        sublabel = "Android panel",
-                        isExternalPanel = true,
+                        selected = false,
+                        enabled = true,
                         onClick = { viewModel.deviceControlManager.openInternetPanel() },
                         modifier = Modifier.weight(1f)
                     )
-                    OmniActionTile(
+                    FocusQuickTile(
                         icon = Icons.Rounded.Bluetooth,
                         label = "Bluetooth",
-                        sublabel = "Settings",
-                        isExternalPanel = true,
+                        selected = false,
+                        enabled = true,
                         onClick = { viewModel.deviceControlManager.openBluetoothSettings() },
                         modifier = Modifier.weight(1f)
                     )
@@ -666,6 +724,13 @@ fun FocusWidgetHub(
                 }
             }
         }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+        )
     }
 
     // City Picker Dialog for Weather
@@ -849,6 +914,54 @@ private fun QuickTaskRow(
                 contentDescription = "Delete task",
                 tint = colors.textTertiary,
                 modifier = Modifier.size(18.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun FocusQuickTile(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    selected: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val tokens = LocalOmniTokens.current
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+        color = if (selected) tokens.colors.accent.copy(alpha = 0.20f) else tokens.colors.surfaceSolid,
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (selected) tokens.colors.accent.copy(alpha = 0.55f) else tokens.colors.outlineSubtle
+        ),
+        modifier = modifier.height(78.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 8.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                tint = if (selected) tokens.colors.accent else tokens.colors.textPrimary,
+                modifier = Modifier.size(22.dp)
+            )
+            Text(
+                text = label,
+                style = tokens.typography.labelMedium.copy(
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Medium
+                ),
+                color = if (selected) tokens.colors.accent else tokens.colors.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

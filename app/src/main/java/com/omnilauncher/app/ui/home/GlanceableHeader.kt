@@ -68,6 +68,8 @@ fun GlanceableHeader(
     nextEvent: CalendarEventState?,
     onMediaKey: (Int) -> Unit,
     clockStyleOverride: String = "THEME_DEFAULT",
+    focusDefaultMinutes: Int = 25,
+    focusModeEnabled: Boolean = false,
     showHelpDots: Boolean = true,
     onOpenSearch: (() -> Unit)? = null,
     onOpenFocus: (() -> Unit)? = null,
@@ -268,8 +270,7 @@ fun GlanceableHeader(
                         )
                     }
                 }
-                else -> {
-                    // Flagship Editorial Atelier Masthead with breathing accent colon
+                "EDITORIAL_ATELIER" -> {
                     val styledClock = buildAnnotatedString {
                         withStyle(SpanStyle(color = tokens.colors.directWallpaperText, fontWeight = FontWeight.Light)) {
                             append(hourStr)
@@ -358,6 +359,83 @@ fun GlanceableHeader(
                                     color = tokens.colors.textPrimary,
                                     maxLines = 1
                                 )
+                            }
+                        }
+                    }
+                }
+                else -> {
+                    // 01 — ZERO-SCROLL HOME: Left-aligned glanceable clock, date/battery & Focus status pill
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp, bottom = 4.dp),
+                        horizontalAlignment = Alignment.Start,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        AnimatedTimeText(
+                            timeStr = timeStr,
+                            reducedMotion = tokens.motion.reducedMotion,
+                            style = tokens.typography.displayHero.copy(
+                                fontSize = (56f * tokens.typography.fontScale).sp,
+                                fontWeight = FontWeight.Normal,
+                                letterSpacing = (-1.6).sp,
+                                fontFeatureSettings = "tnum",
+                                shadow = clockShadow
+                            ),
+                            color = tokens.colors.directWallpaperText
+                        )
+                        Text(
+                            text = "$dateStr · $batteryPercent%",
+                            style = tokens.typography.bodyMedium.copy(
+                                fontWeight = FontWeight.Medium,
+                                shadow = clockShadow
+                            ),
+                            color = tokens.colors.textSecondary,
+                            maxLines = 1
+                        )
+                        if (onOpenFocus != null) {
+                            Spacer(Modifier.height(6.dp))
+                            Row(
+                                modifier = Modifier
+                                    .omniGlassSurface(
+                                        shape = RoundedCornerShape(18.dp),
+                                        strong = false,
+                                        borderWidth = 0.85.dp,
+                                        accentBorder = focusModeEnabled
+                                    )
+                                    .omniPressScale(0.96f, onClick = onOpenFocus)
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(22.dp)
+                                        .clip(CircleShape)
+                                        .background(tokens.colors.accent.copy(alpha = 0.20f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.CenterFocusStrong,
+                                        contentDescription = null,
+                                        tint = tokens.colors.accent,
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                }
+                                Column {
+                                    Text(
+                                        text = "Focus · ${focusDefaultMinutes}m",
+                                        style = tokens.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                        color = tokens.colors.textPrimary,
+                                        maxLines = 1
+                                    )
+                                    Text(
+                                        text = if (focusModeEnabled) "Active" else "Ready",
+                                        style = tokens.typography.labelSmall.copy(fontSize = 10.sp),
+                                        color = if (focusModeEnabled) tokens.colors.accent else tokens.colors.textSecondary,
+                                        maxLines = 1
+                                    )
+                                }
                             }
                         }
                     }
@@ -462,7 +540,8 @@ fun GlanceableHeader(
                 }
             }
 
-            if (onOpenSearch != null || onOpenFocus != null || onOpenThemes != null || onOpenControls != null) {
+            val showLegacyPillRow = resolvedStyle in setOf("CONCENTRIC_HUD_DIAL", "STAR_COMPASS_DIAL", "STACKED_BOLD", "ANALOG_CLASSIC", "NEON_GLOW", "COMPACT_INLINE", "EDITORIAL_ATELIER")
+            if (showLegacyPillRow && (onOpenSearch != null || onOpenFocus != null || onOpenThemes != null || onOpenControls != null)) {
                 Spacer(Modifier.height(12.dp))
                 LazyRow(
                     modifier = Modifier.fillMaxWidth(),

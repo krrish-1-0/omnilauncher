@@ -240,10 +240,10 @@ fun HomeGridCanvas(
                         start = 12.dp,
                         end = 12.dp,
                         top = 6.dp,
-                        bottom = (24f + extraBottomPaddingDp).dp
+                        bottom = (20f + extraBottomPaddingDp).dp
                     ),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(HomeGridPolicy.ROW_GAP_DP.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(HomeGridPolicy.ROW_GAP_DP.dp, Alignment.Bottom),
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()

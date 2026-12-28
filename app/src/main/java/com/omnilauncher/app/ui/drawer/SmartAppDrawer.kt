@@ -175,114 +175,95 @@ fun SmartAppDrawer(
                 )
             }
 
-            // Floating header bar with app count & tactile glass actions
+            // 03 — NO-SCROLL DRAWER Header: "Apps · 133" + Lock, Color/Themes, View Mode & Settings
             Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 10.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    DrawerIconCapsule(Icons.Rounded.KeyboardArrowDown, "Close", tokens.colors.textPrimary, onClose)
-                    Column {
-                        Text(
-                            text = "Apps",
-                            style = tokens.typography.titleMedium,
-                            color = tokens.colors.textPrimary
-                        )
-                        Text(
-                            text = "${displayedApps.size} installed",
-                            style = tokens.typography.labelSmall,
-                            color = tokens.colors.textSecondary
-                        )
-                    }
-                }
-
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(
-                        modifier = Modifier
-                            .heightIn(min = 44.dp)
-                            .omniGlassSurface(shape = CircleShape, strong = true, accentBorder = true)
-                            .omniPressScale(0.95f, onClick = onAutoFoldersClick)
-                            .padding(horizontal = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Icon(Icons.Rounded.AutoAwesomeMosaic, contentDescription = null, tint = tokens.colors.accent, modifier = Modifier.size(16.dp))
-                        Text("Smart", style = tokens.typography.labelLarge, color = tokens.colors.textPrimary)
-                    }
-                    FeatureHelpDot(FeatureHelpId.AUTO_FOLDERS, enabled = showHelpDots)
-                    DrawerIconCapsule(Icons.Rounded.Lock, "Hidden Space", tokens.colors.accentSecondary, onOpenHiddenSpace)
-                    DrawerIconCapsule(Icons.Rounded.Palette, "Themes", tokens.colors.accent, onOpenThemeHub)
-                    DrawerIconCapsule(Icons.Rounded.Settings, "Settings", tokens.colors.textPrimary, onOpenSettings)
-                }
-            }
-
-            Spacer(Modifier.height(6.dp))
-
-            // Flagship Glass Search Capsule
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                DrawerGlassSearchCapsule(
-                    query = state.searchQuery,
-                    focusOnOpen = focusSearchOnOpen,
-                    onQueryChange = viewModel::onQueryChange,
-                    onClear = viewModel::clearSearch,
-                    results = state.searchResults,
-                    onShortcutClick = viewModel::launchShortcut,
-                    onDialContact = viewModel::dialContact,
-                    onSmsContact = viewModel::smsContact,
-                    onWhatsappContact = viewModel::whatsappContact,
-                    onSystemActionClick = viewModel::executeSystemAction,
-                    onWebSearchClick = viewModel::openWebSearch,
-                    modifier = Modifier.weight(1f)
-                )
-                FeatureHelpDot(FeatureHelpId.UNIVERSAL_SEARCH, enabled = showHelpDots)
-            }
-
-            // On-Device Smart Access Strip with smooth visibility animation
-            val effectivePredictions = state.suggestedApps.ifEmpty { aiPredictions }
-            AnimatedVisibility(
-                visible = state.searchQuery.isBlank() && effectivePredictions.isNotEmpty(),
-                enter = fadeIn(tween(200)) + expandVertically(OmniMotion.fluidSpring()),
-                exit = fadeOut(tween(140)) + shrinkVertically(tween(160))
-            ) {
-                Column {
-                    Spacer(Modifier.height(12.dp))
-                    SmartAccessStrip(
-                        predictions = effectivePredictions,
-                        settings = state.settings,
-                        iconCache = viewModel.iconCache,
-                        onAppTap = { app ->
-                            viewModel.launchApp(app)
-                            onClose()
-                        }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.clickable(onClick = onClose)
+                ) {
+                    Text(
+                        text = "Apps",
+                        style = tokens.typography.headlineSmall.copy(fontSize = 20.sp, fontWeight = FontWeight.SemiBold),
+                        color = tokens.colors.textPrimary
+                    )
+                    Text(
+                        text = "· ${displayedApps.size}",
+                        style = tokens.typography.titleMedium.copy(fontWeight = FontWeight.Normal),
+                        color = tokens.colors.textSecondary
                     )
                 }
-            }
 
-            Spacer(Modifier.height(14.dp))
-
-            // Mode Pills
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                LazyRow(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(DrawerMode.ALL, key = { it }) { mode ->
-                        val label = when (mode) {
-                            DrawerMode.VERTICAL_GRID -> "All"
-                            DrawerMode.CATEGORIZED -> "Categories"
-                            DrawerMode.MINIMAL_LIST -> "List"
-                            DrawerMode.HORIZONTAL_PAGED -> "Paged"
-                            else -> DrawerMode.label(mode)
-                        }
-                        OmniFilterChip(
-                            label = label,
-                            selected = state.drawerMode == mode,
-                            onClick = { viewModel.setDrawerMode(mode) }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    val nextMode = remember(state.drawerMode) {
+                        val idx = DrawerMode.ALL.indexOf(state.drawerMode)
+                        DrawerMode.ALL[(idx + 1).coerceAtLeast(0) % DrawerMode.ALL.size]
+                    }
+                    IconButton(onClick = { viewModel.setDrawerMode(nextMode) }, modifier = Modifier.size(40.dp)) {
+                        Icon(
+                            imageVector = when (state.drawerMode) {
+                                DrawerMode.CATEGORIZED -> Icons.Rounded.Dashboard
+                                DrawerMode.VERTICAL_GRID -> Icons.Rounded.GridView
+                                DrawerMode.HORIZONTAL_PAGED -> Icons.Rounded.ViewCarousel
+                                else -> Icons.Rounded.ViewAgenda
+                            },
+                            contentDescription = "Switch drawer view",
+                            tint = tokens.colors.textSecondary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    IconButton(onClick = onOpenHiddenSpace, modifier = Modifier.size(40.dp)) {
+                        Icon(
+                            imageVector = Icons.Rounded.Lock,
+                            contentDescription = "Hidden Space",
+                            tint = tokens.colors.textSecondary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    IconButton(onClick = onOpenThemeHub, modifier = Modifier.size(40.dp)) {
+                        Icon(
+                            imageVector = Icons.Rounded.Palette,
+                            contentDescription = "Themes & Colors",
+                            tint = tokens.colors.accent,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    IconButton(onClick = onOpenSettings, modifier = Modifier.size(40.dp)) {
+                        Icon(
+                            imageVector = Icons.Rounded.Settings,
+                            contentDescription = "Settings",
+                            tint = tokens.colors.textSecondary,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
-                FeatureHelpDot(FeatureHelpId.DRAWER_MODES, enabled = showHelpDots)
             }
 
-            Spacer(Modifier.height(12.dp))
+            // Subtle mode selector strip only when user switches out of No-Scroll Categories
+            if (state.drawerMode != DrawerMode.CATEGORIZED && state.searchQuery.isBlank()) {
+                Row(modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LazyRow(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(DrawerMode.ALL, key = { it }) { mode ->
+                            val label = when (mode) {
+                                DrawerMode.VERTICAL_GRID -> "All"
+                                DrawerMode.CATEGORIZED -> "Categories"
+                                DrawerMode.MINIMAL_LIST -> "List"
+                                DrawerMode.HORIZONTAL_PAGED -> "Paged"
+                                else -> DrawerMode.label(mode)
+                            }
+                            OmniFilterChip(
+                                label = label,
+                                selected = state.drawerMode == mode,
+                                onClick = { viewModel.setDrawerMode(mode) }
+                            )
+                        }
+                    }
+                }
+            }
 
             val activeRenderMode = if (state.searchQuery.isNotBlank()) "SEARCH" else state.drawerMode
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
@@ -338,7 +319,7 @@ fun SmartAppDrawer(
                         }
 
                         modeKey == DrawerMode.CATEGORIZED -> {
-                            CategoryCardsView(
+                            NoScrollCategoryDrawerView(
                                 categorizedApps = state.categorizedApps,
                                 settings = state.settings,
                                 iconCache = viewModel.iconCache,
@@ -455,6 +436,26 @@ fun SmartAppDrawer(
                     }
                 }
             }
+
+            Spacer(Modifier.height(8.dp))
+
+            // Bottom-Anchored One-Hand Search Bar (matches 03 — NO-SCROLL DRAWER)
+            DrawerGlassSearchCapsule(
+                query = state.searchQuery,
+                focusOnOpen = focusSearchOnOpen,
+                onQueryChange = viewModel::onQueryChange,
+                onClear = viewModel::clearSearch,
+                results = state.searchResults,
+                onShortcutClick = viewModel::launchShortcut,
+                onDialContact = viewModel::dialContact,
+                onSmsContact = viewModel::smsContact,
+                onWhatsappContact = viewModel::whatsappContact,
+                onSystemActionClick = viewModel::executeSystemAction,
+                onWebSearchClick = viewModel::openWebSearch,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp)
+            )
         }
     }
 
@@ -583,7 +584,7 @@ private fun DrawerGlassSearchCapsule(
             Spacer(Modifier.width(10.dp))
             Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                 if (query.isEmpty()) {
-                    Text("Search apps, math, units, web…", color = tokens.colors.textSecondary, fontSize = 13.sp)
+                    Text("Search apps, math, units…", color = tokens.colors.textSecondary, fontSize = 13.sp)
                 }
                 BasicTextField(
                     value = query,

@@ -193,6 +193,8 @@ fun HomeScreen(
                     nextEvent = state.nextEvent,
                     onMediaKey = { code -> viewModel.dispatchMediaKey(code) },
                     clockStyleOverride = state.settings.clockStyleOverride,
+                    focusDefaultMinutes = state.settings.focusDefaultMinutes,
+                    focusModeEnabled = state.settings.focusModeEnabled,
                     showHelpDots = false,
                     onOpenSearch = onOpenSearch,
                     onOpenFocus = if (showFocusChip) onOpenFocusHub else null,
@@ -301,6 +303,9 @@ fun HomeScreen(
                 onSetHomeLayoutMode = { viewModel.setHomeLayoutMode(it) },
                 onSetPageLayoutMode = { viewModel.setPageLayoutMode(pageIndex, it) },
                 onSetShowHomeAddButton = { viewModel.setShowHomeAddButton(it) },
+                onSelectAccentColor = { hex ->
+                    viewModel.updateSettings(state.settings.copy(accentColorHex = hex, dynamicMaterialYou = false))
+                },
                 onToggleEditMode = { viewModel.toggleEditMode() },
                 onManagePageApps = { viewModel.openAddAppsDialog(pageIndex) },
                 onAddWidget = onAddWidget,

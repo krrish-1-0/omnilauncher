@@ -22,6 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.omnilauncher.app.data.prefs.LauncherSettings
+import com.omnilauncher.app.themeengine.AccentColorPickerSection
 import com.omnilauncher.app.themeengine.IconShapeMask
 import com.omnilauncher.app.ui.design.*
 import com.omnilauncher.app.ui.design.components.OmniFilterChip
@@ -93,6 +94,16 @@ fun ThemeStudioBottomSheet(
                     Text("Theme Hub", color = tokens.colors.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
+
+            // Live Accent Color & Tonal Harmony Picker
+            AccentColorPickerSection(
+                selectedHex = draft.accentColorHex,
+                onSelectHex = { hex ->
+                    draft = draft.copy(accentColorHex = hex, dynamicMaterialYou = false)
+                    onUpdateSettings(draft)
+                },
+                showTokenPreview = true
+            )
 
             // Quick Pill Toggles
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

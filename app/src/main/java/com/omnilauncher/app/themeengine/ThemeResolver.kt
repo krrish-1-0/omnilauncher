@@ -63,33 +63,41 @@ object ThemeResolver {
         val blurRadius = (10f + blurIntensity * 16f).dp
         val liveBackgroundAllowed = settings.liveWallpaperBgEnabled && !reducedMotion && !isBatterySaver
 
-        val rawPrimary = dynamicPrimaryOverride ?: themeConfig.colors.primaryAccentColor
-        val rawSecondary = dynamicSecondaryOverride ?: themeConfig.colors.secondaryAccentColor
+        val customAccentHex = TonalColorSystem.normalizeHex(settings.accentColorHex)
+        val seedColor = when {
+            dynamicPrimaryOverride != null -> dynamicPrimaryOverride
+            customAccentHex.isNotEmpty() -> parseHexColor(customAccentHex, Color(0xFFA8E6CF))
+            else -> themeConfig.colors.primaryAccentColor
+        }
+        val tonal = TonalColorSystem.generate(seedColor = seedColor, isDark = isDark)
 
-        // Curated neutral-warm surfaces: Obsidian Titanium (Dark) & Alabaster Paper (Light)
-        val canvas = if (isDark) Color(0xFF0B0B0C) else Color(0xFFF5F2EB)
-        val canvasElevated = if (isDark) Color(0xFF131315) else Color(0xFFECE8DF)
-        val surfaceSolid = if (isDark) Color(0xFF17171A) else Color(0xFFFAF8F3)
-        val surfaceRaised = if (isDark) Color(0xFF212024) else Color(0xFFEAE5DB)
+        // Material 3 Tonal Dark & Adaptive Harmony surface ramp (defaults to Deep Slate-Teal):
+        // Surface #0E1315 -> Low #141B1E -> Container #1B2428 -> High #232E33
+        val canvas = tonal.surface
+        val canvasElevated = tonal.low
+        val surfaceSolid = tonal.container
+        val surfaceRaised = tonal.high
 
         val glassAlpha = if (blurIntensity <= 0.05f) {
             1.0f
         } else {
-            val baseGlass = if (isDark) 0.72f else 0.78f
-            (baseGlass + (1f - blurIntensity) * 0.16f).coerceIn(0.66f, 0.94f)
+            val baseGlass = if (isDark) 0.78f else 0.82f
+            (baseGlass + (1f - blurIntensity) * 0.14f).coerceIn(0.72f, 0.96f)
         }
         val glassStrongAlpha = if (blurIntensity <= 0.05f) {
             1.0f
         } else {
-            (glassAlpha + 0.14f).coerceIn(0.82f, 0.96f)
+            (glassAlpha + 0.12f).coerceIn(0.86f, 0.98f)
         }
 
-        val surfaceGlass = (if (isDark) Color(0xFF18181B) else Color(0xFFFAF8F3)).copy(alpha = glassAlpha)
-        val surfaceGlassStrong = (if (isDark) Color(0xFF141417) else Color(0xFFFAF8F3)).copy(alpha = glassStrongAlpha)
+        val surfaceGlass = surfaceSolid.copy(alpha = glassAlpha)
+        val surfaceGlassStrong = canvasElevated.copy(alpha = glassStrongAlpha)
 
-        val accent = Contrast.ensureContrast(rawPrimary, surfaceSolid, Contrast.MIN_LARGE_TEXT_OR_UI_RATIO)
-        val accentSecondary = Contrast.ensureContrast(rawSecondary, surfaceSolid, Contrast.MIN_LARGE_TEXT_OR_UI_RATIO)
-        val onAccent = Contrast.onColor(accent)
+        val accent = tonal.primary
+        val accentSecondary = dynamicSecondaryOverride?.let {
+            Contrast.ensureContrast(it, surfaceSolid, Contrast.MIN_LARGE_TEXT_OR_UI_RATIO)
+        } ?: tonal.secondary
+        val onAccent = tonal.onPrimary
 
         val lum = palette ?: WallpaperLuminance.fromFallbackColor(themeConfig.colors.backgroundColor)
         val veilTopAlpha: Float
@@ -99,40 +107,39 @@ object ThemeResolver {
         val directShadow: Color
 
         if (isDark) {
-            veilBaseColor = Color(0xFF0A0A0B)
-            veilTopAlpha = (0.32f + lum.topLuminance * 0.34f).coerceIn(0.30f, 0.68f)
-            veilBottomAlpha = (0.44f + lum.bottomLuminance * 0.32f).coerceIn(0.42f, 0.76f)
-            directText = Color(0xFFF5F2EC)
+            veilBaseColor = canvas
+            veilTopAlpha = (0.30f + lum.topLuminance * 0.34f).coerceIn(0.28f, 0.68f)
+            veilBottomAlpha = (0.42f + lum.bottomLuminance * 0.34f).coerceIn(0.40f, 0.78f)
+            directText = tonal.textHigh
             directShadow = Color(0xCC000000)
         } else {
             if (lum.isTopBright) {
-                veilBaseColor = Color(0xFFF5F2EB)
+                veilBaseColor = canvas
                 veilTopAlpha = (0.38f + (1f - lum.topLuminance) * 0.25f).coerceIn(0.35f, 0.68f)
                 veilBottomAlpha = (0.50f + (1f - lum.bottomLuminance) * 0.24f).coerceIn(0.50f, 0.76f)
-                directText = Color(0xFF181614)
+                directText = tonal.textHigh
                 directShadow = Color(0x66FFFFFF)
             } else {
-                // Light mode chrome over a dark wallpaper: crisp alabaster clock over warm obsidian top veil
-                veilBaseColor = Color(0xFF0A0A0B)
+                veilBaseColor = Color(0xFF0E1315)
                 veilTopAlpha = (0.36f + lum.topLuminance * 0.28f).coerceIn(0.35f, 0.64f)
                 veilBottomAlpha = (0.50f + lum.bottomLuminance * 0.24f).coerceIn(0.50f, 0.74f)
-                directText = Color(0xFFF5F2EC)
+                directText = Color(0xFFE6EEEC)
                 directShadow = Color(0xB3000000)
             }
         }
 
-        val textPrimary = if (isDark) Color(0xFFF5F2EC) else Color(0xFF181614)
-        val textSecondary = if (isDark) Color(0xFFADA79E) else Color(0xFF5E5951)
-        val textTertiary = if (isDark) Color(0xFF7A756D) else Color(0xFF847E75)
-        val outlineSubtle = if (isDark) Color(0xFFF5F2EC).copy(alpha = 0.13f) else Color(0xFF181614).copy(alpha = 0.11f)
-        val divider = if (isDark) Color(0xFFF5F2EC).copy(alpha = 0.07f) else Color(0xFF181614).copy(alpha = 0.07f)
-        val success = if (isDark) Color(0xFF6FCF97) else Color(0xFF1E7E52)
-        val warning = if (isDark) Color(0xFFE6B566) else Color(0xFF9C5D00)
-        val error = if (isDark) Color(0xFFE56B6F) else Color(0xFFB83232)
-        val info = if (isDark) Color(0xFFD4A373) else Color(0xFF8C5A2B)
+        val textPrimary = tonal.textHigh
+        val textSecondary = tonal.textMuted
+        val textTertiary = tonal.textTertiary
+        val outlineSubtle = if (isDark) textPrimary.copy(alpha = 0.12f) else textPrimary.copy(alpha = 0.11f)
+        val divider = if (isDark) textPrimary.copy(alpha = 0.08f) else textPrimary.copy(alpha = 0.07f)
+        val success = if (isDark) Color(0xFF81DFB2) else Color(0xFF1E7E52)
+        val warning = if (isDark) Color(0xFFE8C178) else Color(0xFF9C5D00)
+        val error = if (isDark) Color(0xFFEB7A7E) else Color(0xFFB83232)
+        val info = accent
         val focusRing = Contrast.ensureContrast(accent, surfaceSolid, Contrast.MIN_LARGE_TEXT_OR_UI_RATIO)
-        val scrim = if (isDark) Color(0xA6000000) else Color(0x66181614)
-        val surfaceSelected = accent.copy(alpha = if (isDark) 0.16f else 0.12f)
+        val scrim = if (isDark) Color(0xA6070B0C) else Color(0x6610181A)
+        val surfaceSelected = accent.copy(alpha = if (isDark) 0.18f else 0.12f)
 
         val colorPalette = OmniColorPalette(
             isDark = isDark,

@@ -109,6 +109,7 @@ fun ProvideOmniTheme(
         settings.liveWallpaperBgEnabled,
         settings.dynamicMaterialYou,
         settings.fontScale,
+        settings.accentColorHex,
         palette,
         systemDark,
         dynamicOverrides

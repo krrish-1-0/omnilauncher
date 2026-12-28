@@ -23,13 +23,13 @@ private val Context.launcherSettingsStore: DataStore<Preferences> by preferences
 @Serializable
 @Immutable
 data class LauncherSettings(
-    val activeThemeId: String = "obsidian_titanium",
-    val gridColumns: Int = 5,
-    val gridRows: Int = 6,
+    val activeThemeId: String = "slate_teal_harmony",
+    val gridColumns: Int = 4,
+    val gridRows: Int = 5,
     val iconSizeScale: Float = 1.0f,
     val iconShape: String = "SQUIRCLE",
     val blurIntensity: Float = 0.7f,
-    val monochromeIcons: Boolean = false,
+    val monochromeIcons: Boolean = true,
     val hideIconLabels: Boolean = false,
     val dynamicMaterialYou: Boolean = false,
     val drawerMode: String = "CATEGORIZED",
@@ -72,7 +72,8 @@ data class LauncherSettings(
     val favoriteThemeIds: List<String> = emptyList(),
     val showFocusPage: Boolean = true,
     val showHomeAddButton: Boolean = false,
-    val pageLayoutModes: Map<Int, String> = emptyMap()
+    val pageLayoutModes: Map<Int, String> = emptyMap(),
+    val accentColorHex: String = "#A8E6CF"
 ) {
     fun layoutModeForPage(pageIndex: Int): String {
         val raw = pageLayoutModes[pageIndex] ?: homeLayoutMode
@@ -134,6 +135,7 @@ class LauncherPreferences @Inject constructor(
         val SHOW_HOME_ADD_BUTTON = booleanPreferencesKey("show_home_add_button")
         val PAGE_LAYOUT_MODES = stringPreferencesKey("page_layout_modes")
         val LEGACY_FAVORITES_MIGRATED = booleanPreferencesKey("legacy_favorites_migrated")
+        val ACCENT_COLOR_HEX = stringPreferencesKey("accent_color_hex")
     }
 
     val settings: Flow<LauncherSettings> = context.launcherSettingsStore.data
@@ -201,6 +203,7 @@ class LauncherPreferences @Inject constructor(
     }
 
     suspend fun setActiveThemeId(themeId: String) = update { it[Keys.ACTIVE_THEME_ID] = themeId }
+    suspend fun setAccentColorHex(hex: String) = update { it[Keys.ACCENT_COLOR_HEX] = hex }
     suspend fun setGridDimensions(columns: Int, rows: Int) = update {
         it[Keys.GRID_COLUMNS] = HomeGridPolicy.clampColumns(columns)
         it[Keys.GRID_ROWS] = HomeGridPolicy.clampRows(rows)
@@ -300,6 +303,7 @@ class LauncherPreferences @Inject constructor(
         prefs[Keys.SHOW_FOCUS_PAGE] = newSettings.showFocusPage
         prefs[Keys.SHOW_HOME_ADD_BUTTON] = newSettings.showHomeAddButton
         prefs[Keys.PAGE_LAYOUT_MODES] = encodePageLayoutModes(newSettings.pageLayoutModes)
+        prefs[Keys.ACCENT_COLOR_HEX] = newSettings.accentColorHex
     }
 
     private fun mapSettings(prefs: Preferences): LauncherSettings {
@@ -352,7 +356,8 @@ class LauncherPreferences @Inject constructor(
             favoriteThemeIds = prefs[Keys.FAVORITE_THEME_IDS]?.sorted() ?: d.favoriteThemeIds,
             showFocusPage = prefs[Keys.SHOW_FOCUS_PAGE] ?: d.showFocusPage,
             showHomeAddButton = prefs[Keys.SHOW_HOME_ADD_BUTTON] ?: d.showHomeAddButton,
-            pageLayoutModes = decodePageLayoutModes(prefs[Keys.PAGE_LAYOUT_MODES])
+            pageLayoutModes = decodePageLayoutModes(prefs[Keys.PAGE_LAYOUT_MODES]),
+            accentColorHex = prefs[Keys.ACCENT_COLOR_HEX] ?: d.accentColorHex
         )
     }
 

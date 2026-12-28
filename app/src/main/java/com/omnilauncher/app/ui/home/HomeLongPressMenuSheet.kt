@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import com.omnilauncher.app.core.layout.HomeGridPolicy
 import com.omnilauncher.app.data.prefs.LauncherPreferences
 import com.omnilauncher.app.data.prefs.LauncherSettings
+import com.omnilauncher.app.themeengine.AccentColorPickerSection
 import com.omnilauncher.app.ui.design.LocalOmniTokens
 import com.omnilauncher.app.ui.design.components.OmniFilterChip
 import com.omnilauncher.app.ui.design.components.OmniIconButton
@@ -53,6 +54,7 @@ fun HomeLongPressMenuSheet(
     onSetHomeLayoutMode: (String) -> Unit,
     onSetPageLayoutMode: (String) -> Unit = onSetHomeLayoutMode,
     onSetShowHomeAddButton: (Boolean) -> Unit = {},
+    onSelectAccentColor: (String) -> Unit = {},
     onToggleEditMode: () -> Unit,
     onManagePageApps: () -> Unit,
     onAddWidget: () -> Unit,
@@ -95,6 +97,13 @@ fun HomeLongPressMenuSheet(
                 text = "Home Screen · Page ${pageIndex + 1}",
                 style = tokens.typography.headlineSmall,
                 color = tokens.colors.textPrimary
+            )
+
+            // Instant Accent Color & Tonal Palette Switcher
+            AccentColorPickerSection(
+                selectedHex = settings.accentColorHex,
+                onSelectHex = onSelectAccentColor,
+                showTokenPreview = false
             )
 
             // 1. Per-Page Layout Mode Selector (all 5 modes available per Home page)

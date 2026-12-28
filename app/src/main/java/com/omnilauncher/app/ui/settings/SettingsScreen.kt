@@ -32,6 +32,7 @@ import com.omnilauncher.app.BuildConfig
 import com.omnilauncher.app.core.layout.HomeGridPolicy
 import com.omnilauncher.app.data.prefs.LauncherPreferences
 import com.omnilauncher.app.data.prefs.LauncherSettings
+import com.omnilauncher.app.themeengine.AccentColorPickerSection
 import com.omnilauncher.app.themeengine.ThemePackConfig
 import com.omnilauncher.app.themeengine.rememberThemeThumbnail
 import com.omnilauncher.app.ui.design.*
@@ -263,6 +264,15 @@ fun SettingsScreen(
                 item {
                     OmniSectionHeader(title = "Appearance")
                     OmniCard(variant = OmniCardVariant.Flat, contentPadding = PaddingValues(0.dp)) {
+                        AccentColorPickerSection(
+                            selectedHex = settings.accentColorHex,
+                            onSelectHex = { hex ->
+                                onUpdateSettings(settings.copy(accentColorHex = hex, dynamicMaterialYou = false))
+                            },
+                            showTokenPreview = true,
+                            modifier = Modifier.padding(OmniSpacing.md)
+                        )
+                        HorizontalDivider(color = colors.divider)
                         OmniPreferenceRow(
                             icon = Icons.Rounded.Palette,
                             title = "Theme Hub",

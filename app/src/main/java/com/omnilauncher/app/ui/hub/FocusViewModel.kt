@@ -157,6 +157,13 @@ class FocusViewModel @Inject constructor(
         permissionStatusRepository.refresh()
     }
 
+    fun selectDefaultDuration(durationMinutes: Int) {
+        val clamped = durationMinutes.coerceIn(1, 180)
+        viewModelScope.launch {
+            launcherPreferences.updateSettings { it.copy(focusDefaultMinutes = clamped) }
+        }
+    }
+
     fun startFocusSession(durationMinutes: Int = uiState.value.settings.focusDefaultMinutes) {
         viewModelScope.launch {
             focusRepository.startSession(durationMinutes)

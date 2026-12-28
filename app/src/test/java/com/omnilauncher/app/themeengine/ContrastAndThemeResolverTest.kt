@@ -79,4 +79,27 @@ class ContrastAndThemeResolverTest {
         assertFalse(eco.tokens.useBlur)
         assertFalse(eco.tokens.liveBackgroundAllowed)
     }
+
+    @Test
+    fun tonalColorSystemMatchesSlateTealSpecAndWcagForAllPresets() {
+        val slateTeal = TonalColorSystem.generate(Color(0xFFA8E6CF), isDark = true)
+        assertTrue(slateTeal.surface == Color(0xFF0E1315))
+        assertTrue(slateTeal.low == Color(0xFF141B1E))
+        assertTrue(slateTeal.container == Color(0xFF1B2428))
+        assertTrue(slateTeal.high == Color(0xFF232E33))
+        assertTrue(slateTeal.primary == Color(0xFFA8E6CF))
+        assertTrue(slateTeal.onPrimary == Color(0xFF0A261D))
+        assertTrue(slateTeal.textHigh == Color(0xFFE6EEEC))
+        assertTrue(slateTeal.textMuted == Color(0xFF9AA8A5))
+
+        for (preset in TonalColorSystem.PRESETS) {
+            val dark = TonalColorSystem.generate(preset.color, isDark = true)
+            assertTrue(Contrast.ratio(dark.primary, dark.container) >= Contrast.MIN_TEXT_RATIO)
+            assertTrue(Contrast.ratio(dark.onPrimary, dark.primary) >= Contrast.MIN_TEXT_RATIO)
+
+            val light = TonalColorSystem.generate(preset.color, isDark = false)
+            assertTrue(Contrast.ratio(light.primary, light.container) >= Contrast.MIN_TEXT_RATIO)
+            assertTrue(Contrast.ratio(light.onPrimary, light.primary) >= Contrast.MIN_TEXT_RATIO)
+        }
+    }
 }

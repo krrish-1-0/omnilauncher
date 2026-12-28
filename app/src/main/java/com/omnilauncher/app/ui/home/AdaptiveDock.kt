@@ -85,13 +85,13 @@ fun AdaptiveDock(
                     .background(tokens.colors.textSecondary.copy(alpha = 0.34f))
                     .clickable(role = Role.Button, onClick = onOpenDrawer)
             )
-            // Sculpted Liquid Glass Universal Search Capsule with tactile press feedback
+            // Zero-Scroll Tonal Dark Universal Search Capsule
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 50.dp)
                     .omniGlassSurface(shape = CircleShape, strong = true, borderWidth = 1.dp)
-                    .padding(start = 10.dp, end = 4.dp),
+                    .padding(start = 14.dp, end = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
@@ -99,26 +99,18 @@ fun AdaptiveDock(
                         .weight(1f)
                         .heightIn(min = tokens.dimens.minTouchTarget)
                         .omniPressScale(0.98f, onClick = onOpenSearch)
-                        .semantics { contentDescription = "Search apps, contacts, math, and actions" },
+                        .semantics { contentDescription = "Search apps, math, units, and actions" },
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clip(CircleShape)
-                            .background(tokens.colors.accent.copy(alpha = 0.16f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Search,
-                            contentDescription = null,
-                            tint = tokens.colors.accent,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Rounded.Search,
+                        contentDescription = null,
+                        tint = tokens.colors.textSecondary,
+                        modifier = Modifier.size(19.dp)
+                    )
                     Spacer(Modifier.width(10.dp))
                     Text(
-                        text = "Search apps, contacts, math…",
+                        text = "Search apps, math, units…",
                         style = tokens.typography.bodyMedium.copy(letterSpacing = 0.15.sp),
                         color = tokens.colors.textSecondary,
                         maxLines = 1,
@@ -126,20 +118,12 @@ fun AdaptiveDock(
                     )
                 }
                 OmniIconButton(
-                    icon = Icons.Rounded.Tune,
-                    contentDescription = "Open quick controls",
-                    onClick = onOpenQuickControls,
-                    tint = tokens.colors.textSecondary,
-                    tonal = false,
-                    iconSize = 19.dp
-                )
-                OmniIconButton(
-                    icon = Icons.Rounded.Apps,
+                    icon = Icons.Rounded.GridView,
                     contentDescription = "Open all apps drawer",
                     onClick = onOpenDrawer,
-                    tint = tokens.colors.accent,
+                    tint = tokens.colors.textSecondary,
                     tonal = false,
-                    iconSize = 21.dp
+                    iconSize = 20.dp
                 )
             }
         }

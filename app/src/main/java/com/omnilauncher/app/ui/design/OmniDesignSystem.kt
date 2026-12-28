@@ -84,8 +84,8 @@ object OmniShapes {
 
 val LocalOmniColors = staticCompositionLocalOf {
     darkOmniColorTokens(
-        accentPrimary = Color(0xFFE6C79C),
-        accentSecondary = Color(0xFFDF7A5E)
+        accentPrimary = Color(0xFFA8E6CF),
+        accentSecondary = Color(0xFF7FD4B8)
     )
 }
 
@@ -93,23 +93,23 @@ val LocalReducedMotion = staticCompositionLocalOf { false }
 
 fun darkOmniColorTokens(accentPrimary: Color, accentSecondary: Color): OmniColorTokens = OmniColorTokens(
     isDark = true,
-    background = Color(0xFF0B0B0C),
-    surface = Color(0xFF17171A),
-    surfaceElevated = Color(0xFF212024),
-    surfaceSelected = accentPrimary.copy(alpha = 0.16f),
-    textPrimary = Color(0xFFF5F2EC),
-    textSecondary = Color(0xFFADA79E),
-    textTertiary = Color(0xFF7A756D),
+    background = Color(0xFF0E1315),
+    surface = Color(0xFF1B2428),
+    surfaceElevated = Color(0xFF232E33),
+    surfaceSelected = accentPrimary.copy(alpha = 0.18f),
+    textPrimary = Color(0xFFE6EEEC),
+    textSecondary = Color(0xFF9AA8A5),
+    textTertiary = Color(0xFF6B7B78),
     accentPrimary = accentPrimary,
     accentSecondary = accentSecondary,
-    success = Color(0xFF6FCF97),
-    warning = Color(0xFFE6B566),
-    error = Color(0xFFE56B6F),
-    info = Color(0xFFD4A373),
-    outline = Color(0x22F5F2EC),
-    divider = Color(0x12F5F2EC),
+    success = Color(0xFF81DFB2),
+    warning = Color(0xFFE8C178),
+    error = Color(0xFFEB7A7E),
+    info = accentPrimary,
+    outline = Color(0x1FE6EEEC),
+    divider = Color(0x14E6EEEC),
     focusRing = accentPrimary,
-    scrim = Color(0xA6000000)
+    scrim = Color(0xA6070B0C)
 )
 
 fun lightOmniColorTokens(accentPrimary: Color, accentSecondary: Color): OmniColorTokens = OmniColorTokens(
