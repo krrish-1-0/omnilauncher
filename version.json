@@ -1,6 +1,6 @@
 {
-  "latest_version": 13,
-  "version_name": "7.1.5",
-  "apk_url": "https://github.com/krrish-1-0/omnilauncher/releases/download/v7.1.5/OmniLauncher.apk",
-  "changelog": "OmniLauncher v7.1.5: Polish Light/Dark mode contrast in Quick Action Menu and folder tiles"
+  "latest_version": 14,
+  "version_name": "7.1.6",
+  "apk_url": "https://github.com/krrish-1-0/omnilauncher/releases/download/v7.1.6/OmniLauncher.apk",
+  "changelog": "OmniLauncher v7.1.6: Redesign UI/UX to Material 3 Tonal Dark & Adaptive Harmony with Zero-Scroll Home, Unified Focus, No-Scroll Drawer, and live accent color picker"
 }
