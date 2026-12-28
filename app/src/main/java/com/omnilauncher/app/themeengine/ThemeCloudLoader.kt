@@ -71,8 +71,15 @@ class ThemeCloudLoader @Inject constructor(
     }
 
     suspend fun saveThemePackToCache(config: ThemePackConfig): File = withContext(Dispatchers.IO) {
-        val safeId = config.themeId.replace(Regex("[^a-zA-Z0-9._-]"), "_")
-        File(themesCacheDir, "$safeId.json").apply { writeText(json.encodeToString(config)) }
+        val safeId = config.themeId.replace(Regex("[^a-zA-Z0-9._-]"), "_").ifBlank { "theme_${System.currentTimeMillis()}" }
+        val target = File(themesCacheDir, "$safeId.json")
+        val tmp = File(themesCacheDir, "$safeId.json.tmp")
+        tmp.writeText(json.encodeToString(config))
+        if (!tmp.renameTo(target)) {
+            target.writeText(tmp.readText())
+            tmp.delete()
+        }
+        target
     }
 
     suspend fun loadAllAvailableThemes(): List<ThemePackConfig> {
@@ -127,77 +134,46 @@ class ThemeCloudLoader @Inject constructor(
         }
 
     private fun performHttpGet(urlString: String): String {
-        val conn = (URL(urlString).openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            connectTimeout = 8_000
-            readTimeout = 8_000
-            setRequestProperty("Accept", "application/json")
+        require(isValidHttpsUrl(urlString)) { "Only HTTPS URLs are permitted for theme downloads." }
+        var currentUrl = urlString.trim()
+        repeat(MAX_REDIRECTS) {
+            val conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 8_000
+                readTimeout = 8_000
+                instanceFollowRedirects = false
+                setRequestProperty("Accept", "application/json")
+            }
+            try {
+                val code = conn.responseCode
+                if (code in 300..399) {
+                    val location = conn.getHeaderField("Location")
+                        ?: error("Redirect ($code) missing Location header")
+                    val resolved = URL(URL(currentUrl), location).toString()
+                    require(isValidHttpsUrl(resolved)) { "Blocked non-HTTPS redirect target." }
+                    currentUrl = resolved
+                } else if (code in 200..299) {
+                    val buffer = ByteArray(8 * 1024)
+                    val out = java.io.ByteArrayOutputStream()
+                    var total = 0
+                    conn.inputStream.use { input ->
+                        while (true) {
+                            val read = input.read(buffer)
+                            if (read == -1) break
+                            total += read
+                            if (total > MAX_THEME_JSON_BYTES) error("Theme payload exceeded size limit.")
+                            out.write(buffer, 0, read)
+                        }
+                    }
+                    return out.toString(Charsets.UTF_8.name())
+                } else {
+                    error("HTTP $code")
+                }
+            } finally {
+                conn.disconnect()
+            }
         }
-        return try {
-            if (conn.responseCode !in 200..299) error("HTTP ${conn.responseCode}")
-            conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-        } finally {
-            conn.disconnect()
-        }
-    }
-
-    private fun t3d(
-        id: String,
-        name: String,
-        category: String,
-        isDark: Boolean,
-        primary: String,
-        secondary: String,
-        bg: String,
-        shader: AnimatedBgType,
-        clockStyle: String,
-        iconShape: String,
-        dockStyle: String,
-        speed: Float = 0.9f
-    ): ThemePackConfig {
-        val surface = if (isDark) "#2B0F172A" else "#CCF8FAFC"
-        val textPrimary = if (isDark) "#F8FAFC" else "#0F172A"
-        val textSecondary = if (isDark) "#94A3B8" else "#475569"
-        val borderGlow = if (isDark) "#55${primary.removePrefix("#")}" else "#44${primary.removePrefix("#")}"
-        return ThemePackConfig(
-            themeId = id,
-            name = name,
-            category = category,
-            isDark = isDark,
-            layoutPreset = "CLASSIC_GRID",
-            dockStyle = dockStyle,
-            colors = ThemeColors(
-                background = bg,
-                surfaceGlass = surface,
-                primaryAccent = primary,
-                secondaryAccent = secondary,
-                textPrimary = textPrimary,
-                textSecondary = textSecondary,
-                borderGlow = borderGlow
-            ),
-            typography = ThemeTypography(
-                clockFont = when (category) {
-                    "LUXURY", "NATURE" -> "serif_semibold"
-                    "CYBERPUNK" -> "orbitron_bold"
-                    else -> "inter_medium"
-                },
-                bodyFont = "inter_medium",
-                clockStyle = clockStyle
-            ),
-            icons = ThemeIcons(
-                shapeMask = iconShape,
-                borderWidthDp = 0.85f,
-                tintMode = if (category == "MINIMAL" && !isDark) "MONOCHROME" else "NONE",
-                showLabels = true
-            ),
-            backgroundEffect = ThemeBackgroundEffect(
-                type = "AGSL_3D_SHADER",
-                assetName = id,
-                interactiveParticles = true,
-                animatedBgType = shader.name,
-                animationSpeed = speed
-            )
-        )
+        error("Too many redirects while fetching theme.")
     }
 
     /**
@@ -219,5 +195,16 @@ class ThemeCloudLoader @Inject constructor(
         const val ASSETS_THEMES_DIR = "themes"
         const val CATALOG_ASSET = "theme_catalog.json"
         const val DEFAULT_CATALOG_URL = "https://raw.githubusercontent.com/omnilauncher/themes/main/catalog.json"
+        private const val MAX_REDIRECTS = 5
+        private const val MAX_THEME_JSON_BYTES = 2 * 1024 * 1024
+
+        fun isValidHttpsUrl(url: String): Boolean {
+            val trimmed = url.trim()
+            if (!trimmed.startsWith("https://", ignoreCase = true)) return false
+            return runCatching {
+                val parsed = URL(trimmed)
+                parsed.protocol.equals("https", ignoreCase = true) && !parsed.host.isNullOrBlank()
+            }.getOrDefault(false)
+        }
     }
 }

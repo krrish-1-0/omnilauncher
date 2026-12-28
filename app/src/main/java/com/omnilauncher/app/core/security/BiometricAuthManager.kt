@@ -71,7 +71,7 @@ class BiometricAuthManager @Inject constructor(
             BiometricCapability.UNKNOWN ->
                 ActionResult.Failed("Unable to verify device authentication capability.")
             BiometricCapability.AVAILABLE -> suspendCancellableCoroutine { cont ->
-                authenticate(
+                val prompt = startAuthenticate(
                     activity = activity,
                     title = title,
                     subtitle = subtitle,
@@ -79,6 +79,9 @@ class BiometricAuthManager @Inject constructor(
                     onCancelled = { if (cont.isActive) cont.resume(ActionResult.Cancelled) },
                     onError = { msg -> if (cont.isActive) cont.resume(ActionResult.Failed(msg)) }
                 )
+                cont.invokeOnCancellation {
+                    runCatching { prompt?.cancelAuthentication() }
+                }
             }
         }
     }
@@ -91,6 +94,21 @@ class BiometricAuthManager @Inject constructor(
         onError: (String) -> Unit = {},
         onCancelled: () -> Unit = {}
     ) {
+        startAuthenticate(activity, title, subtitle, onSuccess, onError, onCancelled)
+    }
+
+    private fun startAuthenticate(
+        activity: FragmentActivity,
+        title: String,
+        subtitle: String,
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit,
+        onCancelled: () -> Unit
+    ): BiometricPrompt? {
+        if (activity.isFinishing || activity.isDestroyed) {
+            onError("Authentication host is no longer active.")
+            return null
+        }
         val capability = checkCapability()
         if (capability != BiometricCapability.AVAILABLE) {
             val message = when (capability) {
@@ -100,7 +118,7 @@ class BiometricAuthManager @Inject constructor(
                 else -> "Authentication is unavailable right now."
             }
             onError(message)
-            return
+            return null
         }
 
         val executor = ContextCompat.getMainExecutor(activity)
@@ -131,7 +149,12 @@ class BiometricAuthManager @Inject constructor(
             @Suppress("DEPRECATION")
             builder.setDeviceCredentialAllowed(true)
         }
-        runCatching { prompt.authenticate(builder.build()) }
-            .onFailure { onError(it.message ?: "Authentication error") }
+        return runCatching {
+            prompt.authenticate(builder.build())
+            prompt
+        }.getOrElse {
+            onError(it.message ?: "Authentication error")
+            null
+        }
     }
 }

@@ -57,21 +57,21 @@ import javax.inject.Singleton
 class WidgetManagerHelper @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
-    val appWidgetManager: AppWidgetManager = AppWidgetManager.getInstance(context)
+    val appWidgetManager: AppWidgetManager? = runCatching { AppWidgetManager.getInstance(context) }.getOrNull()
     val appWidgetHost: LauncherAppWidgetHost = LauncherAppWidgetHost(context)
 
     fun startListening() = appWidgetHost.startListeningSafely()
     fun stopListening() = appWidgetHost.stopListeningSafely()
-    fun allocateAppWidgetId(): Int = appWidgetHost.allocateAppWidgetId()
+    fun allocateAppWidgetId(): Int = runCatching { appWidgetHost.allocateAppWidgetId() }.getOrDefault(AppWidgetManager.INVALID_APPWIDGET_ID)
     fun deleteAppWidgetId(appWidgetId: Int) = appWidgetHost.deleteWidgetIdSafely(appWidgetId)
 
     fun getWidgetInfo(appWidgetId: Int): AppWidgetProviderInfo? {
         if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) return null
-        return appWidgetManager.getAppWidgetInfo(appWidgetId)
+        return runCatching { appWidgetManager?.getAppWidgetInfo(appWidgetId) }.getOrNull()
     }
 
     fun bindWidgetIfAllowed(appWidgetId: Int, provider: ComponentName): Boolean =
-        runCatching { appWidgetManager.bindAppWidgetIdIfAllowed(appWidgetId, provider) }.getOrDefault(false)
+        runCatching { appWidgetManager?.bindAppWidgetIdIfAllowed(appWidgetId, provider) == true }.getOrDefault(false)
 
     fun createBindIntent(appWidgetId: Int, provider: ComponentName): Intent =
         Intent(AppWidgetManager.ACTION_APPWIDGET_BIND).apply {
@@ -89,19 +89,24 @@ class WidgetManagerHelper @Inject constructor(
     fun updateWidgetSize(hostView: LauncherAppWidgetHostView, widthDp: Int, heightDp: Int) {
         val safeW = widthDp.coerceAtLeast(1)
         val safeH = heightDp.coerceAtLeast(1)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            hostView.updateAppWidgetSize(Bundle(), listOf(SizeF(safeW.toFloat(), safeH.toFloat())))
-        } else {
-            @Suppress("DEPRECATION")
-            hostView.updateAppWidgetSize(null, safeW, safeH, safeW, safeH)
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                hostView.updateAppWidgetSize(Bundle(), listOf(SizeF(safeW.toFloat(), safeH.toFloat())))
+            } else {
+                @Suppress("DEPRECATION")
+                hostView.updateAppWidgetSize(null, safeW, safeH, safeW, safeH)
+            }
         }
     }
 
     fun createHostView(appWidgetId: Int, activityContext: Context = context): LauncherAppWidgetHostView? {
         val info = getWidgetInfo(appWidgetId) ?: return null
-        val view = appWidgetHost.createView(activityContext, appWidgetId, info) as LauncherAppWidgetHostView
-        view.setAppWidget(appWidgetId, info)
-        return view
+        return runCatching {
+            val view = appWidgetHost.createView(activityContext, appWidgetId, info) as? LauncherAppWidgetHostView
+                ?: return@runCatching null
+            view.setAppWidget(appWidgetId, info)
+            view
+        }.getOrNull()
     }
 }
 

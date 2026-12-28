@@ -25,9 +25,12 @@ object MathEvaluator {
     private val percentOfRegex = Regex("""^\s*([0-9]+(?:\.[0-9]+)?)\s*%\s*(of|off)\s*([0-9]+(?:\.[0-9]+)?)\s*$""", RegexOption.IGNORE_CASE)
     private val unitRegex = Regex("""^\s*(-?[0-9]+(?:\.[0-9]+)?)\s*([a-zA-Z°/]+)\s+(?:to|in)\s+([a-zA-Z°/]+)\s*$""", RegexOption.IGNORE_CASE)
 
+    private const val MAX_INPUT_LENGTH = 200
+    private const val MAX_RECURSION_DEPTH = 48
+
     fun evaluate(input: String): String? {
         val trimmed = input.trim()
-        if (trimmed.length < 2) return null
+        if (trimmed.length < 2 || trimmed.length > MAX_INPUT_LENGTH) return null
 
         // 1. Percentage shortcuts ("15% of 2400", "20% off 1500")
         percentOfRegex.matchEntire(trimmed)?.let { m ->
@@ -80,6 +83,8 @@ object MathEvaluator {
         if (from in setOf("f", "fahrenheit") && to in setOf("c", "celsius")) return ((v - 32.0) * 5.0 / 9.0) to "°C"
         if (from in setOf("c", "celsius") && to in setOf("k", "kelvin")) return (v + 273.15) to "K"
         if (from in setOf("k", "kelvin") && to in setOf("c", "celsius")) return (v - 273.15) to "°C"
+        if (from in setOf("f", "fahrenheit") && to in setOf("k", "kelvin")) return ((v - 32.0) * 5.0 / 9.0 + 273.15) to "K"
+        if (from in setOf("k", "kelvin") && to in setOf("f", "fahrenheit")) return ((v - 273.15) * 9.0 / 5.0 + 32.0) to "°F"
 
         // Linear conversion groups (factor to base unit)
         val groups = listOf(
@@ -124,6 +129,16 @@ object MathEvaluator {
 
     private class ExprParser(private val s: String) {
         private var pos = 0
+        private var depth = 0
+
+        private inline fun <T> withDepth(block: () -> T): T {
+            if (++depth > MAX_RECURSION_DEPTH) error("Expression too deeply nested")
+            return try {
+                block()
+            } finally {
+                depth--
+            }
+        }
 
         fun isAtEnd(): Boolean {
             skipSpaces()
@@ -134,16 +149,18 @@ object MathEvaluator {
             while (pos < s.length && s[pos].isWhitespace()) pos++
         }
 
-        fun parseExpression(): Double {
+        fun parseExpression(): Double = withDepth {
             var x = parseTerm()
             while (true) {
                 skipSpaces()
                 x = when {
                     match('+') -> x + parseTerm()
                     match('-') -> x - parseTerm()
-                    else -> return x
+                    else -> return@withDepth x
                 }
             }
+            @Suppress("UNREACHABLE_CODE")
+            x
         }
 
         private fun parseTerm(): Double {
@@ -159,40 +176,40 @@ object MathEvaluator {
             }
         }
 
-        private fun parsePower(): Double {
+        private fun parsePower(): Double = withDepth {
             val base = parseUnary()
             skipSpaces()
-            return if (match('^')) base.pow(parsePower()) else base
+            if (match('^')) base.pow(parsePower()) else base
         }
 
-        private fun parseUnary(): Double {
+        private fun parseUnary(): Double = withDepth {
             skipSpaces()
-            return when {
+            when {
                 match('+') -> parseUnary()
                 match('-') -> -parseUnary()
                 else -> parsePrimary()
             }
         }
 
-        private fun parsePrimary(): Double {
+        private fun parsePrimary(): Double = withDepth {
             skipSpaces()
             if (match('(')) {
                 val x = parseExpression()
                 if (!match(')')) error("Missing ')'")
-                return x
+                return@withDepth x
             }
             val start = pos
             if (pos < s.length && (s[pos].isDigit() || s[pos] == '.')) {
                 while (pos < s.length && (s[pos].isDigit() || s[pos] == '.')) pos++
-                return s.substring(start, pos).toDouble()
+                return@withDepth s.substring(start, pos).toDouble()
             }
             if (pos < s.length && s[pos].isLetter()) {
                 while (pos < s.length && s[pos].isLetter()) pos++
                 val name = s.substring(start, pos).lowercase()
-                if (name == "pi") return Math.PI
-                if (name == "e") return Math.E
+                if (name == "pi") return@withDepth Math.PI
+                if (name == "e") return@withDepth Math.E
                 val arg = parsePrimary()
-                return when (name) {
+                return@withDepth when (name) {
                     "sqrt" -> sqrt(arg)
                     "sin" -> sin(Math.toRadians(arg))
                     "cos" -> cos(Math.toRadians(arg))

@@ -95,7 +95,12 @@ class IconCache @Inject constructor(
     suspend fun saveCustomIcon(appKey: String, bitmap: Bitmap): String = withContext(Dispatchers.IO) {
         val safe = appKey.replace(Regex("[^a-zA-Z0-9._-]"), "_")
         val file = File(customIconsDir, "$safe.png")
-        FileOutputStream(file).use { out -> bitmap.compress(Bitmap.CompressFormat.PNG, 100, out) }
+        val tmp = File(customIconsDir, "$safe.png.tmp")
+        FileOutputStream(tmp).use { out -> bitmap.compress(Bitmap.CompressFormat.PNG, 100, out) }
+        if (!tmp.renameTo(file)) {
+            tmp.copyTo(file, overwrite = true)
+            tmp.delete()
+        }
         invalidateForKey(appKey)
         file.absolutePath
     }
@@ -173,11 +178,30 @@ class IconCache @Inject constructor(
         if (path.isNullOrBlank()) return null
         val file = File(path)
         if (!file.exists() || !file.canRead()) return null
+        val safeTarget = targetSizePx.coerceIn(1, 256)
         return runCatching {
-            val raw = BitmapFactory.decodeFile(file.absolutePath) ?: return null
-            if (raw.width > targetSizePx || raw.height > targetSizePx) {
-                Bitmap.createScaledBitmap(raw, targetSizePx, targetSizePx, true)
-            } else raw
+            val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(file.absolutePath, boundsOpts)
+            if (boundsOpts.outWidth <= 0 || boundsOpts.outHeight <= 0) return null
+
+            var sampleSize = 1
+            while ((boundsOpts.outWidth / sampleSize) >= safeTarget * 2 &&
+                (boundsOpts.outHeight / sampleSize) >= safeTarget * 2
+            ) {
+                sampleSize *= 2
+            }
+            val decodeOpts = BitmapFactory.Options().apply {
+                inSampleSize = sampleSize
+                inPreferredConfig = Bitmap.Config.ARGB_8888
+            }
+            val raw = BitmapFactory.decodeFile(file.absolutePath, decodeOpts) ?: return null
+            if (raw.width > safeTarget || raw.height > safeTarget) {
+                val scaled = Bitmap.createScaledBitmap(raw, safeTarget, safeTarget, true)
+                if (scaled !== raw && !raw.isRecycled) raw.recycle()
+                scaled
+            } else {
+                raw
+            }
         }.getOrNull()
     }
 
@@ -211,7 +235,7 @@ class IconCache @Inject constructor(
                 bmp.width == safeSize && bmp.height == safeSize &&
                 bmp.config != Bitmap.Config.HARDWARE
             ) {
-                return bmp.copy(Bitmap.Config.ARGB_8888, false)
+                bmp.copy(Bitmap.Config.ARGB_8888, false)?.let { return it }
             }
         }
         val bitmap = Bitmap.createBitmap(safeSize, safeSize, Bitmap.Config.ARGB_8888)

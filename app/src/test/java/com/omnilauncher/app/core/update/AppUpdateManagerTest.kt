@@ -64,6 +64,15 @@ class AppUpdateManagerTest {
     fun isConfiguredManifestUrl_checksNonEmptyHttps() {
         assertFalse(AppUpdateManager.isConfiguredManifestUrl(""))
         assertFalse(AppUpdateManager.isConfiguredManifestUrl(insecureApkUrl))
+        assertFalse(AppUpdateManager.isConfiguredManifestUrl("https:///missing-host"))
+        assertFalse(AppUpdateManager.isConfiguredManifestUrl("https:// "))
         assertTrue(AppUpdateManager.isConfiguredManifestUrl(sampleManifestUrl))
+    }
+
+    @Test
+    fun hasApkZipHeader_validatesPkZipMagicBytes() {
+        assertTrue(AppUpdateManager.hasApkZipHeader(byteArrayOf(0x50, 0x4B, 0x03, 0x04, 0x14)))
+        assertFalse(AppUpdateManager.hasApkZipHeader("<html>404</html>".toByteArray()))
+        assertFalse(AppUpdateManager.hasApkZipHeader(byteArrayOf(0x50, 0x4B)))
     }
 }

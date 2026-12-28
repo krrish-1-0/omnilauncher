@@ -59,12 +59,14 @@ class LauncherAppsManager @Inject constructor(
     private val _shortcutsByPackage = MutableStateFlow<Map<String, List<ShortcutInfo>>>(emptyMap())
     val shortcutsByPackage: StateFlow<Map<String, List<ShortcutInfo>>> = _shortcutsByPackage.asStateFlow()
 
+    private var refreshJob: kotlinx.coroutines.Job? = null
+
     private val launcherCallback = object : LauncherApps.Callback() {
-        override fun onPackageRemoved(packageName: String, user: UserHandle) = refreshApps()
-        override fun onPackageAdded(packageName: String, user: UserHandle) = refreshApps()
-        override fun onPackageChanged(packageName: String, user: UserHandle) = refreshApps()
-        override fun onPackagesAvailable(packageNames: Array<out String>, user: UserHandle, replacing: Boolean) = refreshApps()
-        override fun onPackagesUnavailable(packageNames: Array<out String>, user: UserHandle, replacing: Boolean) = refreshApps()
+        override fun onPackageRemoved(packageName: String, user: UserHandle) = refreshApps(debounced = true)
+        override fun onPackageAdded(packageName: String, user: UserHandle) = refreshApps(debounced = true)
+        override fun onPackageChanged(packageName: String, user: UserHandle) = refreshApps(debounced = true)
+        override fun onPackagesAvailable(packageNames: Array<out String>, user: UserHandle, replacing: Boolean) = refreshApps(debounced = true)
+        override fun onPackagesUnavailable(packageNames: Array<out String>, user: UserHandle, replacing: Boolean) = refreshApps(debounced = true)
         override fun onShortcutsChanged(packageName: String, shortcuts: MutableList<ShortcutInfo>, user: UserHandle) {
             _shortcutsByPackage.value = _shortcutsByPackage.value + (packageName to shortcuts.filter { it.isEnabled })
         }
@@ -72,11 +74,13 @@ class LauncherAppsManager @Inject constructor(
 
     init {
         runCatching { launcherApps.registerCallback(launcherCallback, mainHandler) }
-        refreshApps()
+        refreshApps(debounced = false)
     }
 
-    fun refreshApps() {
-        scope.launch {
+    fun refreshApps(debounced: Boolean = false) {
+        refreshJob?.cancel()
+        refreshJob = scope.launch {
+            if (debounced) kotlinx.coroutines.delay(120L)
             val profiles = userManager.userProfiles.ifEmpty { listOf(Process.myUserHandle()) }
             val result = ArrayList<InstalledAppRaw>()
             val nextCache = HashMap<String, LauncherActivityInfo>()
@@ -102,8 +106,8 @@ class LauncherAppsManager @Inject constructor(
                 }
             }
             result.sortBy { it.label.lowercase(Locale.ROOT) }
-            activityInfoCache.clear()
             activityInfoCache.putAll(nextCache)
+            activityInfoCache.keys.retainAll(nextCache.keys)
             _installedApps.value = result
         }
     }
@@ -157,19 +161,23 @@ class LauncherAppsManager @Inject constructor(
     }
 
     fun openAppInfo(packageName: String) {
-        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-            data = Uri.fromParts("package", packageName, null)
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching {
+            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                data = Uri.fromParts("package", packageName, null)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
         }
-        context.startActivity(intent)
     }
 
     fun uninstallApp(packageName: String) {
-        val intent = Intent(Intent.ACTION_DELETE).apply {
-            data = Uri.fromParts("package", packageName, null)
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching {
+            val intent = Intent(Intent.ACTION_DELETE).apply {
+                data = Uri.fromParts("package", packageName, null)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
         }
-        context.startActivity(intent)
     }
 
     private fun categorizeApp(appInfo: ApplicationInfo, packageName: String, label: String): AppCategory {

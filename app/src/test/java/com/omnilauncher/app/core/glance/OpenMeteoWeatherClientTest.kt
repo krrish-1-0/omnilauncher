@@ -56,4 +56,22 @@ class OpenMeteoWeatherClientTest {
         assertEquals(1, cities.size)
         assertEquals("Vadodara, Gujarat, India", cities.first().displayLabel)
     }
+
+    @Test
+    fun roundsForecastTemperatureAndWindAccurately() {
+        val sampleJson = """
+            {
+              "current": {
+                "temperature_2m": 29.6,
+                "is_day": 0,
+                "weather_code": 0,
+                "wind_speed_10m": 14.8
+              }
+            }
+        """.trimIndent()
+        val snap = OpenMeteoWeatherClient.parseForecastJson(sampleJson, "Karjan", 123456789L)
+        assertEquals(30, snap.tempC)
+        assertEquals(15, snap.windKmh)
+        assertEquals("Clear", snap.condition)
+    }
 }

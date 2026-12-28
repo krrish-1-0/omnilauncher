@@ -29,4 +29,18 @@ class MathEvaluatorTest {
     fun evaluatesPercentageExpressions() {
         assertEquals("25", MathEvaluator.evaluate("10% of 250"))
     }
+
+    @Test
+    fun guardsAgainstDeeplyNestedOrOverlongExpressions() {
+        val deepParens = "(".repeat(100) + "1" + ")".repeat(100)
+        assertNull(MathEvaluator.evaluate(deepParens))
+        val overlong = "1+".repeat(150) + "1"
+        assertNull(MathEvaluator.evaluate(overlong))
+    }
+
+    @Test
+    fun convertsFahrenheitAndKelvin() {
+        assertEquals("273.15 K", MathEvaluator.evaluate("32 f to k"))
+        assertEquals("32 °F", MathEvaluator.evaluate("273.15 k to f"))
+    }
 }

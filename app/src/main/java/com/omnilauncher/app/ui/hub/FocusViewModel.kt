@@ -122,18 +122,21 @@ class FocusViewModel @Inject constructor(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), FocusUiState())
 
     init {
-        // Timestamp-based ticker: only advances display; source of truth is always persisted timestamps.
+        // Battery-friendly reactive ticker: only ticks while a Focus session is actively running.
         viewModelScope.launch {
-            while (true) {
-                val now = System.currentTimeMillis()
-                tickerMs.value = now
-                val active = uiState.value.activeSession
+            focusRepository.observeActiveSession().collectLatest { active ->
+                tickerMs.value = System.currentTimeMillis()
                 if (active != null && active.status == FocusSessionEntity.STATUS_RUNNING) {
-                    if (FocusRepository.computeRemainingSeconds(active, now) <= 0) {
-                        focusRepository.completeActiveSession(now)
+                    while (true) {
+                        val now = System.currentTimeMillis()
+                        tickerMs.value = now
+                        if (FocusRepository.computeRemainingSeconds(active, now) <= 0) {
+                            focusRepository.completeActiveSession(now)
+                            break
+                        }
+                        delay(1_000L)
                     }
                 }
-                delay(1_000L)
             }
         }
 

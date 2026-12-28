@@ -254,7 +254,19 @@ class AppUpdateManager @Inject constructor(
         val cacheBustedUrl = "$url${separator}t=${System.currentTimeMillis()}"
         val connection = openFollowingRedirects(cacheBustedUrl)
         return try {
-            connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val buffer = ByteArray(8 * 1024)
+            val out = java.io.ByteArrayOutputStream()
+            var total = 0
+            connection.inputStream.use { input ->
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read == -1) break
+                    total += read
+                    if (total > MAX_MANIFEST_BYTES) error("Update manifest exceeded size limit.")
+                    out.write(buffer, 0, read)
+                }
+            }
+            out.toString(Charsets.UTF_8.name())
         } finally {
             connection.disconnect()
         }
@@ -265,20 +277,34 @@ class AppUpdateManager @Inject constructor(
         targetFile: File,
         onProgress: (Int?) -> Unit
     ) {
+        val tmpFile = File(targetFile.parentFile, "${targetFile.name}.tmp")
         val connection = openFollowingRedirects(url)
         try {
             val totalBytes = connection.contentLengthLong
+            if (totalBytes > MAX_APK_BYTES) {
+                error("APK exceeds maximum allowed size.")
+            }
             var downloadedBytes = 0L
             var lastReportedPct = -1
             val buffer = ByteArray(16 * 1024)
+            val header = ByteArray(4)
+            var headerFilled = 0
 
             connection.inputStream.use { input ->
-                FileOutputStream(targetFile).use { output ->
+                FileOutputStream(tmpFile).use { output ->
                     while (true) {
                         val read = input.read(buffer)
                         if (read == -1) break
-                        output.write(buffer, 0, read)
+                        if (headerFilled < header.size) {
+                            val copyLen = minOf(read, header.size - headerFilled)
+                            System.arraycopy(buffer, 0, header, headerFilled, copyLen)
+                            headerFilled += copyLen
+                        }
                         downloadedBytes += read
+                        if (downloadedBytes > MAX_APK_BYTES) {
+                            error("APK download exceeded maximum allowed size.")
+                        }
+                        output.write(buffer, 0, read)
                         if (totalBytes > 0L) {
                             val pct = ((downloadedBytes * 100L) / totalBytes).toInt().coerceIn(0, 100)
                             if (pct != lastReportedPct) {
@@ -294,10 +320,19 @@ class AppUpdateManager @Inject constructor(
                 }
             }
 
-            if (downloadedBytes == 0L) {
-                targetFile.delete()
-                error("Downloaded APK was empty.")
+            if (downloadedBytes == 0L || headerFilled < 4 || !hasApkZipHeader(header)) {
+                tmpFile.delete()
+                error("Downloaded file is not a valid APK archive.")
             }
+
+            if (targetFile.exists()) targetFile.delete()
+            if (!tmpFile.renameTo(targetFile)) {
+                tmpFile.copyTo(targetFile, overwrite = true)
+                tmpFile.delete()
+            }
+        } catch (t: Throwable) {
+            tmpFile.delete()
+            throw t
         } finally {
             connection.disconnect()
         }
@@ -309,6 +344,8 @@ class AppUpdateManager @Inject constructor(
         private const val CONNECT_TIMEOUT_MS = 10_000
         private const val READ_TIMEOUT_MS = 20_000
         private const val MAX_REDIRECTS = 5
+        private const val MAX_MANIFEST_BYTES = 512 * 1024
+        private const val MAX_APK_BYTES = 150L * 1024L * 1024L
         private const val AUTO_CHECK_INTERVAL_MS = 30L * 60L * 1000L
         private const val HTTPS_PREFIX = "https://"
 
@@ -323,7 +360,21 @@ class AppUpdateManager @Inject constructor(
 
         fun isValidHttpsUrl(url: String): Boolean {
             val trimmed = url.trim()
-            return trimmed.startsWith(HTTPS_PREFIX, ignoreCase = true) && trimmed.length > HTTPS_PREFIX.length
+            if (!trimmed.startsWith(HTTPS_PREFIX, ignoreCase = true) || trimmed.length <= HTTPS_PREFIX.length) {
+                return false
+            }
+            return runCatching {
+                val parsed = URL(trimmed)
+                parsed.protocol.equals("https", ignoreCase = true) && !parsed.host.isNullOrBlank()
+            }.getOrDefault(false)
+        }
+
+        fun hasApkZipHeader(bytes: ByteArray): Boolean {
+            return bytes.size >= 4 &&
+                bytes[0] == 0x50.toByte() &&
+                bytes[1] == 0x4B.toByte() &&
+                bytes[2] == 0x03.toByte() &&
+                bytes[3] == 0x04.toByte()
         }
 
         fun parseManifestJson(rawJson: String): UpdateManifest? {

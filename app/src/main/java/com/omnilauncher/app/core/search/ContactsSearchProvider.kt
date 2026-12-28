@@ -42,9 +42,13 @@ class ContactsSearchProvider @Inject constructor(
                 ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
                 ContactsContract.CommonDataKinds.Phone.NUMBER
             )
-            val selection = "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} LIKE ? OR " +
-                "${ContactsContract.CommonDataKinds.Phone.NUMBER} LIKE ?"
-            val likeArg = "%$trimmed%"
+            val selection = "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} LIKE ? ESCAPE '\\' OR " +
+                "${ContactsContract.CommonDataKinds.Phone.NUMBER} LIKE ? ESCAPE '\\'"
+            val escaped = trimmed
+                .replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_")
+            val likeArg = "%$escaped%"
 
             runCatching {
                 context.contentResolver.query(

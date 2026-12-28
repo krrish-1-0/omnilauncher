@@ -386,13 +386,7 @@ class MainActivity : FragmentActivity() {
                                         }
                                     },
                                     onPinchIn = {
-                                        biometricAuthManager.authenticate(
-                                            activity = this@MainActivity,
-                                            title = "Hidden Space",
-                                            subtitle = "Authenticate to open hidden apps",
-                                            onSuccess = { navController.navigate("hidden_space") },
-                                            onError = {}
-                                        )
+                                        navController.navigate("hidden_space")
                                     }
                                 ) {
                                     HorizontalPager(
@@ -628,13 +622,7 @@ class MainActivity : FragmentActivity() {
                                     focusSearchOnOpen = drawerFocusSearch,
                                     onOpenHiddenSpace = {
                                         drawerOpen = false
-                                        biometricAuthManager.authenticate(
-                                            activity = this@MainActivity,
-                                            title = "Hidden Space",
-                                            subtitle = "Authenticate to view hidden apps",
-                                            onSuccess = { navController.navigate("hidden_space") },
-                                            onError = {}
-                                        )
+                                        navController.navigate("hidden_space")
                                     },
                                     onOpenThemeHub = {
                                         drawerOpen = false
@@ -728,13 +716,7 @@ class MainActivity : FragmentActivity() {
                             onOpenCustomThemeCreator = { navController.navigate("theme_creator") },
                             onOpenIconStudio = { navController.navigate("icon_studio") },
                             onOpenHiddenSpace = {
-                                biometricAuthManager.authenticate(
-                                    activity = this@MainActivity,
-                                    title = "Hidden Space",
-                                    subtitle = "Authenticate to view hidden apps",
-                                    onSuccess = { navController.navigate("hidden_space") },
-                                    onError = {}
-                                )
+                                navController.navigate("hidden_space")
                             },
                             onOpenBackup = { navController.navigate("backup") },
                             onReplayTour = {

@@ -149,14 +149,20 @@ private fun CoverFolderTileContent(
                     onTap = { onTap() }
                 )
             }
-            .pointerInput(folder.folderId) {
-                var dragY = 0f
-                detectVerticalDragGestures(
-                    onDragStart = { dragY = 0f },
-                    onVerticalDrag = { _, dy -> dragY += dy },
-                    onDragEnd = { if (dragY < -40f) onSwipeUp() }
-                )
-            },
+            .then(
+                if (folder.displayMode == FolderEntity.DISPLAY_MODE_COVER) {
+                    Modifier.pointerInput(folder.folderId) {
+                        var dragY = 0f
+                        detectVerticalDragGestures(
+                            onDragStart = { dragY = 0f },
+                            onVerticalDrag = { _, dy -> dragY += dy },
+                            onDragEnd = { if (dragY < -40f) onSwipeUp() }
+                        )
+                    }
+                } else {
+                    Modifier
+                }
+            ),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(contentAlignment = Alignment.TopEnd) {
