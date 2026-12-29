@@ -16,12 +16,13 @@ object IconShapeMask {
     const val HEXAGON = "HEXAGON"
     const val SHIELD = "SHIELD"
     const val TEARDROP = "TEARDROP"
+    const val CHAMFER = "CHAMFER"
     const val OCTAGON = "OCTAGON"
     const val DIAMOND = "DIAMOND"
     const val STAR = "STAR"
     const val LEAF = "LEAF"
 
-    val ALL = listOf(CIRCLE, SQUIRCLE, ROUNDED_SQUARE, HEXAGON, SHIELD, TEARDROP, OCTAGON, DIAMOND, STAR, LEAF)
+    val ALL = listOf(SQUIRCLE, CHAMFER, CIRCLE, ROUNDED_SQUARE, HEXAGON, SHIELD, TEARDROP, OCTAGON, DIAMOND, STAR, LEAF)
 
     private fun polygonShape(sides: Int, startDeg: Double, innerRatio: Float = 0f): Shape = GenericShape { size, _ ->
         val cx = size.width / 2f
@@ -35,6 +36,21 @@ object IconShapeMask {
             val y = cy + (rr * sin(angle)).toFloat()
             if (i == 0) moveTo(x, y) else lineTo(x, y)
         }
+        close()
+    }
+
+    val ChamferShape: Shape = GenericShape { size, _ ->
+        val w = size.width
+        val h = size.height
+        val c = minOf(w, h) * 0.22f
+        moveTo(c, 0f)
+        lineTo(w - c, 0f)
+        lineTo(w, c)
+        lineTo(w, h - c)
+        lineTo(w - c, h)
+        lineTo(c, h)
+        lineTo(0f, h - c)
+        lineTo(0f, c)
         close()
     }
 
@@ -102,6 +118,7 @@ fun resolveIconShapeMask(name: String?): Shape = when (name?.uppercase()) {
     IconShapeMask.HEXAGON -> IconShapeMask.HexagonShape
     IconShapeMask.SHIELD -> IconShapeMask.ShieldShape
     IconShapeMask.TEARDROP -> IconShapeMask.TeardropShape
+    IconShapeMask.CHAMFER -> IconShapeMask.ChamferShape
     IconShapeMask.OCTAGON -> IconShapeMask.OctagonShape
     IconShapeMask.DIAMOND -> IconShapeMask.DiamondShape
     IconShapeMask.STAR -> IconShapeMask.StarShape

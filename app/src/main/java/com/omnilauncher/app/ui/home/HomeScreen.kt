@@ -94,6 +94,7 @@ fun HomeScreen(
         state.gridItemsByPage[pageIndex].orEmpty()
     }
     var showHomeMenuSheet by remember { mutableStateOf(false) }
+    var showWidgetPickerSheet by remember { mutableStateOf(false) }
     val pageLayoutMode = state.settings.layoutModeForPage(pageIndex)
     val isSystemCategoriesHome = pageLayoutMode != LauncherPreferences.PAGE_MODE_CLASSIC
 
@@ -140,7 +141,7 @@ fun HomeScreen(
                 .statusBarsPadding()
                 .navigationBarsPadding()
         ) {
-            // Smooth spring-animated Edit Mode top utility bar
+            // Reference Edit Mode Top Bar: "Home · Page X of Y" + frosted "Done" pill
             AnimatedVisibility(
                 visible = state.isEditMode,
                 enter = fadeIn(tween(180)) + expandVertically(OmniMotion.fluidSpring()),
@@ -149,35 +150,39 @@ fun HomeScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                        .padding(horizontal = 20.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OmniButton(
-                            label = "Apps",
-                            icon = Icons.Rounded.Add,
-                            style = OmniButtonStyle.PRIMARY,
-                            onClick = { viewModel.openAddAppsDialog(pageIndex) }
-                        )
+                    Text(
+                        text = "Home · Page ${pageIndex + 1} of $homePageCount",
+                        color = Color.White,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (homePageCount < HomeGridPolicy.MAX_PAGES) {
-                            OmniButton(
-                                label = "Page",
-                                icon = Icons.Rounded.Add,
-                                style = OmniButtonStyle.SECONDARY,
-                                onClick = {
-                                    val newIdx = viewModel.addNewHomePage()
-                                    onSelectHomePage(newIdx)
-                                }
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .omniGlassSurface(shape = CircleShape, strong = false, borderWidth = 0.85.dp)
+                                    .omniPressScale(0.95f) {
+                                        val newIdx = viewModel.addNewHomePage()
+                                        onSelectHomePage(newIdx)
+                                    }
+                                    .padding(horizontal = 12.dp, vertical = 7.dp)
+                            ) {
+                                Text("+ Page", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                            }
+                        }
+                        Box(
+                            modifier = Modifier
+                                .omniGlassSurface(shape = CircleShape, strong = false, borderWidth = 0.9.dp)
+                                .omniPressScale(0.95f) { viewModel.toggleEditMode() }
+                                .padding(horizontal = 18.dp, vertical = 7.dp)
+                        ) {
+                            Text("Done", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
-                    OmniButton(
-                        label = "Done",
-                        icon = Icons.Rounded.Check,
-                        style = OmniButtonStyle.TONAL,
-                        onClick = { viewModel.toggleEditMode() }
-                    )
                 }
             }
 
@@ -251,7 +256,45 @@ fun HomeScreen(
                 )
             }
 
-            if (showBottomChrome) {
+            // Reference Edit Mode Bottom 5-Tool Frosted Dock: Wallpaper | Widgets | Grid | Dock | Theme
+            AnimatedVisibility(
+                visible = state.isEditMode,
+                enter = fadeIn(tween(180)) + expandVertically(OmniMotion.fluidSpring()),
+                exit = fadeOut(tween(140)) + shrinkVertically(tween(160))
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                        .omniGlassSurface(shape = RoundedCornerShape(24.dp), strong = true, borderWidth = 0.9.dp)
+                        .padding(horizontal = 8.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    val editTools = listOf(
+                        Triple(Icons.Rounded.Image, "Wallpaper", onOpenThemeHub),
+                        Triple(Icons.Rounded.Widgets, "Widgets", { showWidgetPickerSheet = true }),
+                        Triple(Icons.Rounded.GridView, "Grid", onOpenDeepCustomization),
+                        Triple(Icons.Rounded.Dock, "Dock", onOpenDeepCustomization),
+                        Triple(Icons.Rounded.Palette, "Theme", onOpenThemeHub)
+                    )
+                    editTools.forEach { (icon, label, action) ->
+                        Column(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(14.dp))
+                                .clickable(onClick = action)
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(icon, contentDescription = label, tint = Color.White, modifier = Modifier.size(21.dp))
+                            Text(label, color = Color.White.copy(alpha = 0.90f), fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                        }
+                    }
+                }
+            }
+
+            if (showBottomChrome && !state.isEditMode) {
                 // Accessible Multi-Page Indicator Strip
                 Box(
                     modifier = Modifier
@@ -289,6 +332,16 @@ fun HomeScreen(
             } else if (isSystemCategoriesHome) {
                 Spacer(Modifier.height(192.dp))
             }
+        }
+
+        if (showWidgetPickerSheet) {
+            HomeWidgetPickerBottomSheet(
+                onDismiss = { showWidgetPickerSheet = false },
+                onPickSystemWidget = {
+                    showWidgetPickerSheet = false
+                    onAddWidget()
+                }
+            )
         }
 
         if (showHomeMenuSheet) {
@@ -571,6 +624,86 @@ private fun AddToFolderGlassSheet(
                     }
                 }
             }
+        }
+    }
+}
+
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun HomeWidgetPickerBottomSheet(
+    onDismiss: () -> Unit,
+    onPickSystemWidget: () -> Unit
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = Color(0xE6263438),
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        dragHandle = {
+            Box(
+                modifier = Modifier
+                    .padding(top = 10.dp, bottom = 6.dp)
+                    .width(38.dp)
+                    .height(4.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.36f))
+            )
+        }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Text(
+                text = "Widgets",
+                color = Color.White,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+            val cards = listOf(
+                Triple("Clock", "09:42 · Minimal Dial", Icons.Rounded.Schedule),
+                Triple("Calendar", "Next Event · Agenda", Icons.Rounded.CalendarToday),
+                Triple("Battery", "Device Power & Rings", Icons.Rounded.BatteryChargingFull),
+                Triple("Media", "Now Playing & Controls", Icons.Rounded.GraphicEq)
+            )
+            cards.chunked(2).forEach { row ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    row.forEach { (title, subtitle, icon) ->
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .omniPressScale(0.96f, onClick = onPickSystemWidget),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(92.dp)
+                                    .omniGlassSurface(shape = RoundedCornerShape(18.dp), strong = false, borderWidth = 0.9.dp)
+                                    .padding(12.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(icon, contentDescription = null, tint = Color(0xFFEAE5DC), modifier = Modifier.size(26.dp))
+                                    Text(subtitle, color = Color.White.copy(alpha = 0.78f), fontSize = 11.sp, maxLines = 1)
+                                }
+                            }
+                            Text(title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(6.dp))
         }
     }
 }

@@ -23,12 +23,12 @@ private val Context.launcherSettingsStore: DataStore<Preferences> by preferences
 @Serializable
 @Immutable
 data class LauncherSettings(
-    val activeThemeId: String = "slate_teal_harmony",
+    val activeThemeId: String = "travertine_terraces",
     val gridColumns: Int = 4,
     val gridRows: Int = 5,
     val iconSizeScale: Float = 1.0f,
     val iconShape: String = "SQUIRCLE",
-    val blurIntensity: Float = 0.7f,
+    val blurIntensity: Float = 0.65f,
     val monochromeIcons: Boolean = true,
     val hideIconLabels: Boolean = false,
     val dynamicMaterialYou: Boolean = false,
@@ -37,7 +37,7 @@ data class LauncherSettings(
     val edgeWheelSide: String = "RIGHT", // OFF, LEFT, RIGHT
     val swipeDownAction: String = "SEARCH", // SEARCH, CONTROLS, FLASHLIGHT, NONE
     val doubleTapLockEnabled: Boolean = false,
-    val dockIconCount: Int = 5,
+    val dockIconCount: Int = 4,
     val dockStyleOverride: String = "THEME_DEFAULT",
     val clockStyleOverride: String = "THEME_DEFAULT",
     val pageTransition: String = "DEPTH",
@@ -50,7 +50,7 @@ data class LauncherSettings(
     val quickTasksJson: String = "[]",
     val habitAiJson: String = "",
     val liveWallpaperBgEnabled: Boolean = true,
-    val activeIconPackId: String = "BUILTIN_STOCK",
+    val activeIconPackId: String = "BUILTIN_OMNI_MINERAL",
     val iconPaddingScale: Float = 0.86f,
     val gyroParallaxEnabled: Boolean = true,
     val performanceMode: String = "BALANCED", // ECO (Battery saver), BALANCED, HIGH_REFRESH (High motion)
@@ -67,7 +67,7 @@ data class LauncherSettings(
     val focusAutoStartTimer: Boolean = false,
     val dailyWellbeingGoalHours: Int = 4,
     val reducedMotionEnabled: Boolean = false,
-    val darkThemeMode: String = "DARK", // DARK, LIGHT, SYSTEM
+    val darkThemeMode: String = "SYSTEM", // DARK, LIGHT, SYSTEM
     // v6 Redesign: unified favorites in settings/backup & optional Focus Hub page
     val favoriteThemeIds: List<String> = emptyList(),
     val showFocusPage: Boolean = true,

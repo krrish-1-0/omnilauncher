@@ -185,9 +185,9 @@ fun SmartAppDrawer(
             .background(
                 Brush.verticalGradient(
                     listOf(
-                        tokens.colors.canvas.copy(alpha = 0.96f),
-                        tokens.colors.canvas.copy(alpha = 0.93f),
-                        tokens.colors.canvas.copy(alpha = 0.98f)
+                        Color(0xFF141E22).copy(alpha = 0.48f),
+                        Color(0xFF141E22).copy(alpha = 0.58f),
+                        Color(0xFF10181C).copy(alpha = 0.78f)
                     )
                 )
             )

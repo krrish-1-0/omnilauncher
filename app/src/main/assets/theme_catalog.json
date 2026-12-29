@@ -1,5 +1,1381 @@
 [
   {
+    "themeId": "travertine_terraces",
+    "name": "Travertine Terraces",
+    "category": "MINERAL",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#182124",
+      "surfaceGlass": "#992A383C",
+      "primaryAccent": "#7A9499",
+      "secondaryAccent": "#D4B89B",
+      "textPrimary": "#F5F3EE",
+      "textSecondary": "#C5CED0",
+      "borderGlow": "#66E6DDD0"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "MINERAL_TWO_WEIGHT"
+    },
+    "icons": {
+      "shapeMask": "SQUIRCLE",
+      "borderWidthDp": 0.8,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "travertine_terraces",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_SDF_SCULPTURE",
+      "animationSpeed": 0.45,
+      "wallpaper": "travertine_terraces.jpg",
+      "overlay": "MIST"
+    },
+    "widgets": [
+      "LIVE_WEATHER_PILL",
+      "DAILY_AGENDA"
+    ],
+    "tagline": "Warm travertine pools \u2022 calm adaptive mineral glass",
+    "isCustom": false
+  },
+  {
+    "themeId": "misty_canyon",
+    "name": "Misty Canyon",
+    "category": "NATURE",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#12191C",
+      "surfaceGlass": "#99222D32",
+      "primaryAccent": "#7C999E",
+      "secondaryAccent": "#A9B8B0",
+      "textPrimary": "#F3F6F5",
+      "textSecondary": "#B5C4C6",
+      "borderGlow": "#557C999E"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "MINERAL_TWO_WEIGHT"
+    },
+    "icons": {
+      "shapeMask": "SQUIRCLE",
+      "borderWidthDp": 0.8,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "misty_canyon",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_SDF_SCULPTURE",
+      "animationSpeed": 0.5,
+      "wallpaper": "misty_canyon.jpg",
+      "overlay": "MIST"
+    },
+    "widgets": [
+      "LIVE_WEATHER_PILL",
+      "DAILY_AGENDA"
+    ],
+    "tagline": "Basalt river gorge \u2022 low alpine fog",
+    "isCustom": false
+  },
+  {
+    "themeId": "sand_ridge",
+    "name": "Sand Ridge",
+    "category": "MINERAL",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#1E1610",
+      "surfaceGlass": "#9932251B",
+      "primaryAccent": "#D29B72",
+      "secondaryAccent": "#E6C7A3",
+      "textPrimary": "#FAF5EE",
+      "textSecondary": "#D5C3B2",
+      "borderGlow": "#66D29B72"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "MINERAL_TWO_WEIGHT"
+    },
+    "icons": {
+      "shapeMask": "SQUIRCLE",
+      "borderWidthDp": 0.8,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "sand_ridge",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_TERRAIN_RAY",
+      "animationSpeed": 0.55,
+      "wallpaper": "sand_ridge.jpg",
+      "overlay": "DUST"
+    },
+    "widgets": [
+      "LIVE_WEATHER_PILL",
+      "DAILY_AGENDA"
+    ],
+    "tagline": "Wind-carved desert ridge \u2022 warm terracotta",
+    "isCustom": false
+  },
+  {
+    "themeId": "slate_water",
+    "name": "Slate Water",
+    "category": "MINERAL",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#11181E",
+      "surfaceGlass": "#991E2A33",
+      "primaryAccent": "#7F98A8",
+      "secondaryAccent": "#B2C4CE",
+      "textPrimary": "#F2F6F9",
+      "textSecondary": "#AEBFC9",
+      "borderGlow": "#557F98A8"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "MINERAL_TWO_WEIGHT"
+    },
+    "icons": {
+      "shapeMask": "SQUIRCLE",
+      "borderWidthDp": 0.8,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "slate_water",
+      "interactiveParticles": true,
+      "animatedBgType": "LIQUID_MESH_GRADIENT",
+      "animationSpeed": 0.52,
+      "wallpaper": "slate_water.jpg",
+      "overlay": "RAIN"
+    },
+    "widgets": [
+      "LIVE_WEATHER_PILL",
+      "DAILY_AGENDA"
+    ],
+    "tagline": "Deep mineral ocean ripples \u2022 tranquil slate",
+    "isCustom": false
+  },
+  {
+    "themeId": "glacier_crevasse",
+    "name": "Glacier Crevasse",
+    "category": "NATURE",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#0B1620",
+      "surfaceGlass": "#9915293A",
+      "primaryAccent": "#78C6E8",
+      "secondaryAccent": "#BBE8FA",
+      "textPrimary": "#F2FAFF",
+      "textSecondary": "#A8C9DB",
+      "borderGlow": "#6678C6E8"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "MINERAL_TWO_WEIGHT"
+    },
+    "icons": {
+      "shapeMask": "CHAMFER",
+      "borderWidthDp": 0.8,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "glacier_crevasse",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_AURORA_CURTAINS",
+      "animationSpeed": 0.55,
+      "wallpaper": "glacier_crevasse.jpg",
+      "overlay": "SNOW"
+    },
+    "widgets": [
+      "LIVE_WEATHER_PILL",
+      "DAILY_AGENDA"
+    ],
+    "tagline": "Crystalline glacial ice \u2022 arctic azure light",
+    "isCustom": false
+  },
+  {
+    "themeId": "kyoto_bamboo_mist",
+    "name": "Kyoto Bamboo Mist",
+    "category": "NATURE",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#101A14",
+      "surfaceGlass": "#991C2B21",
+      "primaryAccent": "#89B08E",
+      "secondaryAccent": "#C8D9C5",
+      "textPrimary": "#F3F7F2",
+      "textSecondary": "#B3C7B6",
+      "borderGlow": "#5589B08E"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "EDITORIAL_ATELIER"
+    },
+    "icons": {
+      "shapeMask": "SQUIRCLE",
+      "borderWidthDp": 0.8,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "kyoto_bamboo_mist",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_PARTICLE_DEPTH",
+      "animationSpeed": 0.48,
+      "wallpaper": "kyoto_bamboo_mist.jpg",
+      "overlay": "LEAVES"
+    },
+    "widgets": [
+      "LIVE_WEATHER_PILL",
+      "DAILY_AGENDA"
+    ],
+    "tagline": "Arashiyama emerald grove \u2022 quiet morning mist",
+    "isCustom": false
+  },
+  {
+    "themeId": "volcanic_black_sand",
+    "name": "Volcanic Black Sand",
+    "category": "MINIMAL",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#121315",
+      "surfaceGlass": "#A61E2024",
+      "primaryAccent": "#9AA5B1",
+      "secondaryAccent": "#D4B89B",
+      "textPrimary": "#F4F5F6",
+      "textSecondary": "#A7B0B9",
+      "borderGlow": "#559AA5B1"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "MINERAL_TWO_WEIGHT"
+    },
+    "icons": {
+      "shapeMask": "CHAMFER",
+      "borderWidthDp": 0.8,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "volcanic_black_sand",
+      "interactiveParticles": false,
+      "animatedBgType": "ENG_SDF_SCULPTURE",
+      "animationSpeed": 0.42,
+      "wallpaper": "volcanic_black_sand.jpg",
+      "overlay": "NONE"
+    },
+    "widgets": [
+      "LIVE_WEATHER_PILL",
+      "DAILY_AGENDA"
+    ],
+    "tagline": "Icelandic basalt shore \u2022 anodized matte slate",
+    "isCustom": false
+  },
+  {
+    "themeId": "dolomite_dawn",
+    "name": "Dolomite Dawn",
+    "category": "NATURE",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#18171E",
+      "surfaceGlass": "#992A2734",
+      "primaryAccent": "#E2A68C",
+      "secondaryAccent": "#B8A9C9",
+      "textPrimary": "#FAF5F2",
+      "textSecondary": "#C9BEC8",
+      "borderGlow": "#66E2A68C"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "MINERAL_TWO_WEIGHT"
+    },
+    "icons": {
+      "shapeMask": "SQUIRCLE",
+      "borderWidthDp": 0.8,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "dolomite_dawn",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_AURORA_CURTAINS",
+      "animationSpeed": 0.5,
+      "wallpaper": "dolomite_dawn.jpg",
+      "overlay": "MIST"
+    },
+    "widgets": [
+      "LIVE_WEATHER_PILL",
+      "DAILY_AGENDA"
+    ],
+    "tagline": "Rose-gold limestone peaks \u2022 alpine first light",
+    "isCustom": false
+  },
+  {
+    "themeId": "nordic_fjord",
+    "name": "Nordic Fjord",
+    "category": "NATURE",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#10181D",
+      "surfaceGlass": "#991C2A32",
+      "primaryAccent": "#7FA6B5",
+      "secondaryAccent": "#C4D5DC",
+      "textPrimary": "#F2F7F9",
+      "textSecondary": "#AEBEC7",
+      "borderGlow": "#557FA6B5"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "MINERAL_TWO_WEIGHT"
+    },
+    "icons": {
+      "shapeMask": "SQUIRCLE",
+      "borderWidthDp": 0.8,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "nordic_fjord",
+      "interactiveParticles": true,
+      "animatedBgType": "LIQUID_MESH_GRADIENT",
+      "animationSpeed": 0.46,
+      "wallpaper": "nordic_fjord.jpg",
+      "overlay": "MIST"
+    },
+    "widgets": [
+      "LIVE_WEATHER_PILL",
+      "DAILY_AGENDA"
+    ],
+    "tagline": "Still northern fjord \u2022 granite & glacial mist",
+    "isCustom": false
+  },
+  {
+    "themeId": "obsidian_wave",
+    "name": "Obsidian Wave",
+    "category": "LUXURY",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#0B1014",
+      "surfaceGlass": "#A6151E26",
+      "primaryAccent": "#6E9AB5",
+      "secondaryAccent": "#A8C6D8",
+      "textPrimary": "#F1F5F8",
+      "textSecondary": "#9FB2BF",
+      "borderGlow": "#556E9AB5"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "EXECUTIVE_GEOMETRIC"
+    },
+    "icons": {
+      "shapeMask": "SQUIRCLE",
+      "borderWidthDp": 0.8,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "obsidian_wave",
+      "interactiveParticles": true,
+      "animatedBgType": "LIQUID_MESH_GRADIENT",
+      "animationSpeed": 0.6,
+      "wallpaper": "obsidian_wave.jpg",
+      "overlay": "RAIN"
+    },
+    "widgets": [
+      "LIVE_WEATHER_PILL",
+      "DAILY_AGENDA"
+    ],
+    "tagline": "Midnight ocean swell \u2022 liquid glass sheen",
+    "isCustom": false
+  },
+  {
+    "themeId": "terracotta_arch",
+    "name": "Terracotta Arch",
+    "category": "MINERAL",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#201511",
+      "surfaceGlass": "#9934221B",
+      "primaryAccent": "#D88E6C",
+      "secondaryAccent": "#EAC4A4",
+      "textPrimary": "#FBF5F0",
+      "textSecondary": "#D7BEB0",
+      "borderGlow": "#66D88E6C"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "EDITORIAL_ATELIER"
+    },
+    "icons": {
+      "shapeMask": "ROUNDED_SQUARE",
+      "borderWidthDp": 0.8,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "terracotta_arch",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_TERRAIN_RAY",
+      "animationSpeed": 0.5,
+      "wallpaper": "terracotta_arch.jpg",
+      "overlay": "DUST"
+    },
+    "widgets": [
+      "LIVE_WEATHER_PILL",
+      "DAILY_AGENDA"
+    ],
+    "tagline": "Sunlit sandstone canyon \u2022 warm clay earth",
+    "isCustom": false
+  },
+  {
+    "themeId": "mossy_ravine",
+    "name": "Mossy Ravine",
+    "category": "NATURE",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#0E1813",
+      "surfaceGlass": "#991A2B22",
+      "primaryAccent": "#7FB086",
+      "secondaryAccent": "#C2D8BE",
+      "textPrimary": "#F2F8F3",
+      "textSecondary": "#ADC5B1",
+      "borderGlow": "#557FB086"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "MINERAL_TWO_WEIGHT"
+    },
+    "icons": {
+      "shapeMask": "SQUIRCLE",
+      "borderWidthDp": 0.8,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "mossy_ravine",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_PARTICLE_DEPTH",
+      "animationSpeed": 0.48,
+      "wallpaper": "mossy_ravine.jpg",
+      "overlay": "FIREFLIES"
+    },
+    "widgets": [
+      "LIVE_WEATHER_PILL",
+      "DAILY_AGENDA"
+    ],
+    "tagline": "Emerald forest cascade \u2022 soft botanical haze",
+    "isCustom": false
+  },
+  {
+    "themeId": "desert_salt_flats",
+    "name": "Desert Salt Flats",
+    "category": "MINIMAL",
+    "isDark": false,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#EAECEF",
+      "surfaceGlass": "#CCF2F4F7",
+      "primaryAccent": "#5E7C8A",
+      "secondaryAccent": "#9EB2BD",
+      "textPrimary": "#141C21",
+      "textSecondary": "#4D5E68",
+      "borderGlow": "#555E7C8A"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "MINERAL_TWO_WEIGHT"
+    },
+    "icons": {
+      "shapeMask": "SQUIRCLE",
+      "borderWidthDp": 0.8,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "desert_salt_flats",
+      "interactiveParticles": false,
+      "animatedBgType": "ENG_AURORA_CURTAINS",
+      "animationSpeed": 0.4,
+      "wallpaper": "desert_salt_flats.jpg",
+      "overlay": "NONE"
+    },
+    "widgets": [
+      "LIVE_WEATHER_PILL",
+      "DAILY_AGENDA"
+    ],
+    "tagline": "Horizon mirror flats \u2022 crisp daylight glass",
+    "isCustom": false
+  },
+  {
+    "themeId": "midnight_pine",
+    "name": "Midnight Pine",
+    "category": "NATURE",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#0D1412",
+      "surfaceGlass": "#A617231F",
+      "primaryAccent": "#729988",
+      "secondaryAccent": "#A9C2B6",
+      "textPrimary": "#F0F6F3",
+      "textSecondary": "#9EB5AA",
+      "borderGlow": "#55729988"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "MINERAL_TWO_WEIGHT"
+    },
+    "icons": {
+      "shapeMask": "SQUIRCLE",
+      "borderWidthDp": 0.8,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "midnight_pine",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_SDF_SCULPTURE",
+      "animationSpeed": 0.44,
+      "wallpaper": "midnight_pine.jpg",
+      "overlay": "MIST"
+    },
+    "widgets": [
+      "LIVE_WEATHER_PILL",
+      "DAILY_AGENDA"
+    ],
+    "tagline": "Evergreen silhouettes \u2022 calm nocturnal fog",
+    "isCustom": false
+  },
+  {
+    "themeId": "pearl_marble",
+    "name": "Pearl Marble",
+    "category": "MINIMAL",
+    "isDark": false,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#EFECE7",
+      "surfaceGlass": "#CCF6F3EE",
+      "primaryAccent": "#8C7A68",
+      "secondaryAccent": "#BFAEA0",
+      "textPrimary": "#1A1816",
+      "textSecondary": "#5E564E",
+      "borderGlow": "#558C7A68"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "EDITORIAL_ATELIER"
+    },
+    "icons": {
+      "shapeMask": "CIRCLE",
+      "borderWidthDp": 0.8,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "pearl_marble",
+      "interactiveParticles": false,
+      "animatedBgType": "ENG_MANDALA_3D",
+      "animationSpeed": 0.38,
+      "wallpaper": "pearl_marble.jpg",
+      "overlay": "NONE"
+    },
+    "widgets": [
+      "LIVE_WEATHER_PILL",
+      "DAILY_AGENDA"
+    ],
+    "tagline": "Carrara pearl stone \u2022 sunlit gallery minimal",
+    "isCustom": false
+  },
+  {
+    "themeId": "amber_canyon",
+    "name": "Amber Canyon",
+    "category": "LUXURY",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#1F140D",
+      "surfaceGlass": "#99362317",
+      "primaryAccent": "#E49B5C",
+      "secondaryAccent": "#F4C892",
+      "textPrimary": "#FDF6EE",
+      "textSecondary": "#D9BFA8",
+      "borderGlow": "#66E49B5C"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "EDITORIAL_ATELIER"
+    },
+    "icons": {
+      "shapeMask": "SQUIRCLE",
+      "borderWidthDp": 0.8,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "amber_canyon",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_TERRAIN_RAY",
+      "animationSpeed": 0.54,
+      "wallpaper": "amber_canyon.jpg",
+      "overlay": "DUST"
+    },
+    "widgets": [
+      "LIVE_WEATHER_PILL",
+      "DAILY_AGENDA"
+    ],
+    "tagline": "Sculpted slot canyon \u2022 warm amber glow",
+    "isCustom": false
+  },
+  {
+    "themeId": "frosty_birch",
+    "name": "Frosty Birch",
+    "category": "MINIMAL",
+    "isDark": false,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#E8EDF0",
+      "surfaceGlass": "#CCF1F5F8",
+      "primaryAccent": "#5A7887",
+      "secondaryAccent": "#8EA9B8",
+      "textPrimary": "#131C22",
+      "textSecondary": "#4B5D69",
+      "borderGlow": "#555A7887"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "MINERAL_TWO_WEIGHT"
+    },
+    "icons": {
+      "shapeMask": "ROUNDED_SQUARE",
+      "borderWidthDp": 0.8,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "frosty_birch",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_AURORA_CURTAINS",
+      "animationSpeed": 0.45,
+      "wallpaper": "frosty_birch.jpg",
+      "overlay": "SNOW"
+    },
+    "widgets": [
+      "LIVE_WEATHER_PILL",
+      "DAILY_AGENDA"
+    ],
+    "tagline": "Winter birch canopy \u2022 crisp frosted air",
+    "isCustom": false
+  },
+  {
+    "themeId": "indigo_tide",
+    "name": "Indigo Tide",
+    "category": "COSMIC",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#0E1322",
+      "surfaceGlass": "#991A223B",
+      "primaryAccent": "#7E94D6",
+      "secondaryAccent": "#B3C2F0",
+      "textPrimary": "#F3F5FC",
+      "textSecondary": "#ABB6D6",
+      "borderGlow": "#667E94D6"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "MINERAL_TWO_WEIGHT"
+    },
+    "icons": {
+      "shapeMask": "SQUIRCLE",
+      "borderWidthDp": 0.8,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "indigo_tide",
+      "interactiveParticles": true,
+      "animatedBgType": "LIQUID_MESH_GRADIENT",
+      "animationSpeed": 0.52,
+      "wallpaper": "indigo_tide.jpg",
+      "overlay": "STARFIELD"
+    },
+    "widgets": [
+      "LIVE_WEATHER_PILL",
+      "DAILY_AGENDA"
+    ],
+    "tagline": "Twilight indigo bay \u2022 calm dusk horizon",
+    "isCustom": false
+  },
+  {
+    "themeId": "copper_monolith",
+    "name": "Copper Monolith",
+    "category": "LUXURY",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#1E1410",
+      "surfaceGlass": "#9933221B",
+      "primaryAccent": "#D18A66",
+      "secondaryAccent": "#E8B99B",
+      "textPrimary": "#FAF4F0",
+      "textSecondary": "#D1BCB0",
+      "borderGlow": "#66D18A66"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "EXECUTIVE_GEOMETRIC"
+    },
+    "icons": {
+      "shapeMask": "CHAMFER",
+      "borderWidthDp": 0.8,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "copper_monolith",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_SDF_SCULPTURE",
+      "animationSpeed": 0.5,
+      "wallpaper": "copper_monolith.jpg",
+      "overlay": "DUST"
+    },
+    "widgets": [
+      "LIVE_WEATHER_PILL",
+      "DAILY_AGENDA"
+    ],
+    "tagline": "Desert red buttes \u2022 burnished copper dusk",
+    "isCustom": false
+  },
+  {
+    "themeId": "sakura_fog",
+    "name": "Sakura Fog",
+    "category": "NATURE",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#1D161B",
+      "surfaceGlass": "#9930242C",
+      "primaryAccent": "#E2A9BC",
+      "secondaryAccent": "#F2D1DC",
+      "textPrimary": "#FCF5F8",
+      "textSecondary": "#D1BCC4",
+      "borderGlow": "#66E2A9BC"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "EDITORIAL_ATELIER"
+    },
+    "icons": {
+      "shapeMask": "SQUIRCLE",
+      "borderWidthDp": 0.8,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "sakura_fog",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_PARTICLE_DEPTH",
+      "animationSpeed": 0.52,
+      "wallpaper": "sakura_fog.jpg",
+      "overlay": "PETALS"
+    },
+    "widgets": [
+      "LIVE_WEATHER_PILL",
+      "DAILY_AGENDA"
+    ],
+    "tagline": "Soft cherry blossoms \u2022 misty spring veil",
+    "isCustom": false
+  },
+  {
+    "themeId": "canyon_starlight",
+    "name": "Canyon Starlight",
+    "category": "COSMIC",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#0B0F1A",
+      "surfaceGlass": "#A6141C2E",
+      "primaryAccent": "#88A4E6",
+      "secondaryAccent": "#C8B6FF",
+      "textPrimary": "#F4F6FC",
+      "textSecondary": "#A8B5D1",
+      "borderGlow": "#6688A4E6"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "MINERAL_TWO_WEIGHT"
+    },
+    "icons": {
+      "shapeMask": "SQUIRCLE",
+      "borderWidthDp": 0.8,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "canyon_starlight",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_VOLUMETRIC_NEBULA",
+      "animationSpeed": 0.58,
+      "wallpaper": "canyon_starlight.jpg",
+      "overlay": "STARFIELD"
+    },
+    "widgets": [
+      "LIVE_WEATHER_PILL",
+      "DAILY_AGENDA"
+    ],
+    "tagline": "Desert night sky \u2022 deep starlight clarity",
+    "isCustom": false
+  },
+  {
+    "themeId": "alpine_meadow",
+    "name": "Alpine Meadow",
+    "category": "NATURE",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#111B16",
+      "surfaceGlass": "#991D2E25",
+      "primaryAccent": "#86B58B",
+      "secondaryAccent": "#C5DEC4",
+      "textPrimary": "#F4F8F4",
+      "textSecondary": "#B3C9B6",
+      "borderGlow": "#5586B58B"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "MINERAL_TWO_WEIGHT"
+    },
+    "icons": {
+      "shapeMask": "SQUIRCLE",
+      "borderWidthDp": 0.8,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "alpine_meadow",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_PARTICLE_DEPTH",
+      "animationSpeed": 0.48,
+      "wallpaper": "alpine_meadow.jpg",
+      "overlay": "LEAVES"
+    },
+    "widgets": [
+      "LIVE_WEATHER_PILL",
+      "DAILY_AGENDA"
+    ],
+    "tagline": "High mountain pasture \u2022 fresh pine breeze",
+    "isCustom": false
+  },
+  {
+    "themeId": "jade_lagoon",
+    "name": "Jade Lagoon",
+    "category": "MINERAL",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#0D1A1C",
+      "surfaceGlass": "#99172E31",
+      "primaryAccent": "#6BB8B3",
+      "secondaryAccent": "#AEE0DC",
+      "textPrimary": "#F1FAFA",
+      "textSecondary": "#A6CBC8",
+      "borderGlow": "#666BB8B3"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "MINERAL_TWO_WEIGHT"
+    },
+    "icons": {
+      "shapeMask": "SQUIRCLE",
+      "borderWidthDp": 0.8,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "jade_lagoon",
+      "interactiveParticles": true,
+      "animatedBgType": "LIQUID_MESH_GRADIENT",
+      "animationSpeed": 0.5,
+      "wallpaper": "jade_lagoon.jpg",
+      "overlay": "MIST"
+    },
+    "widgets": [
+      "LIVE_WEATHER_PILL",
+      "DAILY_AGENDA"
+    ],
+    "tagline": "Glacial jade water \u2022 luminous mineral calm",
+    "isCustom": false
+  },
+  {
+    "themeId": "concrete_brutalism",
+    "name": "Concrete Brutalism",
+    "category": "MINIMAL",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#17181A",
+      "surfaceGlass": "#A625272A",
+      "primaryAccent": "#AEB4BC",
+      "secondaryAccent": "#DCE0E5",
+      "textPrimary": "#F5F6F7",
+      "textSecondary": "#AEB3BA",
+      "borderGlow": "#55AEB4BC"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "EXECUTIVE_GEOMETRIC"
+    },
+    "icons": {
+      "shapeMask": "CHAMFER",
+      "borderWidthDp": 0.8,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "concrete_brutalism",
+      "interactiveParticles": false,
+      "animatedBgType": "ENG_CYBER_GRID",
+      "animationSpeed": 0.35,
+      "wallpaper": "concrete_brutalism.jpg",
+      "overlay": "NONE"
+    },
+    "widgets": [
+      "LIVE_WEATHER_PILL",
+      "DAILY_AGENDA"
+    ],
+    "tagline": "Architectural concrete \u2022 pure geometric shadow",
+    "isCustom": false
+  },
+  {
+    "themeId": "golden_steppe",
+    "name": "Golden Steppe",
+    "category": "NATURE",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#1D1810",
+      "surfaceGlass": "#9931291B",
+      "primaryAccent": "#D9B26F",
+      "secondaryAccent": "#EFE0B8",
+      "textPrimary": "#FBF8F0",
+      "textSecondary": "#D3C7AE",
+      "borderGlow": "#66D9B26F"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "EDITORIAL_ATELIER"
+    },
+    "icons": {
+      "shapeMask": "SQUIRCLE",
+      "borderWidthDp": 0.8,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "golden_steppe",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_TERRAIN_RAY",
+      "animationSpeed": 0.48,
+      "wallpaper": "golden_steppe.jpg",
+      "overlay": "DUST"
+    },
+    "widgets": [
+      "LIVE_WEATHER_PILL",
+      "DAILY_AGENDA"
+    ],
+    "tagline": "Warm harvest hills \u2022 late afternoon sun",
+    "isCustom": false
+  },
+  {
+    "themeId": "coral_atoll",
+    "name": "Coral Atoll",
+    "category": "NATURE",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#0C1B20",
+      "surfaceGlass": "#99163038",
+      "primaryAccent": "#67C2C9",
+      "secondaryAccent": "#F0B69C",
+      "textPrimary": "#F2FAFA",
+      "textSecondary": "#A7CCD0",
+      "borderGlow": "#6667C2C9"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "MINERAL_TWO_WEIGHT"
+    },
+    "icons": {
+      "shapeMask": "CIRCLE",
+      "borderWidthDp": 0.8,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "coral_atoll",
+      "interactiveParticles": false,
+      "animatedBgType": "LIQUID_MESH_GRADIENT",
+      "animationSpeed": 0.54,
+      "wallpaper": "coral_atoll.jpg",
+      "overlay": "NONE"
+    },
+    "widgets": [
+      "LIVE_WEATHER_PILL",
+      "DAILY_AGENDA"
+    ],
+    "tagline": "Aerial turquoise reef \u2022 warm coral sand",
+    "isCustom": false
+  },
+  {
+    "themeId": "mist_valley",
+    "name": "Mist Valley",
+    "category": "NATURE",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#13191D",
+      "surfaceGlass": "#99212C33",
+      "primaryAccent": "#8FA8B8",
+      "secondaryAccent": "#CAD7DF",
+      "textPrimary": "#F4F7F9",
+      "textSecondary": "#B2C1CA",
+      "borderGlow": "#558FA8B8"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "MINERAL_TWO_WEIGHT"
+    },
+    "icons": {
+      "shapeMask": "SQUIRCLE",
+      "borderWidthDp": 0.8,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "mist_valley",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_SDF_SCULPTURE",
+      "animationSpeed": 0.46,
+      "wallpaper": "mist_valley.jpg",
+      "overlay": "MIST"
+    },
+    "widgets": [
+      "LIVE_WEATHER_PILL",
+      "DAILY_AGENDA"
+    ],
+    "tagline": "Granite valley floor \u2022 drifting silver clouds",
+    "isCustom": false
+  },
+  {
+    "themeId": "silver_dunes",
+    "name": "Silver Dunes",
+    "category": "MINIMAL",
+    "isDark": false,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#E9ECEE",
+      "surfaceGlass": "#CCF3F5F7",
+      "primaryAccent": "#6D7E8A",
+      "secondaryAccent": "#A7B5BF",
+      "textPrimary": "#161C20",
+      "textSecondary": "#52606A",
+      "borderGlow": "#556D7E8A"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "MINERAL_TWO_WEIGHT"
+    },
+    "icons": {
+      "shapeMask": "SQUIRCLE",
+      "borderWidthDp": 0.8,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "silver_dunes",
+      "interactiveParticles": false,
+      "animatedBgType": "ENG_TERRAIN_RAY",
+      "animationSpeed": 0.4,
+      "wallpaper": "silver_dunes.jpg",
+      "overlay": "NONE"
+    },
+    "widgets": [
+      "LIVE_WEATHER_PILL",
+      "DAILY_AGENDA"
+    ],
+    "tagline": "Gypsum white sands \u2022 soft minimal contours",
+    "isCustom": false
+  },
+  {
+    "themeId": "crimson_cliffs",
+    "name": "Crimson Cliffs",
+    "category": "NATURE",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#1F1312",
+      "surfaceGlass": "#9936211F",
+      "primaryAccent": "#D97B6C",
+      "secondaryAccent": "#F0B49E",
+      "textPrimary": "#FCF4F2",
+      "textSecondary": "#D4B5B0",
+      "borderGlow": "#66D97B6C"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "EDITORIAL_ATELIER"
+    },
+    "icons": {
+      "shapeMask": "SQUIRCLE",
+      "borderWidthDp": 0.8,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "crimson_cliffs",
+      "interactiveParticles": true,
+      "animatedBgType": "ENG_TERRAIN_RAY",
+      "animationSpeed": 0.52,
+      "wallpaper": "crimson_cliffs.jpg",
+      "overlay": "DUST"
+    },
+    "widgets": [
+      "LIVE_WEATHER_PILL",
+      "DAILY_AGENDA"
+    ],
+    "tagline": "Red rock monoliths \u2022 canyon sunset warmth",
+    "isCustom": false
+  },
+  {
+    "themeId": "glacial_river",
+    "name": "Glacial River",
+    "category": "MINERAL",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#111A1E",
+      "surfaceGlass": "#991D2C33",
+      "primaryAccent": "#7AAAB8",
+      "secondaryAccent": "#C8B89E",
+      "textPrimary": "#F3F7F8",
+      "textSecondary": "#AEC1C7",
+      "borderGlow": "#557AAAB8"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "MINERAL_TWO_WEIGHT"
+    },
+    "icons": {
+      "shapeMask": "CHAMFER",
+      "borderWidthDp": 0.8,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "glacial_river",
+      "interactiveParticles": true,
+      "animatedBgType": "LIQUID_MESH_GRADIENT",
+      "animationSpeed": 0.5,
+      "wallpaper": "glacial_river.jpg",
+      "overlay": "MIST"
+    },
+    "widgets": [
+      "LIVE_WEATHER_PILL",
+      "DAILY_AGENDA"
+    ],
+    "tagline": "Braided glacial delta \u2022 mineral earth & ice",
+    "isCustom": false
+  },
+  {
+    "themeId": "onyx_rain",
+    "name": "Onyx Rain",
+    "category": "CYBERPUNK",
+    "isDark": true,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#0D1014",
+      "surfaceGlass": "#A6171C24",
+      "primaryAccent": "#7C9EC4",
+      "secondaryAccent": "#B8C9DE",
+      "textPrimary": "#F2F5F9",
+      "textSecondary": "#A1B0C2",
+      "borderGlow": "#557C9EC4"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "MINERAL_TWO_WEIGHT"
+    },
+    "icons": {
+      "shapeMask": "SQUIRCLE",
+      "borderWidthDp": 0.8,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "onyx_rain",
+      "interactiveParticles": true,
+      "animatedBgType": "LIQUID_MESH_GRADIENT",
+      "animationSpeed": 0.58,
+      "wallpaper": "onyx_rain.jpg",
+      "overlay": "RAIN"
+    },
+    "widgets": [
+      "LIVE_WEATHER_PILL",
+      "DAILY_AGENDA"
+    ],
+    "tagline": "Rain-beaded dark glass \u2022 moody night bokeh",
+    "isCustom": false
+  },
+  {
+    "themeId": "ivory_limestone",
+    "name": "Ivory Limestone",
+    "category": "MINERAL",
+    "isDark": false,
+    "layoutPreset": "CLASSIC_GRID",
+    "dockStyle": "FLOATING_GLASS_DOCK",
+    "colors": {
+      "background": "#EEEBE4",
+      "surfaceGlass": "#CCF6F3EC",
+      "primaryAccent": "#7D7568",
+      "secondaryAccent": "#B5ACA0",
+      "textPrimary": "#1B1916",
+      "textSecondary": "#5C564D",
+      "borderGlow": "#557D7568"
+    },
+    "typography": {
+      "clockFont": "inter_medium",
+      "bodyFont": "inter_medium",
+      "clockStyle": "MINERAL_TWO_WEIGHT"
+    },
+    "icons": {
+      "shapeMask": "ROUNDED_SQUARE",
+      "borderWidthDp": 0.8,
+      "tintMode": "NONE",
+      "showLabels": true
+    },
+    "backgroundEffect": {
+      "type": "IMAGE_LIVE",
+      "assetName": "ivory_limestone",
+      "interactiveParticles": false,
+      "animatedBgType": "ENG_SDF_SCULPTURE",
+      "animationSpeed": 0.38,
+      "wallpaper": "ivory_limestone.jpg",
+      "overlay": "NONE"
+    },
+    "widgets": [
+      "LIVE_WEATHER_PILL",
+      "DAILY_AGENDA"
+    ],
+    "tagline": "Coastal limestone cliffs \u2022 warm ivory daylight",
+    "isCustom": false
+  },
+  {
     "themeId": "obsidian_titanium",
     "name": "Obsidian Titanium",
     "category": "LUXURY",

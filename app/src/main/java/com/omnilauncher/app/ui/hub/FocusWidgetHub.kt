@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.text.KeyboardOptions
@@ -44,6 +45,10 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import android.net.Uri
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 
 /**
  * Redesigned Focus Dashboard / Focus Hub (Spec Section 5.3).
@@ -104,15 +109,181 @@ fun FocusWidgetHub(
         (state.remainingSeconds / totalSec).coerceIn(0.03f, 1f)
     } else 0.72f
 
+    if (focusModeEnabled || state.isRunning) {
+        val nowHour = remember { SimpleDateFormat("HH", Locale.getDefault()).format(Date()) }
+        val nowMin = remember { SimpleDateFormat("mm", Locale.getDefault()).format(Date()) }
+        val minsLeft = ((state.remainingSeconds + 59) / 60).coerceAtLeast(1)
+        val subtitleLine = remember(state.quickTasks, todayLabel) {
+            val nextTask = state.quickTasks.firstOrNull { !it.isCompleted }?.title
+            if (!nextTask.isNullOrBlank()) "Notifications paused  ·  $nextTask"
+            else "Notifications paused  ·  $todayLabel"
+        }
+
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        listOf(
+                            Color.Black.copy(alpha = 0.14f),
+                            Color(0xFF141E22).copy(alpha = 0.32f),
+                            Color(0xFF141E22).copy(alpha = 0.86f),
+                            Color(0xFF0E1619).copy(alpha = 0.94f)
+                        )
+                    )
+                )
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(horizontal = 24.dp, vertical = 24.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .align(Alignment.TopCenter)
+                    .padding(top = 72.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Text(
+                    text = buildAnnotatedString {
+                        withStyle(SpanStyle(fontWeight = FontWeight.ExtraLight)) { append(nowHour) }
+                        withStyle(SpanStyle(fontWeight = FontWeight.Light)) { append(":") }
+                        withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(nowMin) }
+                    },
+                    color = Color.White,
+                    fontSize = 68.sp,
+                    letterSpacing = (-1.8).sp
+                )
+                Row(
+                    modifier = Modifier
+                        .omniGlassSurface(shape = CircleShape, strong = false, borderWidth = 0.9.dp)
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(12.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.25f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(Color.White)
+                        )
+                    }
+                    Text(
+                        text = "Focus Active · $minsLeft min left",
+                        color = Color.White,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+                Text(
+                    text = subtitleLine,
+                    color = Color.White.copy(alpha = 0.80f),
+                    fontSize = 13.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            // Centered Essential Apps List (Phone, Calendar, Notes, Maps)
+            Column(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(top = 150.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
+                horizontalAlignment = Alignment.Start
+            ) {
+                val essentials = listOf(
+                    Triple("Phone", Icons.Rounded.Phone) {
+                        runCatching { context.startActivity(Intent(Intent.ACTION_DIAL).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                        Unit
+                    },
+                    Triple("Calendar", Icons.Rounded.CalendarToday) {
+                        runCatching {
+                            val calIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALENDAR).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            context.startActivity(calIntent)
+                        }
+                        Unit
+                    },
+                    Triple("Notes", Icons.Rounded.Description) {
+                        runCatching {
+                            val noteIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MESSAGING).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            context.startActivity(noteIntent)
+                        }
+                        Unit
+                    },
+                    Triple("Maps", Icons.Rounded.Map) {
+                        runCatching {
+                            val mapIntent = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            context.startActivity(mapIntent)
+                        }
+                        Unit
+                    }
+                )
+                essentials.forEach { (label, icon, action) ->
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable(onClick = action)
+                            .padding(horizontal = 16.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(18.dp)
+                    ) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = label,
+                            tint = Color.White.copy(alpha = 0.88f),
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Text(
+                            text = label,
+                            color = Color.White,
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Normal
+                        )
+                    }
+                }
+            }
+
+            // Bottom Frosted "End Focus" Pill
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 14.dp)
+                    .omniGlassSurface(shape = CircleShape, strong = false, borderWidth = 0.9.dp)
+                    .omniPressScale(0.95f) {
+                        viewModel.resetFocusSession()
+                        onToggleFocusMode(false)
+                    }
+                    .padding(horizontal = 28.dp, vertical = 12.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "End Focus",
+                    color = Color.White,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+        }
+        return
+    }
+
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(
                 androidx.compose.ui.graphics.Brush.verticalGradient(
                     listOf(
-                        tokens.colors.canvas.copy(alpha = 0.94f),
-                        tokens.colors.canvasElevated.copy(alpha = 0.96f),
-                        tokens.colors.canvas.copy(alpha = 0.98f)
+                        Color(0xFF141E22).copy(alpha = 0.56f),
+                        Color(0xFF141E22).copy(alpha = 0.68f),
+                        Color(0xFF0E1619).copy(alpha = 0.86f)
                     )
                 )
             )

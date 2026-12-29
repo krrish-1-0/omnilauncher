@@ -20,6 +20,7 @@ enum class BuiltInIconPack(
     val previewSecondaryHex: Long,
     val previewPlateHex: Long
 ) {
+    OMNI_MINERAL("BUILTIN_OMNI_MINERAL", "Omni Mineral", "Adaptive mineral squircle plates with crisp monochrome glyphs", 0xFFEAE3D8, 0xFF7A9499, 0xFF6B8187),
     STOCK_ADAPTIVE("BUILTIN_STOCK", "Original Crisp", "Pure original app icons with clean flagship shape", 0xFF38BDF8, 0xFF818CF8, 0xFF1E293B),
     LIQUID_GLASS("BUILTIN_LIQUID_GLASS", "Liquid Glass", "Frosted translucent plate + specular rim", 0xFFE0F2FE, 0xFF38BDF8, 0xFF1E3A5F),
     ARC_REACTOR_HUD("BUILTIN_ARC_HUD", "Arc Reactor HUD", "Dark carbon octagon + cyan neon contour", 0xFF00E5FF, 0xFF7CF7FF, 0xFF0A0E17),
@@ -87,6 +88,15 @@ object BuiltInIconPackEngine {
         // 1. Plate Background
         val platePaint = Paint(Paint.ANTI_ALIAS_FLAG)
         when (pack) {
+            BuiltInIconPack.OMNI_MINERAL -> {
+                val topPlate = lighten(accentColorInt, 0.36f)
+                val botPlate = blendDark(accentColorInt, 0.24f)
+                platePaint.shader = LinearGradient(
+                    0f, 0f, 0f, safeSize.toFloat(),
+                    intArrayOf(topPlate, botPlate),
+                    null, Shader.TileMode.CLAMP
+                )
+            }
             BuiltInIconPack.LIQUID_GLASS -> {
                 platePaint.shader = LinearGradient(
                     0f, 0f, safeSize.toFloat(), safeSize.toFloat(),
@@ -426,6 +436,18 @@ object BuiltInIconPackEngine {
         when (shapeName.uppercase()) {
             "CIRCLE" -> path.addCircle(r, r, r, Path.Direction.CW)
             "HEXAGON" -> addRegularPolygon(path, r, r, r, 6, -30.0)
+            "CHAMFER" -> {
+                val c = s * 0.22f
+                path.moveTo(c, 0f)
+                path.lineTo(s - c, 0f)
+                path.lineTo(s, c)
+                path.lineTo(s, s - c)
+                path.lineTo(s - c, s)
+                path.lineTo(c, s)
+                path.lineTo(0f, s - c)
+                path.lineTo(0f, c)
+                path.close()
+            }
             "OCTAGON" -> addRegularPolygon(path, r, r, r, 8, 22.5)
             "TEARDROP" -> {
                 val radii = floatArrayOf(r, r, r, r, s * 0.14f, s * 0.14f, r, r)

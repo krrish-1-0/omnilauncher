@@ -1,17 +1,18 @@
 package com.omnilauncher.app.ui.themestore
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
@@ -19,33 +20,33 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import com.omnilauncher.app.data.prefs.LauncherSettings
 import com.omnilauncher.app.data.repository.ThemeRepository
-import com.omnilauncher.app.themeengine.AnimatedBgType
-import com.omnilauncher.app.themeengine.AnimatedThemeBackground
 import com.omnilauncher.app.themeengine.ThemePackConfig
-import com.omnilauncher.app.ui.design.LocalOmniLayoutPolicy
-import com.omnilauncher.app.ui.design.LocalOmniTokens
-import com.omnilauncher.app.ui.design.OmniEmptyState
-import com.omnilauncher.app.ui.design.OmniScaffold
-import com.omnilauncher.app.ui.design.OmniTopBar
-import com.omnilauncher.app.ui.design.components.OmniButton
-import com.omnilauncher.app.ui.design.components.OmniButtonStyle
-import com.omnilauncher.app.ui.design.components.OmniFilterChip
-import com.omnilauncher.app.ui.design.components.OmniHeadingText
-import com.omnilauncher.app.ui.design.components.OmniIconButton
-import com.omnilauncher.app.ui.design.components.OmniThemePreviewCard
+import com.omnilauncher.app.themeengine.rememberThemeThumbnail
+import com.omnilauncher.app.ui.design.OmniSearchField
+import com.omnilauncher.app.ui.design.omniGlassSurface
+import com.omnilauncher.app.ui.design.omniPressScale
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.math.roundToInt
 
 @HiltViewModel
 class ThemeHubViewModel @Inject constructor(
@@ -62,10 +63,6 @@ class ThemeHubViewModel @Inject constructor(
         }
     }
 
-    fun refresh() {
-        viewModelScope.launch { themeRepository.refreshThemes() }
-    }
-
     fun applyTheme(themeId: String) {
         viewModelScope.launch { themeRepository.applyTheme(themeId) }
     }
@@ -79,372 +76,586 @@ class ThemeHubViewModel @Inject constructor(
     }
 }
 
-private val HUB_CATEGORIES = listOf(
-    "ALL", "FAVORITES", "LIVE", "SUPERHERO", "COSMIC", "NATURE", "CYBERPUNK", "LUXURY", "MINIMAL", "CUSTOM"
+private data class AdaptiveMineralSwatch(
+    val id: String,
+    val accentHex: String,
+    val leftColor: Color,
+    val rightColor: Color
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
+private val ADAPTIVE_SWATCHES = listOf(
+    AdaptiveMineralSwatch("ivory", "#E6DDD0", Color(0xFFF0EAE0), Color(0xFFDCD3C5)),
+    AdaptiveMineralSwatch("sage", "#A9BC9F", Color(0xFFBAC8AF), Color(0xFF96A78F)),
+    AdaptiveMineralSwatch("mineral", "#7A9499", Color(0xFF8CA6AC), Color(0xFF5D787E)),
+    AdaptiveMineralSwatch("terracotta", "#C98D69", Color(0xFFD49D78), Color(0xFFB37958)),
+    AdaptiveMineralSwatch("slate", "#525B63", Color(0xFF4B5258), Color(0xFF33383D))
+)
+
+private val STUDIO_CATEGORIES = listOf(
+    "ALL", "MINERAL", "NATURE", "MINIMAL", "LUXURY", "COSMIC", "CYBERPUNK", "SUPERHERO"
+)
+
+/**
+ * Reference-matched Theme & Wallpaper Studio:
+ * - Top bar with < back, "Theme & Wallpaper", + custom theme button, and frosted "Apply" pill.
+ * - Centered live mini phone preview card over blurred backdrop.
+ * - Bottom frosted glass sheet with Theme mode (Light / Dark / Adaptive),
+ *   5 split-tone Adaptive Palette swatches, 100-wallpaper gallery with category filter,
+ *   and Glass Blur slider.
+ */
 @Composable
 fun ThemeHubScreen(
     onBack: () -> Unit,
     onCreateCustomTheme: () -> Unit = {},
     showHelpDots: Boolean = true,
+    settings: LauncherSettings = LauncherSettings(),
+    onUpdateSettings: (LauncherSettings) -> Unit = {},
     viewModel: ThemeHubViewModel = hiltViewModel()
 ) {
-    val tokens = LocalOmniTokens.current
-    val layoutPolicy = LocalOmniLayoutPolicy.current
     val themes by viewModel.allThemes.collectAsStateWithLifecycle()
     val active by viewModel.activeTheme.collectAsStateWithLifecycle(initialValue = ThemePackConfig.default())
-    val favorites by viewModel.favoriteThemeIds.collectAsStateWithLifecycle(initialValue = emptySet())
 
+    var draftTheme by remember(active.themeId) { mutableStateOf(active) }
+    var draftMode by remember(settings.darkThemeMode) { mutableStateOf(settings.darkThemeMode) }
+    var draftAccentHex by remember(settings.accentColorHex) { mutableStateOf(settings.accentColorHex) }
+    var draftBlur by remember(settings.blurIntensity) { mutableFloatStateOf(settings.blurIntensity.coerceIn(0f, 1f)) }
     var selectedCategory by remember { mutableStateOf("ALL") }
-    var search by remember { mutableStateOf("") }
-    var inspectedTheme by remember { mutableStateOf<ThemePackConfig?>(null) }
-    var pendingDeleteTheme by remember { mutableStateOf<ThemePackConfig?>(null) }
-    val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
+    var showSearch by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
 
-    val filtered = remember(themes, selectedCategory, search, favorites) {
+    val filteredThemes = remember(themes, selectedCategory, searchQuery) {
         themes.filter { t ->
-            val catOk = when (selectedCategory) {
-                "ALL" -> true
-                "LIVE" -> t.backgroundEffect.wallpaper.isNotBlank() || t.backgroundEffect.overlay != "NONE" || t.resolvedAnimatedBgType != AnimatedBgType.NONE
-                "FAVORITES" -> t.themeId in favorites
-                "CUSTOM" -> t.isCustom
-                else -> t.category.equals(selectedCategory, ignoreCase = true)
-            }
+            val catOk = selectedCategory == "ALL" || t.category.equals(selectedCategory, ignoreCase = true)
             catOk && (
-                search.isBlank() ||
-                    t.name.contains(search, ignoreCase = true) ||
-                    t.category.contains(search, ignoreCase = true) ||
-                    t.tagline.contains(search, ignoreCase = true)
+                searchQuery.isBlank() ||
+                    t.name.contains(searchQuery, ignoreCase = true) ||
+                    t.category.contains(searchQuery, ignoreCase = true) ||
+                    t.tagline.contains(searchQuery, ignoreCase = true)
                 )
         }
     }
 
-    OmniScaffold(
-        topBar = {
-            OmniTopBar(
-                title = "Themes",
-                subtitle = if (themes.isNotEmpty()) "${themes.size} themes · Active: ${active.name}" else "Loading catalog…",
-                onBack = onBack,
-                actions = {
-                    OmniIconButton(
-                        icon = Icons.Rounded.Add,
-                        contentDescription = "Create custom theme",
-                        tint = tokens.colors.accent,
-                        onClick = onCreateCustomTheme
-                    )
-                }
+    val previewThumb by rememberThemeThumbnail(draftTheme)
+
+    fun applyAndClose() {
+        viewModel.applyTheme(draftTheme.themeId)
+        onUpdateSettings(
+            settings.copy(
+                activeThemeId = draftTheme.themeId,
+                darkThemeMode = draftMode,
+                accentColorHex = draftAccentHex,
+                blurIntensity = draftBlur,
+                dynamicMaterialYou = draftMode.equals("SYSTEM", ignoreCase = true)
             )
-        },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
-    ) { padding ->
+        )
+        onBack()
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        Color.Black.copy(alpha = 0.20f),
+                        Color(0xFF141E22).copy(alpha = 0.35f),
+                        Color(0xFF10191D).copy(alpha = 0.65f)
+                    )
+                )
+            )
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .padding(horizontal = layoutPolicy.horizontalMargin)
+                .statusBarsPadding()
         ) {
-            // 48dp Search Bar
+            // Top bar: < Theme & Wallpaper + search + custom + Apply pill
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = tokens.dimens.minTouchTarget)
-                    .clip(tokens.radii.control)
-                    .background(tokens.colors.surfaceSolid)
-                    .border(1.dp, tokens.colors.outlineSubtle, tokens.radii.control)
-                    .padding(start = 14.dp, end = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.Search,
-                    contentDescription = null,
-                    tint = tokens.colors.textSecondary,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(Modifier.width(10.dp))
-                Box(modifier = Modifier.weight(1f)) {
-                    if (search.isEmpty()) {
-                        Text(
-                            text = "Search themes by name or style…",
-                            style = tokens.typography.bodyMedium,
-                            color = tokens.colors.textTertiary
-                        )
-                    }
-                    BasicTextField(
-                        value = search,
-                        onValueChange = { search = it },
-                        singleLine = true,
-                        textStyle = tokens.typography.bodyLarge.copy(color = tokens.colors.textPrimary),
-                        cursorBrush = SolidColor(tokens.colors.accent),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-                if (search.isNotEmpty()) {
-                    OmniIconButton(
-                        icon = Icons.Rounded.Close,
-                        contentDescription = "Clear theme search",
-                        tint = tokens.colors.textSecondary,
-                        onClick = { search = "" }
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(8.dp))
-
-            // Sticky 48dp Filter Chips
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                items(HUB_CATEGORIES, key = { it }) { cat ->
-                    val label = when (cat) {
-                        "ALL" -> "All"
-                        "FAVORITES" -> "Favorites (${favorites.size})"
-                        "LIVE" -> "Ambient"
-                        else -> cat.lowercase().replaceFirstChar { it.uppercase() }
-                    }
-                    OmniFilterChip(
-                        label = label,
-                        selected = selectedCategory == cat,
-                        onClick = { selectedCategory = cat }
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(8.dp))
-
-            if (filtered.isEmpty()) {
-                val (emptyTitle, emptyMsg, actionText, actionFn) = when {
-                    selectedCategory == "FAVORITES" && search.isBlank() -> Quad(
-                        "No favorite themes yet",
-                        "Tap the heart on any theme card to keep your favorites here and include them in backups.",
-                        "Browse All",
-                        { selectedCategory = "ALL" }
-                    )
-                    selectedCategory == "CUSTOM" && search.isBlank() -> Quad(
-                        "No custom themes yet",
-                        "Design your own palette, wallpaper, and clock style in Theme Creator.",
-                        "Create Theme",
-                        onCreateCustomTheme
-                    )
-                    else -> Quad(
-                        "No matching themes",
-                        "No themes matched \"$search\" in this category.",
-                        "Clear Search",
-                        { search = ""; selectedCategory = "ALL" }
-                    )
-                }
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    OmniEmptyState(
-                        icon = Icons.Rounded.Palette,
-                        title = emptyTitle,
-                        message = emptyMsg,
-                        actionLabel = actionText,
-                        onAction = actionFn
-                    )
-                }
-            } else {
-                // Static cached thumbnail grid (zero live AnimatedThemeBackground in LazyVerticalGrid)
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(layoutPolicy.themeGridColumns),
-                    contentPadding = PaddingValues(top = 4.dp, bottom = 28.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.fillMaxSize()
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    item(span = { GridItemSpan(maxLineSpan) }) {
-                        OmniHeadingText(
-                            text = "${filtered.size} theme${if (filtered.size == 1) "" else "s"}"
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            imageVector = Icons.Rounded.ChevronLeft,
+                            contentDescription = "Back",
+                            tint = Color.White,
+                            modifier = Modifier.size(28.dp)
                         )
                     }
-
-                    items(
-                        items = filtered,
-                        key = { it.themeId },
-                        contentType = { "theme_card" }
-                    ) { theme ->
-                        OmniThemePreviewCard(
-                            theme = theme,
-                            isActive = theme.themeId == active.themeId,
-                            isFavorite = theme.themeId in favorites,
-                            onSelect = { inspectedTheme = theme },
-                            onToggleFavorite = { viewModel.toggleFavorite(theme.themeId) },
-                            onOpenOverflow = if (theme.isCustom) {
-                                { pendingDeleteTheme = theme }
-                            } else {
-                                null
-                            }
-                        )
-                    }
-                }
-            }
-        }
-    }
-
-    // Detail Sheet: hosts the single live preview (respecting reducedMotion & battery saver)
-    inspectedTheme?.let { theme ->
-        val isApplied = theme.themeId == active.themeId
-        val isFav = theme.themeId in favorites
-        val livePreviewRunning = tokens.liveBackgroundAllowed &&
-            theme.resolvedAnimatedBgType != AnimatedBgType.NONE
-
-        ModalBottomSheet(
-            onDismissRequest = { inspectedTheme = null },
-            containerColor = tokens.colors.surfaceSolid,
-            contentColor = tokens.colors.textPrimary,
-            shape = tokens.radii.bottomSheetTop
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 20.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                // Single Hero Preview
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(220.dp)
-                        .clip(tokens.radii.card)
-                        .border(1.dp, tokens.colors.outlineSubtle, tokens.radii.card)
-                ) {
-                    AnimatedThemeBackground(
-                        bgType = if (livePreviewRunning) theme.resolvedAnimatedBgType else AnimatedBgType.NONE,
-                        primaryColor = theme.colors.primaryAccentColor,
-                        secondaryColor = theme.colors.secondaryAccentColor,
-                        backgroundColor = theme.colors.backgroundColor,
-                        gyroParallaxEnabled = false,
-                        performanceMode = "BALANCED",
-                        isPreview = !livePreviewRunning,
-                        wallpaperName = theme.backgroundEffect.wallpaper,
-                        overlayStyle = if (livePreviewRunning) theme.backgroundEffect.overlay else "NONE",
-                        reducedMotion = tokens.motion.reducedMotion,
-                        modifier = Modifier.fillMaxSize()
+                    Text(
+                        text = "Theme & Wallpaper",
+                        color = Color.White,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = (-0.3).sp
                     )
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(72.dp)
-                            .align(Alignment.BottomCenter)
-                            .background(
-                                Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.72f)))
-                            )
-                    )
-                    if (livePreviewRunning) {
-                        Surface(
-                            shape = CircleShape,
-                            color = Color.Black.copy(alpha = 0.60f),
-                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.24f)),
-                            modifier = Modifier
-                                .align(Alignment.TopStart)
-                                .padding(12.dp)
-                        ) {
-                            Text(
-                                text = "Live preview",
-                                style = tokens.typography.labelMedium,
-                                color = Color.White,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                            )
-                        }
-                    }
-                    Column(
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .padding(14.dp)
-                    ) {
-                        Text(
-                            text = theme.name,
-                            style = tokens.typography.headlineSmall,
-                            color = Color.White,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        if (theme.tagline.isNotBlank()) {
-                            Text(
-                                text = theme.tagline,
-                                style = tokens.typography.bodyMedium,
-                                color = Color.White.copy(alpha = 0.84f),
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
                 }
 
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    OmniButton(
-                        label = if (isApplied) "Applied" else "Apply Theme",
-                        icon = if (isApplied) Icons.Rounded.Check else Icons.Rounded.Palette,
-                        style = if (isApplied) OmniButtonStyle.TONAL else OmniButtonStyle.PRIMARY,
-                        enabled = !isApplied,
+                    IconButton(
                         onClick = {
-                            viewModel.applyTheme(theme.themeId)
-                            inspectedTheme = null
-                            scope.launch {
-                                snackbarHostState.showSnackbar("Applied ${theme.name}")
-                            }
+                            showSearch = !showSearch
+                            if (!showSearch) searchQuery = ""
                         },
-                        modifier = Modifier.weight(1f)
-                    )
-                    OmniIconButton(
-                        icon = if (isFav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                        contentDescription = if (isFav) "Remove from favorites" else "Add to favorites",
-                        tint = if (isFav) Color(0xFFFF6B81) else tokens.colors.textPrimary,
-                        tonal = true,
-                        onClick = { viewModel.toggleFavorite(theme.themeId) }
-                    )
-                    if (theme.isCustom) {
-                        OmniIconButton(
-                            icon = Icons.Rounded.DeleteOutline,
-                            contentDescription = "Delete custom theme ${theme.name}",
-                            tint = tokens.colors.error,
-                            tonal = true,
-                            onClick = {
-                                inspectedTheme = null
-                                pendingDeleteTheme = theme
-                            }
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (showSearch) Icons.Rounded.Close else Icons.Rounded.Search,
+                            contentDescription = "Search themes",
+                            tint = Color.White.copy(alpha = 0.88f),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    IconButton(
+                        onClick = onCreateCustomTheme,
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Add,
+                            contentDescription = "Create custom theme",
+                            tint = Color.White.copy(alpha = 0.88f),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .omniGlassSurface(shape = CircleShape, strong = false, borderWidth = 0.9.dp)
+                            .omniPressScale(0.95f, onClick = ::applyAndClose)
+                            .padding(horizontal = 18.dp, vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "Apply",
+                            color = Color.White,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
                 }
-                Spacer(Modifier.height(6.dp))
+            }
+
+            // Live Mini Phone Preview Card
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(vertical = 8.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .aspectRatio(0.49f)
+                        .fillMaxHeight(0.94f)
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(draftTheme.colors.backgroundColor)
+                        .border(1.5.dp, Color.White.copy(alpha = 0.36f), RoundedCornerShape(24.dp))
+                ) {
+                    previewThumb?.let { bmp ->
+                        Image(
+                            bitmap = bmp,
+                            contentDescription = draftTheme.name,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                    // Mini Home UI overlay inside phone mockup
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(
+                                        Color.Black.copy(alpha = 0.14f),
+                                        Color.Transparent,
+                                        Color.Black.copy(alpha = 0.42f)
+                                    )
+                                )
+                            )
+                            .padding(horizontal = 12.dp, vertical = 14.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        // Mini Clock + Focus Pill
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = buildAnnotatedString {
+                                        withStyle(SpanStyle(fontWeight = FontWeight.ExtraLight)) { append("09:") }
+                                        withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append("42") }
+                                    },
+                                    color = Color.White,
+                                    fontSize = 24.sp
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .background(Color.White.copy(alpha = 0.22f))
+                                        .padding(horizontal = 7.dp, vertical = 2.dp)
+                                ) {
+                                    Text("• Focus", color = Color.White, fontSize = 8.sp)
+                                }
+                            }
+                            Text(
+                                text = draftTheme.name,
+                                color = Color.White.copy(alpha = 0.85f),
+                                fontSize = 8.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                        // Mini 4x2 Icon Grid + Dock + Search Pill
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            repeat(2) { rowIdx ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    val paletteTints = listOf(
+                                        Color(0xFFEBE4D8), Color(0xFFC8CFC1),
+                                        Color(0xFF7B939A), Color(0xFFD6AE89)
+                                    )
+                                    repeat(4) { colIdx ->
+                                        Box(
+                                            modifier = Modifier
+                                                .size(22.dp)
+                                                .clip(RoundedCornerShape(6.dp))
+                                                .background(paletteTints[(rowIdx + colIdx) % paletteTints.size].copy(alpha = 0.88f))
+                                        )
+                                    }
+                                }
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(14.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.White.copy(alpha = 0.22f))
+                                    .border(0.5.dp, Color.White.copy(alpha = 0.30f), CircleShape)
+                                    .padding(horizontal = 6.dp),
+                                contentAlignment = Alignment.CenterStart
+                            ) {
+                                Text(
+                                    text = "Search apps, contacts, math…",
+                                    color = Color.White.copy(alpha = 0.78f),
+                                    fontSize = 6.sp
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Bottom Frosted Glass Sheet
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .omniGlassSurface(
+                        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                        strong = true,
+                        borderWidth = 0.9.dp
+                    )
+                    .navigationBarsPadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                // Sheet Drag Handle
+                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Box(
+                        modifier = Modifier
+                            .width(38.dp)
+                            .height(4.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.36f))
+                    )
+                }
+
+                AnimatedVisibility(visible = showSearch) {
+                    OmniSearchField(
+                        query = searchQuery,
+                        onQueryChange = { searchQuery = it },
+                        onClear = { searchQuery = "" },
+                        placeholder = "Search ${themes.size} themes & wallpapers…"
+                    )
+                }
+
+                // 1. Theme Mode Segmented Control: Light | Dark | Adaptive
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "Theme",
+                        color = Color.White,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.10f))
+                            .border(0.8.dp, Color.White.copy(alpha = 0.24f), CircleShape)
+                            .padding(3.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        val modeOptions = listOf(
+                            "LIGHT" to "Light",
+                            "DARK" to "Dark",
+                            "SYSTEM" to "Adaptive"
+                        )
+                        modeOptions.forEach { (key, label) ->
+                            val selected = draftMode.equals(key, ignoreCase = true)
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(CircleShape)
+                                    .background(if (selected) Color.White.copy(alpha = 0.24f) else Color.Transparent)
+                                    .border(
+                                        if (selected) 0.8.dp else 0.dp,
+                                        if (selected) Color.White.copy(alpha = 0.45f) else Color.Transparent,
+                                        CircleShape
+                                    )
+                                    .clickable { draftMode = key }
+                                    .padding(vertical = 9.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = label,
+                                    color = if (selected) Color.White else Color.White.copy(alpha = 0.72f),
+                                    fontSize = 14.sp,
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // 2. Adaptive Palette (5 Split-Tone Circular Swatches)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "Adaptive Palette",
+                        color = Color.White,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        ADAPTIVE_SWATCHES.forEach { swatch ->
+                            val selected = draftAccentHex.equals(swatch.accentHex, ignoreCase = true)
+                            Box(
+                                modifier = Modifier
+                                    .size(50.dp)
+                                    .clickable { draftAccentHex = swatch.accentHex },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Canvas(
+                                    modifier = Modifier
+                                        .size(if (selected) 46.dp else 44.dp)
+                                        .clip(CircleShape)
+                                        .border(
+                                            width = if (selected) 2.2.dp else 1.dp,
+                                            color = if (selected) Color.White else Color.White.copy(alpha = 0.28f),
+                                            shape = CircleShape
+                                        )
+                                ) {
+                                    drawRect(
+                                        color = swatch.leftColor,
+                                        topLeft = Offset.Zero,
+                                        size = Size(size.width / 2f, size.height)
+                                    )
+                                    drawRect(
+                                        color = swatch.rightColor,
+                                        topLeft = Offset(size.width / 2f, 0f),
+                                        size = Size(size.width / 2f, size.height)
+                                    )
+                                }
+                                if (selected) {
+                                    Box(
+                                        modifier = Modifier
+                                            .align(Alignment.BottomEnd)
+                                            .size(18.dp)
+                                            .clip(CircleShape)
+                                            .background(Color(0xFFE6ECEC)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Check,
+                                            contentDescription = "Selected",
+                                            tint = Color(0xFF1A2327),
+                                            modifier = Modifier.size(12.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // 3. Wallpapers (100 Themes Gallery + Compact Category Filter)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Wallpapers",
+                            color = Color.White,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = "${filteredThemes.size} / ${themes.size}",
+                            color = Color.White.copy(alpha = 0.65f),
+                            fontSize = 12.sp
+                        )
+                    }
+
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(STUDIO_CATEGORIES, key = { it }) { cat ->
+                            val activeCat = selectedCategory == cat
+                            Box(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(if (activeCat) Color(0xFFEAE5DC) else Color.White.copy(alpha = 0.10f))
+                                    .clickable { selectedCategory = cat }
+                                    .padding(horizontal = 11.dp, vertical = 5.dp)
+                            ) {
+                                Text(
+                                    text = if (cat == "ALL") "All" else cat.lowercase().replaceFirstChar { it.uppercase() },
+                                    color = if (activeCat) Color(0xFF1E2427) else Color.White.copy(alpha = 0.80f),
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+                    }
+
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        items(filteredThemes, key = { it.themeId }) { item ->
+                            WallpaperThemeCard(
+                                theme = item,
+                                selected = item.themeId == draftTheme.themeId,
+                                onClick = {
+                                    draftTheme = item
+                                    draftAccentHex = item.colors.primaryAccent
+                                }
+                            )
+                        }
+                    }
+                }
+
+                // 4. Glass Blur Slider
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = "Glass Blur",
+                        color = Color.White,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Slider(
+                            value = draftBlur,
+                            onValueChange = { draftBlur = it },
+                            valueRange = 0f..1f,
+                            modifier = Modifier.weight(1f),
+                            colors = SliderDefaults.colors(
+                                thumbColor = Color(0xFFDDE4E4),
+                                activeTrackColor = Color(0xFFDDE4E4),
+                                inactiveTrackColor = Color.White.copy(alpha = 0.22f)
+                            )
+                        )
+                        Text(
+                            text = "${(draftBlur * 100f).roundToInt()}%",
+                            color = Color.White.copy(alpha = 0.85f),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
             }
         }
     }
+}
 
-    pendingDeleteTheme?.let { custom ->
-        AlertDialog(
-            onDismissRequest = { pendingDeleteTheme = null },
-            containerColor = tokens.colors.surfaceSolid,
-            titleContentColor = tokens.colors.textPrimary,
-            textContentColor = tokens.colors.textSecondary,
-            title = { Text("Delete \"${custom.name}\"?") },
-            text = { Text("This custom theme will be permanently removed from your device.") },
-            confirmButton = {
-                OmniButton(
-                    label = "Delete",
-                    style = OmniButtonStyle.DANGER,
-                    onClick = {
-                        viewModel.deleteCustomTheme(custom.themeId)
-                        pendingDeleteTheme = null
-                    }
+@Composable
+private fun WallpaperThemeCard(
+    theme: ThemePackConfig,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    val thumb by rememberThemeThumbnail(theme)
+    Column(
+        modifier = Modifier
+            .width(96.dp)
+            .clickable(onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(96.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(theme.colors.backgroundColor)
+                .border(
+                    width = if (selected) 2.dp else 0.8.dp,
+                    color = if (selected) Color.White else Color.White.copy(alpha = 0.22f),
+                    shape = RoundedCornerShape(16.dp)
                 )
-            },
-            dismissButton = {
-                OmniButton(
-                    label = "Cancel",
-                    style = OmniButtonStyle.GHOST,
-                    onClick = { pendingDeleteTheme = null }
+        ) {
+            thumb?.let { bmp ->
+                Image(
+                    bitmap = bmp,
+                    contentDescription = theme.name,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
                 )
             }
+            if (selected) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(6.dp)
+                        .size(20.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFFE6ECEC)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Check,
+                        contentDescription = "Selected",
+                        tint = Color(0xFF1A2327),
+                        modifier = Modifier.size(13.dp)
+                    )
+                }
+            }
+        }
+        Text(
+            text = theme.name,
+            color = if (selected) Color.White else Color.White.copy(alpha = 0.82f),
+            fontSize = 11.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
-
-private data class Quad<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)

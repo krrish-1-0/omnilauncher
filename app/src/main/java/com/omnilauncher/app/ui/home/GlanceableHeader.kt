@@ -364,78 +364,153 @@ fun GlanceableHeader(
                     }
                 }
                 else -> {
-                    // 01 — ZERO-SCROLL HOME: Left-aligned glanceable clock, date/battery & Focus status pill
+                    // Reference Mineral Two-Weight Clock + Top-Right Frosted Focus Pill + Single-Line Glance
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 8.dp, bottom = 4.dp),
+                            .padding(top = 6.dp, bottom = 4.dp),
                         horizontalAlignment = Alignment.Start,
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        AnimatedTimeText(
-                            timeStr = timeStr,
-                            reducedMotion = tokens.motion.reducedMotion,
-                            style = tokens.typography.displayHero.copy(
-                                fontSize = (56f * tokens.typography.fontScale).sp,
-                                fontWeight = FontWeight.Normal,
-                                letterSpacing = (-1.6).sp,
-                                fontFeatureSettings = "tnum",
-                                shadow = clockShadow
-                            ),
-                            color = tokens.colors.directWallpaperText
-                        )
-                        Text(
-                            text = "$dateStr · $batteryPercent%",
-                            style = tokens.typography.bodyMedium.copy(
-                                fontWeight = FontWeight.Medium,
-                                shadow = clockShadow
-                            ),
-                            color = tokens.colors.textSecondary,
-                            maxLines = 1
-                        )
-                        if (onOpenFocus != null) {
-                            Spacer(Modifier.height(6.dp))
-                            Row(
-                                modifier = Modifier
-                                    .omniGlassSurface(
-                                        shape = RoundedCornerShape(18.dp),
-                                        strong = false,
-                                        borderWidth = 0.85.dp,
-                                        accentBorder = focusModeEnabled
-                                    )
-                                    .omniPressScale(0.96f, onClick = onOpenFocus)
-                                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Box(
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = buildAnnotatedString {
+                                    withStyle(
+                                        SpanStyle(
+                                            fontWeight = FontWeight.ExtraLight,
+                                            color = tokens.colors.directWallpaperText
+                                        )
+                                    ) { append(hourStr) }
+                                    withStyle(
+                                        SpanStyle(
+                                            fontWeight = FontWeight.Light,
+                                            color = tokens.colors.directWallpaperText.copy(alpha = colonAlpha)
+                                        )
+                                    ) { append(":") }
+                                    withStyle(
+                                        SpanStyle(
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = tokens.colors.directWallpaperText
+                                        )
+                                    ) { append(minStr) }
+                                },
+                                style = tokens.typography.displayHero.copy(
+                                    fontSize = (62f * tokens.typography.fontScale).sp,
+                                    lineHeight = (66f * tokens.typography.fontScale).sp,
+                                    letterSpacing = (-1.5).sp,
+                                    fontFeatureSettings = "tnum",
+                                    shadow = clockShadow
+                                ),
+                                maxLines = 1
+                            )
+
+                            if (onOpenFocus != null) {
+                                Row(
                                     modifier = Modifier
-                                        .size(22.dp)
-                                        .clip(CircleShape)
-                                        .background(tokens.colors.accent.copy(alpha = 0.20f)),
-                                    contentAlignment = Alignment.Center
+                                        .omniGlassSurface(
+                                            shape = CircleShape,
+                                            strong = false,
+                                            borderWidth = 0.9.dp,
+                                            accentBorder = focusModeEnabled
+                                        )
+                                        .omniPressScale(0.95f, onClick = onOpenFocus)
+                                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(7.dp)
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.CenterFocusStrong,
-                                        contentDescription = null,
-                                        tint = tokens.colors.accent,
-                                        modifier = Modifier.size(13.dp)
-                                    )
-                                }
-                                Column {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(12.dp)
+                                            .clip(CircleShape)
+                                            .background(
+                                                if (focusModeEnabled) tokens.colors.accent.copy(alpha = 0.35f)
+                                                else Color.White.copy(alpha = 0.22f)
+                                            ),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(6.dp)
+                                                .clip(CircleShape)
+                                                .background(
+                                                    if (focusModeEnabled) tokens.colors.accent else Color.White
+                                                )
+                                        )
+                                    }
                                     Text(
-                                        text = "Focus · ${focusDefaultMinutes}m",
-                                        style = tokens.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                                        color = tokens.colors.textPrimary,
+                                        text = if (focusModeEnabled) "Focus · ${focusDefaultMinutes}m" else "Focus",
+                                        style = tokens.typography.labelLarge.copy(
+                                            fontWeight = FontWeight.Medium,
+                                            shadow = clockShadow
+                                        ),
+                                        color = tokens.colors.directWallpaperText,
                                         maxLines = 1
                                     )
-                                    Text(
-                                        text = if (focusModeEnabled) "Active" else "Ready",
-                                        style = tokens.typography.labelSmall.copy(fontSize = 10.sp),
-                                        color = if (focusModeEnabled) tokens.colors.accent else tokens.colors.textSecondary,
-                                        maxLines = 1
-                                    )
                                 }
+                            }
+                        }
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = dateStr,
+                                style = tokens.typography.bodyMedium.copy(
+                                    fontWeight = FontWeight.Medium,
+                                    shadow = clockShadow
+                                ),
+                                color = tokens.colors.directWallpaperText.copy(alpha = 0.92f),
+                                maxLines = 1
+                            )
+                            Text(
+                                text = "·",
+                                style = tokens.typography.bodyMedium.copy(shadow = clockShadow),
+                                color = tokens.colors.directWallpaperText.copy(alpha = 0.70f)
+                            )
+                            Icon(
+                                imageVector = Icons.Rounded.WbSunny,
+                                contentDescription = null,
+                                tint = tokens.colors.directWallpaperText.copy(alpha = 0.92f),
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Text(
+                                text = "$batteryPercent%",
+                                style = tokens.typography.bodyMedium.copy(
+                                    fontWeight = FontWeight.Medium,
+                                    shadow = clockShadow
+                                ),
+                                color = tokens.colors.directWallpaperText.copy(alpha = 0.92f),
+                                maxLines = 1
+                            )
+                            nextEvent?.let { ev ->
+                                Text(
+                                    text = "·",
+                                    style = tokens.typography.bodyMedium.copy(shadow = clockShadow),
+                                    color = tokens.colors.directWallpaperText.copy(alpha = 0.70f)
+                                )
+                                Icon(
+                                    imageVector = Icons.Rounded.CalendarToday,
+                                    contentDescription = null,
+                                    tint = tokens.colors.directWallpaperText.copy(alpha = 0.90f),
+                                    modifier = Modifier.size(13.dp)
+                                )
+                                Text(
+                                    text = "${ev.timeLabel} ${ev.title}",
+                                    style = tokens.typography.bodyMedium.copy(
+                                        fontWeight = FontWeight.Medium,
+                                        shadow = clockShadow
+                                    ),
+                                    color = tokens.colors.directWallpaperText.copy(alpha = 0.92f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false)
+                                )
                             }
                         }
                     }

@@ -79,43 +79,43 @@ data class ThemePackConfig(
 
     companion object {
         fun default(): ThemePackConfig = ThemePackConfig(
-            themeId = "slate_teal_harmony",
-            name = "Slate Teal Harmony",
-            category = "MINIMAL",
+            themeId = "travertine_terraces",
+            name = "Travertine Terraces",
+            category = "MINERAL",
             isDark = true,
             layoutPreset = "CLASSIC_GRID",
-            dockStyle = "MINIMAL_DOCK",
+            dockStyle = "FLOATING_GLASS_DOCK",
             colors = ThemeColors(
-                background = "#0E1315",
-                surfaceGlass = "#CC1B2428",
-                primaryAccent = "#A8E6CF",
-                secondaryAccent = "#7FD4B8",
-                textPrimary = "#E6EEEC",
-                textSecondary = "#9AA8A5",
-                borderGlow = "#44A8E6CF"
+                background = "#182124",
+                surfaceGlass = "#992A383C",
+                primaryAccent = "#7A9499",
+                secondaryAccent = "#D4B89B",
+                textPrimary = "#F5F3EE",
+                textSecondary = "#C5CED0",
+                borderGlow = "#66E6DDD0"
             ),
             typography = ThemeTypography(
-                clockFont = "sans_regular",
+                clockFont = "inter_medium",
                 bodyFont = "inter_medium",
-                clockStyle = "ZERO_SCROLL_MINIMAL"
+                clockStyle = "MINERAL_TWO_WEIGHT"
             ),
             icons = ThemeIcons(
                 shapeMask = "SQUIRCLE",
                 borderWidthDp = 0.8f,
-                tintMode = "MONOCHROME_LINE",
+                tintMode = "NONE",
                 showLabels = true
             ),
             backgroundEffect = ThemeBackgroundEffect(
-                type = "AURORA_WAVES",
-                assetName = "slate_teal_harmony",
+                type = "IMAGE_LIVE",
+                assetName = "travertine_terraces",
                 interactiveParticles = false,
-                animatedBgType = AnimatedBgType.AURORA_WAVES.name,
+                animatedBgType = AnimatedBgType.ENG_SDF_SCULPTURE.name,
                 animationSpeed = 0.45f,
-                wallpaper = "",
-                overlay = "NONE"
+                wallpaper = "travertine_terraces.jpg",
+                overlay = "MIST"
             ),
-            widgets = listOf("LIVE_WEATHER_PILL"),
-            tagline = "Material 3 Tonal Dark • Adaptive Deep Slate-Teal"
+            widgets = listOf("LIVE_WEATHER_PILL", "DAILY_AGENDA"),
+            tagline = "Warm travertine pools • calm adaptive mineral glass"
         )
     }
 }

@@ -686,7 +686,11 @@ class MainActivity : FragmentActivity() {
                         ThemeHubScreen(
                             onBack = { navController.popBackStack() },
                             onCreateCustomTheme = { navController.navigate("theme_creator") },
-                            showHelpDots = settings.showHelpDots
+                            showHelpDots = settings.showHelpDots,
+                            settings = settings,
+                            onUpdateSettings = { updated ->
+                                lifecycleScope.launch { homeRepository.applySettings(updated) }
+                            }
                         )
                     }
 
@@ -829,6 +833,7 @@ class MainActivity : FragmentActivity() {
                     }
 
                     composable("hidden_space") {
+                        val visibleApps by appRepository.observeVisibleApps().collectAsStateWithLifecycle(initialValue = emptyList())
                         HiddenSpaceScreen(
                             hiddenApps = hiddenApps,
                             biometricAuthManager = biometricAuthManager,
@@ -838,7 +843,11 @@ class MainActivity : FragmentActivity() {
                             },
                             onBack = { navController.popBackStack() },
                             alreadyAuthenticated = true,
-                            iconCache = iconCache
+                            iconCache = iconCache,
+                            visibleApps = visibleApps,
+                            onHideApp = { app ->
+                                lifecycleScope.launch { appRepository.setAppHidden(app, true) }
+                            }
                         )
                     }
 

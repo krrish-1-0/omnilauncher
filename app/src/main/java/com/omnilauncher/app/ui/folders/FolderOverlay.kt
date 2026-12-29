@@ -149,69 +149,89 @@ fun FolderOverlay(
                     .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // Header: Icon-pack badge + inline editable title + close button
+                // Reference Folder Header: Title on left, Cover | Standard segmented pill + circular + button on right
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    BasicTextField(
+                        value = titleText,
+                        onValueChange = { if (it.length <= 28) titleText = it },
+                        singleLine = true,
+                        textStyle = TextStyle(
+                            color = tokens.colors.textPrimary,
+                            fontSize = (22f * tokens.typography.fontScale).sp,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = (-0.4).sp
+                        ),
+                        cursorBrush = SolidColor(accentColor),
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    // Segmented Pill Toggle: Cover | Standard
+                    val isCover = folder.displayMode == FolderEntity.DISPLAY_MODE_COVER
+                    Row(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.14f))
+                            .border(0.8.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = 0.24f), CircleShape)
+                            .padding(3.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(
+                                    if (isCover) androidx.compose.ui.graphics.Color(0xFFEAE5DC)
+                                    else androidx.compose.ui.graphics.Color.Transparent
+                                )
+                                .clickable { onChangeDisplayMode(FolderEntity.DISPLAY_MODE_COVER) }
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "Cover",
+                                color = if (isCover) androidx.compose.ui.graphics.Color(0xFF1E2427) else tokens.colors.textPrimary.copy(alpha = 0.85f),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(
+                                    if (!isCover) androidx.compose.ui.graphics.Color(0xFFEAE5DC)
+                                    else androidx.compose.ui.graphics.Color.Transparent
+                                )
+                                .clickable { onChangeDisplayMode(FolderEntity.DISPLAY_MODE_MODAL) }
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "Standard",
+                                color = if (!isCover) androidx.compose.ui.graphics.Color(0xFF1E2427) else tokens.colors.textPrimary.copy(alpha = 0.85f),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+
+                    // Circular + Add Apps button
                     Box(
                         modifier = Modifier
-                            .size(46.dp)
-                            .omniPressScale(0.90f, onClick = onOpenIconPackPicker),
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.16f))
+                            .border(0.8.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = 0.28f), CircleShape)
+                            .omniPressScale(0.92f) { showAppPicker = true },
                         contentAlignment = Alignment.Center
                     ) {
-                        FolderIconBadge(
-                            preset = preset ?: FolderIconPreset.entries.first(),
-                            tintHex = folder.coverTintHex,
-                            style = iconStyle,
-                            customImageUri = folder.coverIconPath,
-                            size = 46.dp,
-                            shape = RoundedCornerShape(14.dp)
-                        )
-                    }
-
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        BasicTextField(
-                            value = titleText,
-                            onValueChange = { if (it.length <= 28) titleText = it },
-                            singleLine = true,
-                            textStyle = TextStyle(
-                                color = tokens.colors.textPrimary,
-                                fontSize = (20f * tokens.typography.fontScale).sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = (-0.4).sp
-                            ),
-                            cursorBrush = SolidColor(accentColor),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Text(
-                            text = "${apps.size} app${if (apps.size == 1) "" else "s"} · Tap icon to customize",
-                            style = tokens.typography.labelSmall,
-                            color = tokens.colors.textSecondary
-                        )
-                    }
-
-                    OmniIconButton(
-                        icon = Icons.Rounded.Close,
-                        contentDescription = "Close folder",
-                        onClick = ::dismissSmoothly,
-                        tonal = true,
-                        iconSize = 18.dp
-                    )
-                }
-
-                // Segmented Pill Mode Switcher
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    modes.forEach { (modeKey, modeLabel) ->
-                        OmniFilterChip(
-                            label = modeLabel,
-                            selected = folder.displayMode == modeKey,
-                            onClick = { onChangeDisplayMode(modeKey) },
-                            modifier = Modifier.weight(1f)
+                        Icon(
+                            imageVector = Icons.Rounded.Add,
+                            contentDescription = "Add apps to folder",
+                            tint = tokens.colors.textPrimary,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }
