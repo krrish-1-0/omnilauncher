@@ -1,6 +1,6 @@
 {
-  "latest_version": 17,
-  "version_name": "7.1.9",
-  "apk_url": "https://github.com/krrish-1-0/omnilauncher/releases/download/v7.1.9/OmniLauncher.apk",
-  "changelog": "OmniLauncher v7.1.9: Fix SettingsGroup enum name argument in SettingsScreen"
+  "latest_version": 18,
+  "version_name": "7.1.10",
+  "apk_url": "https://github.com/krrish-1-0/omnilauncher/releases/download/v7.1.10/OmniLauncher.apk",
+  "changelog": "OmniLauncher v7.1.10: Apply Launcher 05 mineral woven-knot icon and rebrand display name to Loom"
 }
