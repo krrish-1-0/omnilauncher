@@ -193,7 +193,7 @@ fun SettingsScreen(
                         GlassSettingsGroupCard {
                             searchResults.forEachIndexed { index, entry ->
                                 GlassSettingsRow(
-                                    icon = iconForSettingsGroup(entry.group),
+                                    icon = iconForSettingsGroup(entry.group.name),
                                     title = entry.title,
                                     trailingBadge = entry.statusProvider(settings),
                                     onClick = { navigateForRoute(entry.route) }
