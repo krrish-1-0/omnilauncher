@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Exposes downloaded APK updates from cacheDir/updates/ to Android's package installer -->
+    <!-- Persistent downloaded APK updates in filesDir/updates/ (survives cache purges, zero redownload) -->
+    <files-path
+        name="apk_updates_files"
+        path="updates/" />
+    <!-- Legacy cacheDir/updates/ path kept for backward compatibility -->
     <cache-path
         name="apk_updates"
         path="updates/" />

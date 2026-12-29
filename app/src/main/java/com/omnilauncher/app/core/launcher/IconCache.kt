@@ -26,7 +26,8 @@ import javax.inject.Singleton
 class IconCache @Inject constructor(
     @ApplicationContext private val context: Context,
     private val iconPackParser: IconPackParser,
-    private val launcherAppsManager: LauncherAppsManager
+    private val launcherAppsManager: LauncherAppsManager,
+    private val studioCatalog: AppIconStudioCatalog
 ) {
     // Bounded low-memory LruCache (capped at 36 MB max; ~250 icons @ 192x192 ARGB_8888)
     private val cacheSizeKb = ((Runtime.getRuntime().maxMemory() / 1024L).toInt() / 8).coerceIn(4096, 36864)
@@ -40,6 +41,9 @@ class IconCache @Inject constructor(
 
     val customIconsDir: File
         get() = File(context.filesDir, "custom_icons").apply { if (!exists()) mkdirs() }
+
+    val appIconStudioCatalog: AppIconStudioCatalog
+        get() = studioCatalog
 
     suspend fun getIcon(
         app: AppInfo,
@@ -147,6 +151,41 @@ class IconCache @Inject constructor(
         targetSizePx: Int
     ): Bitmap? {
         val builtIn = BuiltInIconPack.fromId(globalPackId)
+
+        // 1. Check per-app Studio override first (persists across restarts and applies across Home, Drawer, Folders)
+        val perAppStudio = studioCatalog.getPerAppOverride(packageName)
+        if (!perAppStudio.isNullOrBlank()) {
+            studioCatalog.loadRenderedStudioBitmap(
+                assetOrFilePath = perAppStudio,
+                shapeName = globalShape,
+                sizePx = targetSizePx
+            )?.let { return it }
+        }
+
+        // 2. When Loom Studio 30 is active, auto-map all 30 primary + 30 bonus social icons by package name
+        if (builtIn == BuiltInIconPack.LOOM_STUDIO_30) {
+            val mapped = studioCatalog.resolveAssetPathForPackage(packageName, includeAutoMapping = true)
+            if (!mapped.isNullOrBlank()) {
+                studioCatalog.loadRenderedStudioBitmap(
+                    assetOrFilePath = mapped,
+                    shapeName = globalShape,
+                    sizePx = targetSizePx
+                )?.let { return it }
+            }
+            // Cohesive frosted liquid-glass fallback for unmapped third-party apps
+            val systemDrawable = loadSystemDrawable(packageName, activityName, userHandle)
+            return systemDrawable?.let {
+                BuiltInIconPackEngine.transformIcon(
+                    source = it,
+                    pack = BuiltInIconPack.LIQUID_GLASS,
+                    shapeName = globalShape,
+                    sizePx = targetSizePx,
+                    paddingScale = paddingScale,
+                    accentColorInt = accentColorInt
+                )
+            }
+        }
+
         val systemDrawable = loadSystemDrawable(packageName, activityName, userHandle)
         if (builtIn != null) {
             return systemDrawable?.let {

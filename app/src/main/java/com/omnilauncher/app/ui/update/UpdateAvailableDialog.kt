@@ -36,22 +36,28 @@ import com.omnilauncher.app.ui.design.components.OmniButton
 import com.omnilauncher.app.ui.design.components.OmniButtonStyle
 import com.omnilauncher.app.ui.design.omniGlassSurface
 import java.io.File
+import java.util.Locale
 
 /**
- * OmniLauncher v7 modal dialog for GitHub Releases self-updates.
+ * Loom direct in-app self-updater modal dialog.
+ * Supports zero-redownload cached installs, live MB progress, in-app PackageInstaller sessions,
+ * and one-tap fallback to Android's system installer.
  */
 @Composable
 fun UpdateAvailableDialog(
     state: UpdateUiState,
     onDownloadAndInstall: (UpdateManifest) -> Unit,
     onTriggerInstall: (File, UpdateManifest?) -> Unit,
+    onTriggerLegacyInstall: (File, UpdateManifest?) -> Unit = onTriggerInstall,
     onOpenInstallPermissionSettings: () -> Unit,
     onDismiss: () -> Unit
 ) {
     if (state is UpdateUiState.Idle) return
 
     val tokens = LocalOmniTokens.current
-    val dismissable = state !is UpdateUiState.Downloading && state !is UpdateUiState.Checking
+    val dismissable = state !is UpdateUiState.Downloading &&
+        state !is UpdateUiState.Checking &&
+        state !is UpdateUiState.Installing
 
     Dialog(
         onDismissRequest = { if (dismissable) onDismiss() },
@@ -91,7 +97,7 @@ fun UpdateAvailableDialog(
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = "Fetching latest release info from GitHub...",
+                                text = "Checking latest Loom release...",
                                 style = tokens.typography.bodyMedium,
                                 color = tokens.colors.textSecondary
                             )
@@ -137,19 +143,20 @@ fun UpdateAvailableDialog(
                 }
 
                 is UpdateUiState.Available -> {
+                    val alreadySaved = state.cachedApkFile != null
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.SystemUpdate,
+                            imageVector = if (alreadySaved) Icons.Rounded.InstallMobile else Icons.Rounded.SystemUpdate,
                             contentDescription = null,
                             tint = tokens.colors.accent,
                             modifier = Modifier.size(28.dp)
                         )
                         Column {
                             Text(
-                                text = "Update Available",
+                                text = if (alreadySaved) "Update Ready to Install" else "Update Available",
                                 style = tokens.typography.titleMedium,
                                 color = tokens.colors.textPrimary,
                                 fontWeight = FontWeight.SemiBold
@@ -164,8 +171,15 @@ fun UpdateAvailableDialog(
                     }
 
                     Text(
-                        text = state.manifest.changelog.ifBlank {
-                            "A newer build of Loom is available on GitHub Releases."
+                        text = buildString {
+                            append(
+                                state.manifest.changelog.ifBlank {
+                                    "A newer build of Loom is available."
+                                }
+                            )
+                            if (alreadySaved) {
+                                append("\n\nAlready downloaded on device — installs directly with zero redownload.")
+                            }
                         },
                         style = tokens.typography.bodyMedium,
                         color = tokens.colors.textSecondary
@@ -183,15 +197,27 @@ fun UpdateAvailableDialog(
                         )
                         Spacer(Modifier.width(8.dp))
                         OmniButton(
-                            label = "Update Now",
-                            onClick = { onDownloadAndInstall(state.manifest) },
-                            icon = Icons.Rounded.Download,
+                            label = if (alreadySaved) "Install Now" else "Update Now",
+                            onClick = {
+                                val cached = state.cachedApkFile
+                                if (cached != null) {
+                                    onTriggerInstall(cached, state.manifest)
+                                } else {
+                                    onDownloadAndInstall(state.manifest)
+                                }
+                            },
+                            icon = if (alreadySaved) Icons.Rounded.InstallMobile else Icons.Rounded.Download,
                             style = OmniButtonStyle.PRIMARY
                         )
                     }
                 }
 
                 is UpdateUiState.Downloading -> {
+                    val mbLabel = if (state.totalMb > 0f) {
+                        String.format(Locale.US, "%.1f / %.1f MB", state.downloadedMb, state.totalMb)
+                    } else if (state.downloadedMb > 0f) {
+                        String.format(Locale.US, "%.1f MB", state.downloadedMb)
+                    } else ""
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -210,8 +236,11 @@ fun UpdateAvailableDialog(
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = state.progressPercent?.let { "Downloading ${state.manifest.displayVersion} ($it%)" }
-                                    ?: "Downloading ${state.manifest.displayVersion}...",
+                                text = buildString {
+                                    append("Downloading ${state.manifest.displayVersion}")
+                                    state.progressPercent?.let { append(" ($it%)") }
+                                    if (mbLabel.isNotEmpty()) append(" · $mbLabel")
+                                },
                                 style = tokens.typography.bodyMedium,
                                 color = tokens.colors.textSecondary
                             )
@@ -241,6 +270,32 @@ fun UpdateAvailableDialog(
                     }
                 }
 
+                is UpdateUiState.Installing -> {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(26.dp),
+                            strokeWidth = 2.5.dp,
+                            color = tokens.colors.accent
+                        )
+                        Column {
+                            Text(
+                                text = "Installing ${state.manifest.displayVersion}",
+                                style = tokens.typography.titleMedium,
+                                color = tokens.colors.textPrimary,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = "Preparing direct in-app update...",
+                                style = tokens.typography.bodyMedium,
+                                color = tokens.colors.textSecondary
+                            )
+                        }
+                    }
+                }
+
                 is UpdateUiState.NeedsInstallPermission -> {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -260,7 +315,7 @@ fun UpdateAvailableDialog(
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = "Enable \"Allow from this source\" for Loom, then tap Install APK.",
+                                text = "Enable \"Allow from this source\" for Loom. When you return, installation starts automatically (no redownload).",
                                 style = tokens.typography.bodyMedium,
                                 color = tokens.colors.textSecondary
                             )
@@ -273,7 +328,7 @@ fun UpdateAvailableDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         OmniButton(
-                            label = "Settings",
+                            label = "Open Settings",
                             onClick = onOpenInstallPermissionSettings,
                             style = OmniButtonStyle.SECONDARY
                         )
@@ -306,7 +361,7 @@ fun UpdateAvailableDialog(
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = "${state.manifest.displayVersion} downloaded. Tap Install if Android's installer didn't open.",
+                                text = "${state.manifest.displayVersion} is saved on device. Tap Install APK to finish without redownloading.",
                                 style = tokens.typography.bodyMedium,
                                 color = tokens.colors.textSecondary
                             )
@@ -319,7 +374,7 @@ fun UpdateAvailableDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         OmniButton(
-                            label = "Close",
+                            label = "Later",
                             onClick = onDismiss,
                             style = OmniButtonStyle.GHOST
                         )
@@ -334,6 +389,7 @@ fun UpdateAvailableDialog(
                 }
 
                 is UpdateUiState.Error -> {
+                    val savedApk = state.cachedApkFile?.takeIf { it.exists() }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -346,7 +402,7 @@ fun UpdateAvailableDialog(
                         )
                         Column {
                             Text(
-                                text = "Update Check Failed",
+                                text = if (savedApk != null) "Install Needs Confirmation" else "Update Issue",
                                 style = tokens.typography.titleMedium,
                                 color = tokens.colors.textPrimary,
                                 fontWeight = FontWeight.SemiBold
@@ -365,11 +421,25 @@ fun UpdateAvailableDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         OmniButton(
-                            label = "Close",
+                            label = "Later",
                             onClick = onDismiss,
                             style = OmniButtonStyle.GHOST
                         )
-                        if (state.manifest != null) {
+                        if (savedApk != null) {
+                            Spacer(Modifier.width(8.dp))
+                            OmniButton(
+                                label = "System Installer",
+                                onClick = { onTriggerLegacyInstall(savedApk, state.manifest) },
+                                style = OmniButtonStyle.SECONDARY
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            OmniButton(
+                                label = "Install APK",
+                                onClick = { onTriggerInstall(savedApk, state.manifest) },
+                                icon = Icons.Rounded.InstallMobile,
+                                style = OmniButtonStyle.PRIMARY
+                            )
+                        } else if (state.manifest != null) {
                             Spacer(Modifier.width(8.dp))
                             OmniButton(
                                 label = "Retry",

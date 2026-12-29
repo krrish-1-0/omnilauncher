@@ -20,6 +20,7 @@ enum class BuiltInIconPack(
     val previewSecondaryHex: Long,
     val previewPlateHex: Long
 ) {
+    LOOM_STUDIO_30("BUILTIN_LOOM_STUDIO_30", "Loom Studio 30", "30 handcrafted liquid-glass & metallic app icons + 30 social icons", 0xFF38BDF8, 0xFFA855F7, 0xFF14213D),
     OMNI_MINERAL("BUILTIN_OMNI_MINERAL", "Loom Mineral", "Adaptive mineral squircle plates with crisp monochrome glyphs", 0xFFEAE3D8, 0xFF7A9499, 0xFF6B8187),
     STOCK_ADAPTIVE("BUILTIN_STOCK", "Original Crisp", "Pure original app icons with clean flagship shape", 0xFF38BDF8, 0xFF818CF8, 0xFF1E293B),
     LIQUID_GLASS("BUILTIN_LIQUID_GLASS", "Liquid Glass", "Frosted translucent plate + specular rim", 0xFFE0F2FE, 0xFF38BDF8, 0xFF1E3A5F),
@@ -429,6 +430,8 @@ object BuiltInIconPackEngine {
         copy.setBounds(inset, inset, sizePx - inset, sizePx - inset)
         copy.draw(canvas)
     }
+
+    fun buildPublicShapePath(shapeName: String, s: Float): Path = buildShapePath(shapeName, s)
 
     private fun buildShapePath(shapeName: String, s: Float): Path {
         val path = Path()

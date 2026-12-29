@@ -867,6 +867,9 @@ class MainActivity : FragmentActivity() {
                     onTriggerInstall = { apkFile, manifest ->
                         appUpdateManager.triggerInstall(apkFile, manifest)
                     },
+                    onTriggerLegacyInstall = { apkFile, manifest ->
+                        appUpdateManager.triggerLegacySystemInstaller(apkFile, manifest)
+                    },
                     onOpenInstallPermissionSettings = {
                         appUpdateManager.openInstallPermissionSettings()
                     },
@@ -885,6 +888,7 @@ class MainActivity : FragmentActivity() {
 
     override fun onResume() {
         super.onResume()
+        appUpdateManager.onResumeHost()
         lifecycleScope.launch {
             appUpdateManager.checkForUpdate(manual = false)
         }

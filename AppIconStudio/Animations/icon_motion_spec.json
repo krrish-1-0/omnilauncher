@@ -1,0 +1,9 @@
+{
+  "idle": { "continuousAnimation": false, "elevationDp": 0 },
+  "touchDown": { "scale": 0.92, "dampingRatio": 0.62, "stiffness": 520.0 },
+  "longPress": { "scale": 1.08, "elevationDp": 14, "haptic": "LONG_PRESS" },
+  "dragAndDrop": { "scale": 1.10, "elevationDp": 18, "alpha": 0.94 },
+  "appLaunch": { "scale": 1.06, "durationMs": 180 },
+  "adaptiveParallax": { "maxShiftDp": 3.5, "respectsReducedMotion": true },
+  "themeSwitch": { "crossfadeMs": 240 }
+}

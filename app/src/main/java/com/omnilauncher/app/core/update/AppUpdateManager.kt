@@ -1,8 +1,12 @@
 package com.omnilauncher.app.core.update
 
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInstaller
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import com.omnilauncher.app.BuildConfig
@@ -17,6 +21,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
@@ -24,13 +29,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Schema for `version.json` hosted in your GitHub repository.
- * Required fields:
- * - `latest_version`: integer Android versionCode (e.g. 8)
- * - `apk_url`: direct HTTPS download link to your GitHub Releases `.apk` asset
- * Optional fields:
- * - `version_name`: human-readable version label (e.g. "7.1.0")
- * - `changelog`: release notes shown in the Update Available dialog
+ * Schema for `version.json` hosted in GitHub repository.
  */
 @Serializable
 data class UpdateManifest(
@@ -47,21 +46,40 @@ sealed interface UpdateUiState {
     data object Idle : UpdateUiState
     data object Checking : UpdateUiState
     data class UpToDate(val currentVersionName: String, val currentVersionCode: Int) : UpdateUiState
-    data class Available(val manifest: UpdateManifest) : UpdateUiState
-    data class Downloading(val manifest: UpdateManifest, val progressPercent: Int?) : UpdateUiState
+    data class Available(
+        val manifest: UpdateManifest,
+        val cachedApkFile: File? = null
+    ) : UpdateUiState
+    data class Downloading(
+        val manifest: UpdateManifest,
+        val progressPercent: Int?,
+        val downloadedMb: Float = 0f,
+        val totalMb: Float = 0f
+    ) : UpdateUiState
+    data class Installing(
+        val manifest: UpdateManifest,
+        val apkFile: File
+    ) : UpdateUiState
     data class NeedsInstallPermission(val manifest: UpdateManifest, val apkFile: File) : UpdateUiState
     data class ReadyToInstall(val manifest: UpdateManifest, val apkFile: File) : UpdateUiState
-    data class Error(val message: String, val manifest: UpdateManifest? = null) : UpdateUiState
+    data class Error(
+        val message: String,
+        val manifest: UpdateManifest? = null,
+        val cachedApkFile: File? = null
+    ) : UpdateUiState
 }
 
 /**
- * Free GitHub Releases self-updater for OmniLauncher.
+ * Direct in-app GitHub Releases self-updater for Loom Launcher.
  *
- * Flow:
- * 1. Fetches `version.json` from `BuildConfig.UPDATE_MANIFEST_URL` (set via `OMNI_UPDATE_MANIFEST_URL` in gradle.properties).
- * 2. Compares `latest_version` against `BuildConfig.VERSION_CODE`.
- * 3. Streams the APK from `apk_url` into `cacheDir/updates/`.
- * 4. Triggers Android's package installer via `FileProvider` + `Intent.ACTION_VIEW`.
+ * Key guarantees:
+ * 1. Persistent APK cache in `filesDir/updates/loom-v<versionCode>.apk` — never redownloads an
+ *    already verified APK when retrying or resuming after granting install permission.
+ * 2. Uses Android's modern `PackageInstaller.Session` API for direct in-app installation with
+ *    exact OS status reporting (`UpdateInstallReceiver`), plus automatic fallback to FileProvider
+ *    `ACTION_VIEW` if needed.
+ * 3. Automatically resumes installation in `onResumeHost()` the moment the user enables
+ *    "Allow from this source" and returns to Loom.
  */
 @Singleton
 class AppUpdateManager @Inject constructor(
@@ -72,6 +90,97 @@ class AppUpdateManager @Inject constructor(
 
     @Volatile
     private var lastAutoCheckMs = 0L
+
+    @Volatile
+    private var activeInstallManifest: UpdateManifest? = null
+
+    @Volatile
+    private var activeInstallFile: File? = null
+
+    init {
+        activeInstance = this
+        // Clean up APKs for versions <= currently running build so storage stays tidy
+        cleanupInstalledApks()
+    }
+
+    private fun updatesDirectory(): File =
+        File(context.filesDir, UPDATES_SUBDIR).apply { if (!exists()) mkdirs() }
+
+    private fun apkFileForVersion(versionCode: Int): File =
+        File(updatesDirectory(), "loom-v$versionCode.apk")
+
+    private fun cleanupInstalledApks() {
+        runCatching {
+            updatesDirectory().listFiles()?.forEach { f ->
+                if (!f.isFile) return@forEach
+                val match = Regex("""^(?:loom|omnilauncher)-v(\d+)\.apk$""").find(f.name)
+                val ver = match?.groupValues?.getOrNull(1)?.toIntOrNull()
+                if (ver != null && ver <= BuildConfig.VERSION_CODE) {
+                    f.delete()
+                }
+            }
+            // Also purge any stale legacy cacheDir/updates files
+            File(context.cacheDir, UPDATES_SUBDIR).listFiles()?.forEach { it.delete() }
+        }
+    }
+
+    /**
+     * Returns the already-downloaded APK for [manifest] if it exists on disk, has a valid ZIP header,
+     * and Android's PackageManager confirms its package name & versionCode match [manifest].
+     * Guarantees ZERO redownload on retry or permission resume.
+     */
+    fun getVerifiedCachedApk(manifest: UpdateManifest): File? {
+        val candidate = apkFileForVersion(manifest.latestVersion)
+        if (!candidate.exists() || candidate.length() < MIN_VALID_APK_BYTES) return null
+
+        val headerOk = runCatching {
+            FileInputStream(candidate).use { fis ->
+                val buf = ByteArray(4)
+                fis.read(buf) == 4 && hasApkZipHeader(buf)
+            }
+        }.getOrDefault(false)
+        if (!headerOk) {
+            candidate.delete()
+            return null
+        }
+
+        val archiveInfo = runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                context.packageManager.getPackageArchiveInfo(
+                    candidate.absolutePath,
+                    PackageManager.PackageInfoFlags.of(0L)
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                context.packageManager.getPackageArchiveInfo(candidate.absolutePath, 0)
+            }
+        }.getOrNull() ?: return null
+
+        val archiveVersionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            archiveInfo.longVersionCode
+        } else {
+            @Suppress("DEPRECATION")
+            archiveInfo.versionCode.toLong()
+        }
+
+        if (archiveInfo.packageName != context.packageName || archiveVersionCode < manifest.latestVersion.toLong()) {
+            candidate.delete()
+            return null
+        }
+        return candidate
+    }
+
+    /**
+     * Called from [com.omnilauncher.app.MainActivity.onResume].
+     * If the user just enabled "Allow from this source" in Android Settings, automatically
+     * resumes the in-app install without needing another tap or redownload.
+     */
+    fun onResumeHost() {
+        val current = _uiState.value
+        if (current is UpdateUiState.NeedsInstallPermission && context.packageManager.canRequestPackageInstalls()) {
+            triggerInstall(current.apkFile, current.manifest)
+        }
+    }
 
     suspend fun checkForUpdate(manual: Boolean = false) {
         if (!manual) {
@@ -85,7 +194,7 @@ class AppUpdateManager @Inject constructor(
         if (!isConfiguredManifestUrl(manifestUrl)) {
             if (manual) {
                 _uiState.value = UpdateUiState.Error(
-                    "Update URL is not set yet. Add OMNI_UPDATE_MANIFEST_URL in gradle.properties pointing to your GitHub raw version.json file."
+                    "Update URL is not configured yet."
                 )
             }
             return
@@ -106,7 +215,8 @@ class AppUpdateManager @Inject constructor(
 
         result.onSuccess { manifest ->
             if (isUpdateAvailable(manifest, BuildConfig.VERSION_CODE)) {
-                _uiState.value = UpdateUiState.Available(manifest)
+                val cached = withContext(Dispatchers.IO) { getVerifiedCachedApk(manifest) }
+                _uiState.value = UpdateUiState.Available(manifest, cachedApkFile = cached)
             } else if (manual) {
                 _uiState.value = UpdateUiState.UpToDate(
                     currentVersionName = BuildConfig.VERSION_NAME,
@@ -125,6 +235,13 @@ class AppUpdateManager @Inject constructor(
     }
 
     suspend fun downloadAndInstall(manifest: UpdateManifest) {
+        // 1. Check persistent verified cache FIRST — zero redownload!
+        val cachedApk = withContext(Dispatchers.IO) { getVerifiedCachedApk(manifest) }
+        if (cachedApk != null) {
+            proceedToInstall(cachedApk, manifest)
+            return
+        }
+
         if (!isValidHttpsUrl(manifest.apkUrl)) {
             _uiState.value = UpdateUiState.Error(
                 message = "Invalid APK link in version.json (must use HTTPS).",
@@ -137,28 +254,23 @@ class AppUpdateManager @Inject constructor(
 
         val downloadResult = withContext(Dispatchers.IO) {
             runCatching {
-                val updatesDir = File(context.cacheDir, UPDATES_SUBDIR).apply {
-                    if (!exists()) mkdirs()
+                val targetFile = apkFileForVersion(manifest.latestVersion)
+                downloadFileWithProgress(manifest.apkUrl, targetFile) { percent, dlMb, totMb ->
+                    _uiState.value = UpdateUiState.Downloading(
+                        manifest = manifest,
+                        progressPercent = percent,
+                        downloadedMb = dlMb,
+                        totalMb = totMb
+                    )
                 }
-                updatesDir.listFiles()?.forEach { old ->
-                    if (old.isFile && old.name.endsWith(".apk")) old.delete()
-                }
-
-                val targetFile = File(updatesDir, "omnilauncher-v${manifest.latestVersion}.apk")
-                downloadFileWithProgress(manifest.apkUrl, targetFile) { percent ->
-                    _uiState.value = UpdateUiState.Downloading(manifest, progressPercent = percent)
-                }
-                targetFile
+                // Verify downloaded APK integrity before invoking installer
+                getVerifiedCachedApk(manifest)
+                    ?: error("Downloaded APK could not be verified. Please try again.")
             }
         }
 
         downloadResult.onSuccess { apkFile ->
-            if (!context.packageManager.canRequestPackageInstalls()) {
-                _uiState.value = UpdateUiState.NeedsInstallPermission(manifest, apkFile)
-            } else {
-                _uiState.value = UpdateUiState.ReadyToInstall(manifest, apkFile)
-                triggerInstall(apkFile, manifest)
-            }
+            proceedToInstall(apkFile, manifest)
         }.onFailure { throwable ->
             if (throwable is CancellationException) throw throwable
             _uiState.value = UpdateUiState.Error(
@@ -169,8 +281,20 @@ class AppUpdateManager @Inject constructor(
         }
     }
 
+    private fun proceedToInstall(apkFile: File, manifest: UpdateManifest) {
+        if (!context.packageManager.canRequestPackageInstalls()) {
+            _uiState.value = UpdateUiState.NeedsInstallPermission(manifest, apkFile)
+        } else {
+            triggerInstall(apkFile, manifest)
+        }
+    }
+
+    /**
+     * Installs [apkFile] directly in-app using Android's [PackageInstaller.Session] API.
+     * Falls back seamlessly to FileProvider `ACTION_VIEW` if PackageInstaller fails to open.
+     */
     fun triggerInstall(apkFile: File, manifest: UpdateManifest? = null) {
-        if (!apkFile.exists() || apkFile.length() == 0L) {
+        if (!apkFile.exists() || apkFile.length() < MIN_VALID_APK_BYTES) {
             _uiState.value = UpdateUiState.Error("Downloaded APK file is missing.", manifest)
             return
         }
@@ -183,6 +307,68 @@ class AppUpdateManager @Inject constructor(
             return
         }
 
+        activeInstallManifest = manifest
+        activeInstallFile = apkFile
+        if (manifest != null) {
+            _uiState.value = UpdateUiState.Installing(manifest, apkFile)
+        }
+
+        val sessionResult = runCatching {
+            installViaPackageInstallerSession(apkFile)
+        }
+        if (sessionResult.isFailure) {
+            // Automatic fallback to FileProvider system installer (still zero redownload)
+            triggerLegacySystemInstaller(apkFile, manifest)
+        }
+    }
+
+    private fun installViaPackageInstallerSession(apkFile: File) {
+        val packageInstaller = context.packageManager.packageInstaller
+        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
+            setAppPackageName(context.packageName)
+            setSize(apkFile.length())
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+            }
+        }
+        val sessionId = packageInstaller.createSession(params)
+        val session = packageInstaller.openSession(sessionId)
+        try {
+            session.openWrite("loom_update.apk", 0, apkFile.length()).use { out ->
+                FileInputStream(apkFile).use { input ->
+                    val buffer = ByteArray(64 * 1024)
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read == -1) break
+                        out.write(buffer, 0, read)
+                    }
+                }
+                session.fsync(out)
+            }
+
+            val callbackIntent = Intent(context, UpdateInstallReceiver::class.java).apply {
+                action = UpdateInstallReceiver.ACTION_INSTALL_RESULT
+            }
+            val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+            } else {
+                PendingIntent.FLAG_UPDATE_CURRENT
+            }
+            val pendingIntent = PendingIntent.getBroadcast(context, sessionId, callbackIntent, flags)
+            session.commit(pendingIntent.intentSender)
+        } catch (t: Throwable) {
+            runCatching { session.abandon() }
+            throw t
+        } finally {
+            runCatching { session.close() }
+        }
+    }
+
+    fun triggerLegacySystemInstaller(apkFile: File, manifest: UpdateManifest? = null) {
+        if (!apkFile.exists() || apkFile.length() == 0L) {
+            _uiState.value = UpdateUiState.Error("Downloaded APK file is missing.", manifest)
+            return
+        }
         runCatching {
             val authority = "${context.packageName}.fileprovider"
             val apkUri = FileProvider.getUriForFile(context, authority, apkFile)
@@ -191,13 +377,77 @@ class AppUpdateManager @Inject constructor(
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
+            if (manifest != null) {
+                _uiState.value = UpdateUiState.ReadyToInstall(manifest, apkFile)
+            }
             context.startActivity(installIntent)
         }.onFailure { throwable ->
             _uiState.value = UpdateUiState.Error(
                 message = throwable.message?.takeIf { it.isNotBlank() }
                     ?: "Could not open Android package installer.",
-                manifest = manifest
+                manifest = manifest,
+                cachedApkFile = apkFile
             )
+        }
+    }
+
+    private fun handleSessionResult(status: Int, rawMessage: String) {
+        val manifest = activeInstallManifest
+        val apkFile = activeInstallFile
+        when (status) {
+            PackageInstaller.STATUS_SUCCESS -> {
+                _uiState.value = UpdateUiState.Idle
+            }
+
+            PackageInstaller.STATUS_FAILURE_ABORTED -> {
+                if (manifest != null && apkFile != null && apkFile.exists()) {
+                    _uiState.value = UpdateUiState.ReadyToInstall(manifest, apkFile)
+                } else {
+                    _uiState.value = UpdateUiState.Error(
+                        message = "Installation was cancelled. Tap Install APK to try again (no redownload needed).",
+                        manifest = manifest,
+                        cachedApkFile = apkFile
+                    )
+                }
+            }
+
+            PackageInstaller.STATUS_FAILURE_CONFLICT -> {
+                _uiState.value = UpdateUiState.Error(
+                    message = "App signature conflict with the currently installed build. Uninstall the older test build once, then install this release (all future updates will upgrade seamlessly).",
+                    manifest = manifest,
+                    cachedApkFile = apkFile
+                )
+            }
+
+            PackageInstaller.STATUS_FAILURE_STORAGE -> {
+                _uiState.value = UpdateUiState.Error(
+                    message = "Not enough free storage space to install the update.",
+                    manifest = manifest,
+                    cachedApkFile = apkFile
+                )
+            }
+
+            PackageInstaller.STATUS_FAILURE_BLOCKED -> {
+                if (manifest != null && apkFile != null && apkFile.exists()) {
+                    // Fallback to system installer intent if OEM blocked direct session commit
+                    triggerLegacySystemInstaller(apkFile, manifest)
+                } else {
+                    _uiState.value = UpdateUiState.Error(
+                        message = "Android blocked the direct install. Enable 'Allow from this source' for Loom and tap Install APK.",
+                        manifest = manifest,
+                        cachedApkFile = apkFile
+                    )
+                }
+            }
+
+            else -> {
+                val detail = rawMessage.takeIf { it.isNotBlank() }?.let { " ($it)" }.orEmpty()
+                _uiState.value = UpdateUiState.Error(
+                    message = "Install did not complete$detail. Tap Install APK or System Installer below — your APK is already saved.",
+                    manifest = manifest,
+                    cachedApkFile = apkFile
+                )
+            }
         }
     }
 
@@ -224,7 +474,7 @@ class AppUpdateManager @Inject constructor(
                 connectTimeout = CONNECT_TIMEOUT_MS
                 readTimeout = READ_TIMEOUT_MS
                 instanceFollowRedirects = false
-                setRequestProperty("User-Agent", "OmniLauncher/${BuildConfig.VERSION_NAME}")
+                setRequestProperty("User-Agent", "LoomLauncher/${BuildConfig.VERSION_NAME}")
                 setRequestProperty("Accept", "*/*")
             }
             val code = connection.responseCode
@@ -275,7 +525,7 @@ class AppUpdateManager @Inject constructor(
     private fun downloadFileWithProgress(
         url: String,
         targetFile: File,
-        onProgress: (Int?) -> Unit
+        onProgress: (Int?, Float, Float) -> Unit
     ) {
         val tmpFile = File(targetFile.parentFile, "${targetFile.name}.tmp")
         val connection = openFollowingRedirects(url)
@@ -284,9 +534,10 @@ class AppUpdateManager @Inject constructor(
             if (totalBytes > MAX_APK_BYTES) {
                 error("APK exceeds maximum allowed size.")
             }
+            val totalMb = if (totalBytes > 0L) totalBytes / (1024f * 1024f) else 0f
             var downloadedBytes = 0L
             var lastReportedPct = -1
-            val buffer = ByteArray(16 * 1024)
+            val buffer = ByteArray(32 * 1024)
             val header = ByteArray(4)
             var headerFilled = 0
 
@@ -305,15 +556,16 @@ class AppUpdateManager @Inject constructor(
                             error("APK download exceeded maximum allowed size.")
                         }
                         output.write(buffer, 0, read)
+                        val dlMb = downloadedBytes / (1024f * 1024f)
                         if (totalBytes > 0L) {
                             val pct = ((downloadedBytes * 100L) / totalBytes).toInt().coerceIn(0, 100)
                             if (pct != lastReportedPct) {
                                 lastReportedPct = pct
-                                onProgress(pct)
+                                onProgress(pct, dlMb, totalMb)
                             }
                         } else if (lastReportedPct == -1) {
                             lastReportedPct = 0
-                            onProgress(null)
+                            onProgress(null, dlMb, 0f)
                         }
                     }
                     output.flush()
@@ -341,13 +593,21 @@ class AppUpdateManager @Inject constructor(
     companion object {
         private const val UPDATES_SUBDIR = "updates"
         private const val APK_MIME_TYPE = "application/vnd.android.package-archive"
-        private const val CONNECT_TIMEOUT_MS = 10_000
-        private const val READ_TIMEOUT_MS = 20_000
+        private const val CONNECT_TIMEOUT_MS = 12_000
+        private const val READ_TIMEOUT_MS = 25_000
         private const val MAX_REDIRECTS = 5
         private const val MAX_MANIFEST_BYTES = 512 * 1024
-        private const val MAX_APK_BYTES = 150L * 1024L * 1024L
+        private const val MIN_VALID_APK_BYTES = 1024L * 1024L
+        private const val MAX_APK_BYTES = 200L * 1024L * 1024L
         private const val AUTO_CHECK_INTERVAL_MS = 30L * 60L * 1000L
         private const val HTTPS_PREFIX = "https://"
+
+        @Volatile
+        private var activeInstance: AppUpdateManager? = null
+
+        fun dispatchSessionResult(status: Int, message: String) {
+            activeInstance?.handleSessionResult(status, message)
+        }
 
         private val json = Json {
             ignoreUnknownKeys = true
