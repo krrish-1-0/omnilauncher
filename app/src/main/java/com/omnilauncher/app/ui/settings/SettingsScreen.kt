@@ -157,7 +157,7 @@ fun SettingsScreen(
                         letterSpacing = (-0.6).sp
                     )
                     Text(
-                        text = "OmniLauncher · v${BuildConfig.VERSION_NAME}",
+                        text = "Loom · v${BuildConfig.VERSION_NAME}",
                         color = Color.White.copy(alpha = 0.72f),
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Normal

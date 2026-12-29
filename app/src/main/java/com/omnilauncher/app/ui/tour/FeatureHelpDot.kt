@@ -122,7 +122,7 @@ enum class FeatureHelpId(
         "Automatically groups ALL installed apps into 6 organized folders on your Home Screen in one tap.",
         listOf(
             "Tap the Auto-Folders button on Home, inside the App Drawer, or in Settings.",
-            "OmniLauncher groups every installed app into Social, Work, Media, Games, Finance, and Utilities.",
+            "Loom groups every installed app into Social, Work, Media, Games, Finance, and Utilities.",
             "Each folder is saved to Room with a matching Folder Icon Pack badge and placed on Home."
         ),
         "You can freely rename, re-icon, or add/remove apps in any Auto-Folder afterward."
@@ -192,7 +192,7 @@ enum class FeatureHelpId(
             "Configure Swipe Down and Double-Tap Lock in Customization Studio → Gestures.",
             "Long-press any app → Customize to assign a dedicated Swipe-Up Action to that icon."
         ),
-        "Enable OmniLauncher's Accessibility Service in Android Settings for instant Double-Tap Screen Lock."
+        "Enable Loom's Accessibility Service in Android Settings for instant Double-Tap Screen Lock."
     ),
     HIDDEN_SPACE(
         "Biometric Hidden Space",

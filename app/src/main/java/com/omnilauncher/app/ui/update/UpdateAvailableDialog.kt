@@ -118,7 +118,7 @@ fun UpdateAvailableDialog(
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = "OmniLauncher ${state.currentVersionName} (build ${state.currentVersionCode}) is the latest version.",
+                                text = "Loom ${state.currentVersionName} (build ${state.currentVersionCode}) is the latest version.",
                                 style = tokens.typography.bodyMedium,
                                 color = tokens.colors.textSecondary
                             )
@@ -165,7 +165,7 @@ fun UpdateAvailableDialog(
 
                     Text(
                         text = state.manifest.changelog.ifBlank {
-                            "A newer build of OmniLauncher is available on GitHub Releases."
+                            "A newer build of Loom is available on GitHub Releases."
                         },
                         style = tokens.typography.bodyMedium,
                         color = tokens.colors.textSecondary
@@ -260,7 +260,7 @@ fun UpdateAvailableDialog(
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = "Enable \"Allow from this source\" for OmniLauncher, then tap Install APK.",
+                                text = "Enable \"Allow from this source\" for Loom, then tap Install APK.",
                                 style = tokens.typography.bodyMedium,
                                 color = tokens.colors.textSecondary
                             )

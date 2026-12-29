@@ -216,7 +216,7 @@ fun DigitalWellbeingScreen(
                     OmniPreferenceRow(
                         icon = Icons.Rounded.FilterBAndW,
                         title = "Monochrome App Icons",
-                        subtitle = "Render launcher icons in grayscale inside OmniLauncher",
+                        subtitle = "Render launcher icons in grayscale inside Loom",
                         trailing = {
                             Switch(
                                 checked = monochromeIcons,

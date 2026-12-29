@@ -77,7 +77,7 @@ fun IconPackStudioScreen(
 
     val featuredPacks = remember(installedPacks) {
         buildList {
-            add(BuiltInIconPack.OMNI_MINERAL.id to "Omni Mineral")
+            add(BuiltInIconPack.OMNI_MINERAL.id to "Loom Mineral")
             add(BuiltInIconPack.MATERIAL_MONO.id to "Mono Line")
             add(BuiltInIconPack.STOCK_ADAPTIVE.id to "Adaptive")
             add(BuiltInIconPack.LIQUID_GLASS.id to "Liquid Glass")

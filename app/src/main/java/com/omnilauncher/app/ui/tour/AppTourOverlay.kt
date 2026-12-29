@@ -33,7 +33,7 @@ private data class TourStep(
 )
 
 private val TOUR_STEPS = listOf(
-    TourStep(Icons.Rounded.AutoAwesome, "STEP 1 OF 8", "Welcome to OmniLauncher", "curated bundled & live themes, GPU-accelerated smooth page transitions, and complete visual freedom.", "Tap any pulsing blue/neon Help Dot anywhere in the app to see instant step-by-step instructions."),
+    TourStep(Icons.Rounded.AutoAwesome, "STEP 1 OF 8", "Welcome to Loom", "curated bundled & live themes, GPU-accelerated smooth page transitions, and complete visual freedom.", "Tap any pulsing blue/neon Help Dot anywhere in the app to see instant step-by-step instructions."),
     TourStep(Icons.Rounded.Schedule, "STEP 2 OF 8", "Glanceable Clock & Live Pills", "Choose from 7 clock styles including Concentric HUD Dial, Analog Classic, and Neon Glow, paired with live Now Playing and Calendar pills.", "Long-press empty Home space anytime to open Live Theme Studio."),
     TourStep(Icons.Rounded.Search, "STEP 3 OF 8", "Adaptive Dock & Universal Search", "Customize your dock from 3 to 7 icons and swipe down anywhere to search apps, deep shortcuts, and instant inline math.", "Try typing (48*12)+95 right in the search bar!"),
     TourStep(Icons.Rounded.Apps, "STEP 4 OF 8", "Smart App Drawer (4 Modes)", "Switch between Categorized Cards, Alphabetical Grid, Vertical List, and Horizontal Paged modes—complete with an A–Z Fast Scrubber.", "Tap any mode chip at the top of the drawer to switch instantly."),

@@ -764,7 +764,7 @@ fun FocusWidgetHub(
                     OmniPermissionCard(
                         icon = Icons.Rounded.NotificationsActive,
                         title = "Notification Badges & Media",
-                        explanation = "Enable Notification Access in Android Settings to show unread counts and now-playing media controls in OmniLauncher.",
+                        explanation = "Enable Notification Access in Android Settings to show unread counts and now-playing media controls in Loom.",
                         actionLabel = "Open Notification Access",
                         onGrantClick = {
                             runCatching {

@@ -1,11 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">OmniLauncher</string>
-    <string name="notification_listener_label">OmniLauncher Notification Badges</string>
-    <string name="notification_listener_description">Allows OmniLauncher to display unread notification badges on app icons and folders.</string>
-    <string name="accessibility_service_label">OmniLauncher Double-Tap Lock</string>
+    <string name="app_name">Loom</string>
+    <string name="notification_listener_label">Loom Notification Badges</string>
+    <string name="notification_listener_description">Allows Loom to display unread notification badges on app icons and folders.</string>
+    <string name="accessibility_service_label">Loom Double-Tap Lock</string>
     <string name="accessibility_service_description">Used exclusively to lock the screen when you double-tap on the home screen. No screen content is collected.</string>
-    <string name="biometric_prompt_title">Unlock Hidden Space</string>
-    <string name="biometric_prompt_subtitle">Authenticate to view hidden and locked apps</string>
     <string name="search_hint">Search apps, shortcuts, math, or web…</string>
 </resources>

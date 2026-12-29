@@ -140,7 +140,7 @@ fun GestureStudioScreen(
                                 onCheckedChange = { enabled ->
                                     onToggleDoubleTapLock(enabled)
                                     if (enabled && lockServiceState == LockServiceState.DISABLED) {
-                                        feedbackMessage = "Enable OmniLauncher Screen Lock in Accessibility Settings for double-tap lock to work."
+                                        feedbackMessage = "Enable Loom Screen Lock in Accessibility Settings for double-tap lock to work."
                                     }
                                 }
                             )
@@ -153,7 +153,7 @@ fun GestureStudioScreen(
                     OmniPermissionCard(
                         icon = Icons.Rounded.AccessibilityNew,
                         title = "Accessibility Service Required",
-                        explanation = "OmniLauncher uses Accessibility solely to trigger Android's global lock-screen action on double-tap. It does not read screen content or keystrokes.",
+                        explanation = "Loom uses Accessibility solely to trigger Android's global lock-screen action on double-tap. It does not read screen content or keystrokes.",
                         actionLabel = "Open Accessibility Settings",
                         onGrantClick = {
                             LockAccessibilityService.openAccessibilitySettings(context)

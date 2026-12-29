@@ -20,7 +20,7 @@ enum class BuiltInIconPack(
     val previewSecondaryHex: Long,
     val previewPlateHex: Long
 ) {
-    OMNI_MINERAL("BUILTIN_OMNI_MINERAL", "Omni Mineral", "Adaptive mineral squircle plates with crisp monochrome glyphs", 0xFFEAE3D8, 0xFF7A9499, 0xFF6B8187),
+    OMNI_MINERAL("BUILTIN_OMNI_MINERAL", "Loom Mineral", "Adaptive mineral squircle plates with crisp monochrome glyphs", 0xFFEAE3D8, 0xFF7A9499, 0xFF6B8187),
     STOCK_ADAPTIVE("BUILTIN_STOCK", "Original Crisp", "Pure original app icons with clean flagship shape", 0xFF38BDF8, 0xFF818CF8, 0xFF1E293B),
     LIQUID_GLASS("BUILTIN_LIQUID_GLASS", "Liquid Glass", "Frosted translucent plate + specular rim", 0xFFE0F2FE, 0xFF38BDF8, 0xFF1E3A5F),
     ARC_REACTOR_HUD("BUILTIN_ARC_HUD", "Arc Reactor HUD", "Dark carbon octagon + cyan neon contour", 0xFF00E5FF, 0xFF7CF7FF, 0xFF0A0E17),

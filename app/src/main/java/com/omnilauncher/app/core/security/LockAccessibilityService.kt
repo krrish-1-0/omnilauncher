@@ -50,7 +50,7 @@ class LockAccessibilityService : AccessibilityService() {
             if (!isServiceEnabled(context)) {
                 return ActionResult.NeedsPermission(
                     permissionKey = "ACCESSIBILITY_LOCK",
-                    message = "Enable OmniLauncher Screen Lock in Android Accessibility Settings to lock with double-tap."
+                    message = "Enable Loom Screen Lock in Android Accessibility Settings to lock with double-tap."
                 )
             }
             val service = instanceRef?.get()

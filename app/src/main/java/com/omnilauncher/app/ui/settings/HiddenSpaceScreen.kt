@@ -286,7 +286,7 @@ fun HiddenSpaceScreen(
                         OmniEmptyState(
                             icon = Icons.Rounded.VisibilityOff,
                             title = "No hidden apps",
-                            message = "Tap + above or long-press any app in OmniLauncher to hide it here.",
+                            message = "Tap + above or long-press any app in Loom to hide it here.",
                             actionLabel = if (onHideApp != null && visibleApps.isNotEmpty()) "Hide an App" else null,
                             onAction = { if (onHideApp != null) showAddAppDialog = true }
                         )

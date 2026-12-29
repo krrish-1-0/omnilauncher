@@ -288,7 +288,7 @@ fun DeepCustomizationScreen(
                     OmniPreferenceRow(
                         icon = Icons.Rounded.HelpOutline,
                         title = "Replay Guided Tour",
-                        subtitle = "Walk through OmniLauncher's core screens",
+                        subtitle = "Walk through Loom's core screens",
                         onClick = onReplayTour
                     )
                     HorizontalDivider(color = colors.divider)
