@@ -1,6 +1,6 @@
 {
-  "latest_version": 18,
-  "version_name": "7.1.10",
-  "apk_url": "https://github.com/krrish-1-0/omnilauncher/releases/download/v7.1.10/OmniLauncher.apk",
-  "changelog": "OmniLauncher v7.1.10: Apply Launcher 05 mineral woven-knot icon and rebrand display name to Loom"
+  "latest_version": 19,
+  "version_name": "7.1.11",
+  "apk_url": "https://github.com/krrish-1-0/omnilauncher/releases/download/v7.1.11/OmniLauncher.apk",
+  "changelog": "OmniLauncher v7.1.11: Fix direct in-app updater (PackageInstaller + zero-redownload cache) and integrate 30-App Icon Studio"
 }
