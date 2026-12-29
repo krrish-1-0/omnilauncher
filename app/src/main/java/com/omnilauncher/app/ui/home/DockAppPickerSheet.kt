@@ -134,7 +134,7 @@ private fun DockPickerAppTile(
 ) {
     val tokens = LocalOmniTokens.current
     val bitmap by produceState<ImageBitmap?>(initialValue = null, key1 = app.appKey) {
-        value = withContext(Dispatchers.IO) { iconCache.getAppIcon(app) }
+        value = withContext(Dispatchers.IO) { iconCache.getIcon(app) }
     }
 
     Column(
