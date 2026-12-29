@@ -3,6 +3,7 @@ package com.omnilauncher.app.core.update
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInfo
 import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -25,21 +26,67 @@ import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
+import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Schema for `version.json` hosted in GitHub repository.
+ * APK integrity and compatibility metadata in Manifest v2.
+ */
+@Serializable
+data class UpdateApkMetadata(
+    @SerialName("package_name") val packageName: String = "",
+    @SerialName("url") val url: String = "",
+    @SerialName("sha256") val sha256: String = "",
+    @SerialName("size_bytes") val sizeBytes: Long = 0L,
+    @SerialName("min_sdk") val minSdk: Int = 0,
+    @SerialName("signing_certificate_sha256") val signingCertificateSha256: String = ""
+)
+
+/**
+ * Backward-compatible schema for `version.json` hosted in GitHub repository.
+ * Supports both legacy v1 (`latest_version`, `apk_url`, `changelog`) and v2
+ * (`schema_version`, `latest_version_code`, `min_supported_version_code`, `force_update`, `apk`).
  */
 @Serializable
 data class UpdateManifest(
-    @SerialName("latest_version") val latestVersion: Int,
-    @SerialName("apk_url") val apkUrl: String,
+    @SerialName("latest_version") val latestVersion: Int = 0,
+    @SerialName("apk_url") val apkUrl: String = "",
     @SerialName("version_name") val versionName: String = "",
-    @SerialName("changelog") val changelog: String = ""
+    @SerialName("changelog") val changelog: String = "",
+    @SerialName("schema_version") val schemaVersion: Int = 1,
+    @SerialName("product_id") val productId: String = "omnilauncher",
+    @SerialName("channel") val channel: String = "stable",
+    @SerialName("latest_version_code") val latestVersionCode: Int = 0,
+    @SerialName("min_supported_version_code") val minSupportedVersionCode: Int = 0,
+    @SerialName("force_update") val forceUpdate: Boolean = false,
+    @SerialName("published_at") val publishedAt: String = "",
+    @SerialName("release_notes") val releaseNotes: String = "",
+    @SerialName("apk") val apk: UpdateApkMetadata? = null
 ) {
     val displayVersion: String
         get() = versionName.takeIf { it.isNotBlank() } ?: "v$latestVersion"
+
+    val apkSha256: String?
+        get() = apk?.sha256?.let { AppUpdateManager.normalizeSha256(it) }?.takeIf { it.isNotEmpty() }
+
+    val expectedSizeBytes: Long?
+        get() = apk?.sizeBytes?.takeIf { it > 0L }
+
+    val expectedPackageName: String?
+        get() = apk?.packageName?.trim()?.takeIf { it.isNotEmpty() }
+
+    val expectedMinSdk: Int?
+        get() = apk?.minSdk?.takeIf { it > 0 }
+
+    val expectedSigningCertSha256: String?
+        get() = apk?.signingCertificateSha256?.let { AppUpdateManager.normalizeSha256(it) }?.takeIf { it.isNotEmpty() }
+
+    fun isCriticalFor(currentVersionCode: Int): Boolean {
+        return forceUpdate || (minSupportedVersionCode > 0 && currentVersionCode < minSupportedVersionCode)
+    }
 }
 
 sealed interface UpdateUiState {
@@ -75,10 +122,12 @@ sealed interface UpdateUiState {
  * Key guarantees:
  * 1. Persistent APK cache in `filesDir/updates/loom-v<versionCode>.apk` — never redownloads an
  *    already verified APK when retrying or resuming after granting install permission.
- * 2. Uses Android's modern `PackageInstaller.Session` API for direct in-app installation with
- *    exact OS status reporting (`UpdateInstallReceiver`), plus automatic fallback to FileProvider
- *    `ACTION_VIEW` if needed.
- * 3. Automatically resumes installation in `onResumeHost()` the moment the user enables
+ * 2. Trusted GitHub host pinning on manifest, APK download, and all HTTP redirects.
+ * 3. Full SHA-256 integrity verification, package-name check, downgrade blocking, minSdk check,
+ *    and signing-certificate verification before invoking Android's PackageInstaller.
+ * 4. Attempts Android's `USER_ACTION_NOT_REQUIRED` self-update path on API 31+ (with
+ *    `UPDATE_PACKAGES_WITHOUT_USER_ACTION`) and handles `STATUS_PENDING_USER_ACTION` cleanly.
+ * 5. Automatically resumes installation in `onResumeHost()` when the user enables
  *    "Allow from this source" and returns to Loom.
  */
 @Singleton
@@ -97,41 +146,32 @@ class AppUpdateManager @Inject constructor(
     @Volatile
     private var activeInstallFile: File? = null
 
+    private val downloadInProgress = AtomicBoolean(false)
+
     init {
         activeInstance = this
-        // Clean up APKs for versions <= currently running build so storage stays tidy
-        cleanupInstalledApks()
+        cleanupInstalledApks(context)
     }
 
-    private fun updatesDirectory(): File =
-        File(context.filesDir, UPDATES_SUBDIR).apply { if (!exists()) mkdirs() }
+    private fun updatesDirectory(): File = updatesDirectory(context)
 
     private fun apkFileForVersion(versionCode: Int): File =
         File(updatesDirectory(), "loom-v$versionCode.apk")
 
-    private fun cleanupInstalledApks() {
-        runCatching {
-            updatesDirectory().listFiles()?.forEach { f ->
-                if (!f.isFile) return@forEach
-                val match = Regex("""^(?:loom|omnilauncher)-v(\d+)\.apk$""").find(f.name)
-                val ver = match?.groupValues?.getOrNull(1)?.toIntOrNull()
-                if (ver != null && ver <= BuildConfig.VERSION_CODE) {
-                    f.delete()
-                }
-            }
-            // Also purge any stale legacy cacheDir/updates files
-            File(context.cacheDir, UPDATES_SUBDIR).listFiles()?.forEach { it.delete() }
-        }
-    }
-
     /**
-     * Returns the already-downloaded APK for [manifest] if it exists on disk, has a valid ZIP header,
-     * and Android's PackageManager confirms its package name & versionCode match [manifest].
-     * Guarantees ZERO redownload on retry or permission resume.
+     * Returns the already-downloaded APK for [manifest] if it exists on disk, passes ZIP header,
+     * optional size and SHA-256 checks, matches package name / minSdk / versionCode (no downgrade),
+     * and matches the installed signing certificate (and manifest pinned certificate if provided).
      */
     fun getVerifiedCachedApk(manifest: UpdateManifest): File? {
         val candidate = apkFileForVersion(manifest.latestVersion)
         if (!candidate.exists() || candidate.length() < MIN_VALID_APK_BYTES) return null
+
+        val expectedSize = manifest.expectedSizeBytes
+        if (expectedSize != null && candidate.length() != expectedSize) {
+            candidate.delete()
+            return null
+        }
 
         val headerOk = runCatching {
             FileInputStream(candidate).use { fis ->
@@ -144,17 +184,23 @@ class AppUpdateManager @Inject constructor(
             return null
         }
 
-        val archiveInfo = runCatching {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                context.packageManager.getPackageArchiveInfo(
-                    candidate.absolutePath,
-                    PackageManager.PackageInfoFlags.of(0L)
-                )
-            } else {
-                @Suppress("DEPRECATION")
-                context.packageManager.getPackageArchiveInfo(candidate.absolutePath, 0)
+        val expectedSha = manifest.apkSha256
+        if (expectedSha != null) {
+            if (!isValidSha256Hex(expectedSha)) {
+                candidate.delete()
+                return null
             }
-        }.getOrNull() ?: return null
+            val actualSha = runCatching { computeFileSha256(candidate) }.getOrNull()
+            if (actualSha == null || !actualSha.equals(expectedSha, ignoreCase = true)) {
+                candidate.delete()
+                return null
+            }
+        }
+
+        val archiveInfo = readPackageArchiveInfo(candidate) ?: run {
+            candidate.delete()
+            return null
+        }
 
         val archiveVersionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             archiveInfo.longVersionCode
@@ -163,11 +209,99 @@ class AppUpdateManager @Inject constructor(
             archiveInfo.versionCode.toLong()
         }
 
-        if (archiveInfo.packageName != context.packageName || archiveVersionCode < manifest.latestVersion.toLong()) {
+        val expectedPkg = manifest.expectedPackageName ?: context.packageName
+        if (archiveInfo.packageName != context.packageName ||
+            archiveInfo.packageName != expectedPkg ||
+            archiveVersionCode < manifest.latestVersion.toLong() ||
+            archiveVersionCode <= BuildConfig.VERSION_CODE.toLong()
+        ) {
             candidate.delete()
             return null
         }
+
+        val archiveMinSdk = archiveInfo.applicationInfo?.minSdkVersion ?: manifest.expectedMinSdk ?: 0
+        if (archiveMinSdk > Build.VERSION.SDK_INT) {
+            candidate.delete()
+            return null
+        }
+
+        val archiveCerts = extractSigningCertSha256s(archiveInfo)
+        val installedCerts = getInstalledSigningCertSha256s()
+        if (archiveCerts.isNotEmpty() && installedCerts.isNotEmpty() &&
+            archiveCerts.none { it in installedCerts }
+        ) {
+            candidate.delete()
+            return null
+        }
+
+        val pinnedCert = manifest.expectedSigningCertSha256
+        if (pinnedCert != null && isValidSha256Hex(pinnedCert) &&
+            archiveCerts.isNotEmpty() && pinnedCert !in archiveCerts
+        ) {
+            candidate.delete()
+            return null
+        }
+
         return candidate
+    }
+
+    @Suppress("DEPRECATION")
+    private fun readPackageArchiveInfo(apkFile: File): PackageInfo? {
+        return runCatching {
+            val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                PackageManager.GET_SIGNING_CERTIFICATES.toLong()
+            } else {
+                PackageManager.GET_SIGNATURES.toLong()
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                context.packageManager.getPackageArchiveInfo(
+                    apkFile.absolutePath,
+                    PackageManager.PackageInfoFlags.of(flags)
+                )
+            } else {
+                context.packageManager.getPackageArchiveInfo(apkFile.absolutePath, flags.toInt())
+            }
+        }.getOrNull()
+    }
+
+    @Suppress("DEPRECATION")
+    private fun getInstalledSigningCertSha256s(): Set<String> {
+        return runCatching {
+            val pkgInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                context.packageManager.getPackageInfo(
+                    context.packageName,
+                    PackageManager.PackageInfoFlags.of(PackageManager.GET_SIGNING_CERTIFICATES.toLong())
+                )
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                context.packageManager.getPackageInfo(
+                    context.packageName,
+                    PackageManager.GET_SIGNING_CERTIFICATES
+                )
+            } else {
+                context.packageManager.getPackageInfo(
+                    context.packageName,
+                    PackageManager.GET_SIGNATURES
+                )
+            }
+            extractSigningCertSha256s(pkgInfo)
+        }.getOrDefault(emptySet())
+    }
+
+    @Suppress("DEPRECATION")
+    private fun extractSigningCertSha256s(pkgInfo: PackageInfo): Set<String> {
+        val signatures = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val signingInfo = pkgInfo.signingInfo
+            when {
+                signingInfo == null -> emptyArray()
+                signingInfo.hasMultipleSigners() -> signingInfo.apkContentsSigners.orEmpty()
+                else -> signingInfo.signingCertificateHistory.orEmpty()
+            }
+        } else {
+            pkgInfo.signatures.orEmpty()
+        }
+        return signatures.mapNotNull { sig ->
+            runCatching { sha256Hex(sig.toByteArray()) }.getOrNull()
+        }.toSet()
     }
 
     /**
@@ -182,6 +316,53 @@ class AppUpdateManager @Inject constructor(
         }
     }
 
+    /**
+     * Background check entry point used by [UpdateCheckWorker].
+     * Checks the manifest and pre-downloads/verifies the APK silently when eligible.
+     */
+    suspend fun checkInBackground(): Boolean {
+        val manifestUrl = BuildConfig.UPDATE_MANIFEST_URL.trim()
+        if (!isTrustedUpdateUrl(manifestUrl)) return false
+
+        val manifest = withContext(Dispatchers.IO) {
+            runCatching {
+                val rawJson = fetchText(manifestUrl)
+                parseManifestJson(rawJson)
+            }.getOrNull()
+        } ?: return false
+
+        if (!isUpdateAvailable(manifest, BuildConfig.VERSION_CODE)) return true
+        val minSdk = manifest.expectedMinSdk
+        if (minSdk != null && minSdk > Build.VERSION.SDK_INT) return true
+
+        val existing = withContext(Dispatchers.IO) { getVerifiedCachedApk(manifest) }
+        if (existing != null) {
+            if (_uiState.value is UpdateUiState.Idle || _uiState.value is UpdateUiState.UpToDate) {
+                _uiState.value = UpdateUiState.Available(manifest, cachedApkFile = existing)
+            }
+            return true
+        }
+
+        if (!isTrustedUpdateUrl(manifest.apkUrl)) return false
+        if (!downloadInProgress.compareAndSet(false, true)) return true
+
+        return try {
+            val verified = withContext(Dispatchers.IO) {
+                runCatching {
+                    val targetFile = apkFileForVersion(manifest.latestVersion)
+                    downloadFileWithProgress(manifest, targetFile) { _, _, _ -> }
+                    getVerifiedCachedApk(manifest)
+                }.getOrNull()
+            }
+            if (verified != null) {
+                _uiState.value = UpdateUiState.Available(manifest, cachedApkFile = verified)
+            }
+            verified != null
+        } finally {
+            downloadInProgress.set(false)
+        }
+    }
+
     suspend fun checkForUpdate(manual: Boolean = false) {
         if (!manual) {
             val currentState = _uiState.value
@@ -191,10 +372,10 @@ class AppUpdateManager @Inject constructor(
         }
         val manifestUrl = BuildConfig.UPDATE_MANIFEST_URL.trim()
 
-        if (!isConfiguredManifestUrl(manifestUrl)) {
+        if (!isConfiguredManifestUrl(manifestUrl) || !isTrustedUpdateUrl(manifestUrl)) {
             if (manual) {
                 _uiState.value = UpdateUiState.Error(
-                    "Update URL is not configured yet."
+                    "Update URL is not configured or points to an untrusted host."
                 )
             }
             return
@@ -214,6 +395,15 @@ class AppUpdateManager @Inject constructor(
         }
 
         result.onSuccess { manifest ->
+            val minSdk = manifest.expectedMinSdk
+            if (minSdk != null && minSdk > Build.VERSION.SDK_INT) {
+                if (manual) {
+                    _uiState.value = UpdateUiState.Error(
+                        "Update ${manifest.displayVersion} requires Android API $minSdk (this device is API ${Build.VERSION.SDK_INT})."
+                    )
+                }
+                return@onSuccess
+            }
             if (isUpdateAvailable(manifest, BuildConfig.VERSION_CODE)) {
                 val cached = withContext(Dispatchers.IO) { getVerifiedCachedApk(manifest) }
                 _uiState.value = UpdateUiState.Available(manifest, cachedApkFile = cached)
@@ -242,42 +432,59 @@ class AppUpdateManager @Inject constructor(
             return
         }
 
-        if (!isValidHttpsUrl(manifest.apkUrl)) {
+        if (!isTrustedUpdateUrl(manifest.apkUrl)) {
             _uiState.value = UpdateUiState.Error(
-                message = "Invalid APK link in version.json (must use HTTPS).",
+                message = "Blocked untrusted APK download host in version.json.",
                 manifest = manifest
             )
             return
         }
 
-        _uiState.value = UpdateUiState.Downloading(manifest, progressPercent = 0)
-
-        val downloadResult = withContext(Dispatchers.IO) {
-            runCatching {
-                val targetFile = apkFileForVersion(manifest.latestVersion)
-                downloadFileWithProgress(manifest.apkUrl, targetFile) { percent, dlMb, totMb ->
-                    _uiState.value = UpdateUiState.Downloading(
-                        manifest = manifest,
-                        progressPercent = percent,
-                        downloadedMb = dlMb,
-                        totalMb = totMb
-                    )
-                }
-                // Verify downloaded APK integrity before invoking installer
-                getVerifiedCachedApk(manifest)
-                    ?: error("Downloaded APK could not be verified. Please try again.")
-            }
-        }
-
-        downloadResult.onSuccess { apkFile ->
-            proceedToInstall(apkFile, manifest)
-        }.onFailure { throwable ->
-            if (throwable is CancellationException) throw throwable
+        val minSdk = manifest.expectedMinSdk
+        if (minSdk != null && minSdk > Build.VERSION.SDK_INT) {
             _uiState.value = UpdateUiState.Error(
-                message = throwable.message?.takeIf { it.isNotBlank() }
-                    ?: "Failed to download APK.",
+                message = "This update requires Android API $minSdk.",
                 manifest = manifest
             )
+            return
+        }
+
+        if (!downloadInProgress.compareAndSet(false, true)) {
+            return
+        }
+
+        _uiState.value = UpdateUiState.Downloading(manifest, progressPercent = 0)
+
+        try {
+            val downloadResult = withContext(Dispatchers.IO) {
+                runCatching {
+                    val targetFile = apkFileForVersion(manifest.latestVersion)
+                    downloadFileWithProgress(manifest, targetFile) { percent, dlMb, totMb ->
+                        _uiState.value = UpdateUiState.Downloading(
+                            manifest = manifest,
+                            progressPercent = percent,
+                            downloadedMb = dlMb,
+                            totalMb = totMb
+                        )
+                    }
+                    // Verify downloaded APK integrity, package, version, and signing certificate
+                    getVerifiedCachedApk(manifest)
+                        ?: error("Downloaded APK failed integrity or signature verification. Please try again.")
+                }
+            }
+
+            downloadResult.onSuccess { apkFile ->
+                proceedToInstall(apkFile, manifest)
+            }.onFailure { throwable ->
+                if (throwable is CancellationException) throw throwable
+                _uiState.value = UpdateUiState.Error(
+                    message = throwable.message?.takeIf { it.isNotBlank() }
+                        ?: "Failed to download APK.",
+                    manifest = manifest
+                )
+            }
+        } finally {
+            downloadInProgress.set(false)
         }
     }
 
@@ -291,7 +498,8 @@ class AppUpdateManager @Inject constructor(
 
     /**
      * Installs [apkFile] directly in-app using Android's [PackageInstaller.Session] API.
-     * Falls back seamlessly to FileProvider `ACTION_VIEW` if PackageInstaller fails to open.
+     * Requests `USER_ACTION_NOT_REQUIRED` on API 31+ where permitted by Android, and falls back
+     * seamlessly to the OS confirmation dialog or FileProvider `ACTION_VIEW` if needed.
      */
     fun triggerInstall(apkFile: File, manifest: UpdateManifest? = null) {
         if (!apkFile.exists() || apkFile.length() < MIN_VALID_APK_BYTES) {
@@ -317,7 +525,6 @@ class AppUpdateManager @Inject constructor(
             installViaPackageInstallerSession(apkFile)
         }
         if (sessionResult.isFailure) {
-            // Automatic fallback to FileProvider system installer (still zero redownload)
             triggerLegacySystemInstaller(apkFile, manifest)
         }
     }
@@ -391,6 +598,20 @@ class AppUpdateManager @Inject constructor(
         }
     }
 
+    private fun handlePendingUserActionFallback(message: String) {
+        val manifest = activeInstallManifest
+        val apkFile = activeInstallFile
+        if (manifest != null && apkFile != null && apkFile.exists()) {
+            _uiState.value = UpdateUiState.ReadyToInstall(manifest, apkFile)
+        } else {
+            _uiState.value = UpdateUiState.Error(
+                message = message,
+                manifest = manifest,
+                cachedApkFile = apkFile
+            )
+        }
+    }
+
     private fun handleSessionResult(status: Int, rawMessage: String) {
         val manifest = activeInstallManifest
         val apkFile = activeInstallFile
@@ -429,7 +650,6 @@ class AppUpdateManager @Inject constructor(
 
             PackageInstaller.STATUS_FAILURE_BLOCKED -> {
                 if (manifest != null && apkFile != null && apkFile.exists()) {
-                    // Fallback to system installer intent if OEM blocked direct session commit
                     triggerLegacySystemInstaller(apkFile, manifest)
                 } else {
                     _uiState.value = UpdateUiState.Error(
@@ -468,6 +688,9 @@ class AppUpdateManager @Inject constructor(
     }
 
     private fun openFollowingRedirects(initialUrl: String): HttpURLConnection {
+        if (!isTrustedUpdateUrl(initialUrl)) {
+            error("Blocked untrusted update host.")
+        }
         var currentUrl = initialUrl
         repeat(MAX_REDIRECTS) {
             val connection = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
@@ -485,8 +708,8 @@ class AppUpdateManager @Inject constructor(
                     error("Redirect response ($code) without Location header.")
                 }
                 val resolved = URL(URL(currentUrl), location).toString()
-                if (!isValidHttpsUrl(resolved)) {
-                    error("Blocked non-HTTPS redirect target.")
+                if (!isTrustedUpdateUrl(resolved)) {
+                    error("Blocked redirect to untrusted host.")
                 }
                 currentUrl = resolved
             } else if (code in 200..299) {
@@ -523,16 +746,20 @@ class AppUpdateManager @Inject constructor(
     }
 
     private fun downloadFileWithProgress(
-        url: String,
+        manifest: UpdateManifest,
         targetFile: File,
         onProgress: (Int?, Float, Float) -> Unit
     ) {
-        val tmpFile = File(targetFile.parentFile, "${targetFile.name}.tmp")
-        val connection = openFollowingRedirects(url)
+        val partFile = File(targetFile.parentFile, "${targetFile.name}.part")
+        val connection = openFollowingRedirects(manifest.apkUrl)
         try {
             val totalBytes = connection.contentLengthLong
             if (totalBytes > MAX_APK_BYTES) {
                 error("APK exceeds maximum allowed size.")
+            }
+            val expectedSize = manifest.expectedSizeBytes
+            if (expectedSize != null && totalBytes > 0L && totalBytes != expectedSize) {
+                error("APK size mismatch with release manifest.")
             }
             val totalMb = if (totalBytes > 0L) totalBytes / (1024f * 1024f) else 0f
             var downloadedBytes = 0L
@@ -540,9 +767,10 @@ class AppUpdateManager @Inject constructor(
             val buffer = ByteArray(32 * 1024)
             val header = ByteArray(4)
             var headerFilled = 0
+            val digest = MessageDigest.getInstance("SHA-256")
 
             connection.inputStream.use { input ->
-                FileOutputStream(tmpFile).use { output ->
+                FileOutputStream(partFile).use { output ->
                     while (true) {
                         val read = input.read(buffer)
                         if (read == -1) break
@@ -555,6 +783,7 @@ class AppUpdateManager @Inject constructor(
                         if (downloadedBytes > MAX_APK_BYTES) {
                             error("APK download exceeded maximum allowed size.")
                         }
+                        digest.update(buffer, 0, read)
                         output.write(buffer, 0, read)
                         val dlMb = downloadedBytes / (1024f * 1024f)
                         if (totalBytes > 0L) {
@@ -573,17 +802,31 @@ class AppUpdateManager @Inject constructor(
             }
 
             if (downloadedBytes == 0L || headerFilled < 4 || !hasApkZipHeader(header)) {
-                tmpFile.delete()
+                partFile.delete()
                 error("Downloaded file is not a valid APK archive.")
             }
 
+            if (expectedSize != null && downloadedBytes != expectedSize) {
+                partFile.delete()
+                error("Downloaded APK byte size did not match manifest.")
+            }
+
+            val expectedSha = manifest.apkSha256
+            if (expectedSha != null) {
+                val actualSha = bytesToHex(digest.digest())
+                if (!actualSha.equals(expectedSha, ignoreCase = true)) {
+                    partFile.delete()
+                    error("APK SHA-256 integrity check failed.")
+                }
+            }
+
             if (targetFile.exists()) targetFile.delete()
-            if (!tmpFile.renameTo(targetFile)) {
-                tmpFile.copyTo(targetFile, overwrite = true)
-                tmpFile.delete()
+            if (!partFile.renameTo(targetFile)) {
+                partFile.copyTo(targetFile, overwrite = true)
+                partFile.delete()
             }
         } catch (t: Throwable) {
-            tmpFile.delete()
+            partFile.delete()
             throw t
         } finally {
             connection.disconnect()
@@ -602,11 +845,50 @@ class AppUpdateManager @Inject constructor(
         private const val AUTO_CHECK_INTERVAL_MS = 30L * 60L * 1000L
         private const val HTTPS_PREFIX = "https://"
 
+        private val TRUSTED_UPDATE_HOSTS = setOf(
+            "github.com",
+            "raw.githubusercontent.com",
+            "objects.githubusercontent.com",
+            "release-assets.githubusercontent.com",
+            "github-releases.githubusercontent.com",
+            "codeload.github.com"
+        )
+
         @Volatile
         private var activeInstance: AppUpdateManager? = null
 
         fun dispatchSessionResult(status: Int, message: String) {
             activeInstance?.handleSessionResult(status, message)
+        }
+
+        fun dispatchPendingUserActionFallback(message: String) {
+            activeInstance?.handlePendingUserActionFallback(message)
+        }
+
+        fun onPackageReplaced(context: Context) {
+            cleanupInstalledApks(context)
+            activeInstance?._uiState?.value = UpdateUiState.Idle
+        }
+
+        private fun updatesDirectory(context: Context): File =
+            File(context.filesDir, UPDATES_SUBDIR).apply { if (!exists()) mkdirs() }
+
+        private fun cleanupInstalledApks(context: Context) {
+            runCatching {
+                updatesDirectory(context).listFiles()?.forEach { f ->
+                    if (!f.isFile) return@forEach
+                    if (f.name.endsWith(".part") || f.name.endsWith(".tmp")) {
+                        f.delete()
+                        return@forEach
+                    }
+                    val match = Regex("""^(?:loom|omnilauncher)-v(\d+)\.apk$""").find(f.name)
+                    val ver = match?.groupValues?.getOrNull(1)?.toIntOrNull()
+                    if (ver != null && ver <= BuildConfig.VERSION_CODE) {
+                        f.delete()
+                    }
+                }
+                File(context.cacheDir, UPDATES_SUBDIR).listFiles()?.forEach { it.delete() }
+            }
         }
 
         private val json = Json {
@@ -629,6 +911,49 @@ class AppUpdateManager @Inject constructor(
             }.getOrDefault(false)
         }
 
+        fun isTrustedUpdateUrl(url: String): Boolean {
+            if (!isValidHttpsUrl(url)) return false
+            val host = runCatching { URL(url.trim()).host.lowercase(Locale.ROOT) }.getOrNull() ?: return false
+            return host in TRUSTED_UPDATE_HOSTS || host.endsWith(".githubusercontent.com")
+        }
+
+        fun normalizeSha256(raw: String): String =
+            raw.trim().replace(":", "").replace(" ", "").lowercase(Locale.ROOT)
+
+        fun isValidSha256Hex(raw: String): Boolean {
+            val normalized = normalizeSha256(raw)
+            return normalized.length == 64 && normalized.all { it in '0'..'9' || it in 'a'..'f' }
+        }
+
+        fun sha256Hex(bytes: ByteArray): String {
+            val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
+            return bytesToHex(digest)
+        }
+
+        fun computeFileSha256(file: File): String {
+            val digest = MessageDigest.getInstance("SHA-256")
+            FileInputStream(file).use { input ->
+                val buf = ByteArray(64 * 1024)
+                while (true) {
+                    val read = input.read(buf)
+                    if (read == -1) break
+                    digest.update(buf, 0, read)
+                }
+            }
+            return bytesToHex(digest.digest())
+        }
+
+        private fun bytesToHex(bytes: ByteArray): String {
+            val hex = CharArray(bytes.size * 2)
+            val chars = "0123456789abcdef"
+            for (i in bytes.indices) {
+                val v = bytes[i].toInt() and 0xFF
+                hex[i * 2] = chars[v ushr 4]
+                hex[i * 2 + 1] = chars[v and 0x0F]
+            }
+            return String(hex)
+        }
+
         fun hasApkZipHeader(bytes: ByteArray): Boolean {
             return bytes.size >= 4 &&
                 bytes[0] == 0x50.toByte() &&
@@ -640,7 +965,27 @@ class AppUpdateManager @Inject constructor(
         fun parseManifestJson(rawJson: String): UpdateManifest? {
             return runCatching {
                 val parsed = json.decodeFromString<UpdateManifest>(rawJson.trim())
-                if (parsed.latestVersion <= 0 || !isValidHttpsUrl(parsed.apkUrl)) null else parsed
+                val resolvedVersion = when {
+                    parsed.latestVersionCode > 0 -> parsed.latestVersionCode
+                    parsed.latestVersion > 0 -> parsed.latestVersion
+                    else -> 0
+                }
+                val resolvedUrl = parsed.apk?.url?.trim()?.takeIf { it.isNotEmpty() }
+                    ?: parsed.apkUrl.trim()
+                val resolvedNotes = parsed.releaseNotes.trim().takeIf { it.isNotEmpty() }
+                    ?: parsed.changelog.trim()
+
+                if (resolvedVersion <= 0 || !isValidHttpsUrl(resolvedUrl)) {
+                    null
+                } else {
+                    parsed.copy(
+                        latestVersion = resolvedVersion,
+                        latestVersionCode = resolvedVersion,
+                        apkUrl = resolvedUrl,
+                        changelog = resolvedNotes,
+                        releaseNotes = resolvedNotes
+                    )
+                }
             }.getOrNull()
         }
 

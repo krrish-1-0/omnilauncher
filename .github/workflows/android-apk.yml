@@ -39,7 +39,7 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Restore Persistent Debug Keystore
+      - name: Restore Persistent Keystore
         env:
           KEYSTORE_B64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
         run: |
@@ -62,7 +62,8 @@ jobs:
           import json, re
           with open("version.json", "r", encoding="utf-8") as f:
               data = json.load(f)
-          next_code = int(data.get("latest_version", 8)) + 1
+          current_code = int(data.get("latest_version_code") or data.get("latest_version") or 8)
+          next_code = current_code + 1
           cur_name = str(data.get("version_name", "7.1.0")).strip()
           m = re.match(r"^(\d+)\.(\d+)\.(\d+)$", cur_name)
           if m:
@@ -86,6 +87,40 @@ jobs:
             --stacktrace --no-daemon
           cp app/build/outputs/apk/debug/app-debug.apk OmniLauncher.apk
 
+      - name: Verify Built APK Integrity, Package & Signing Certificate
+        id: verify_apk
+        env:
+          EXPECTED_CODE: ${{ steps.ver.outputs.code }}
+        run: |
+          APK_SHA256=$(sha256sum OmniLauncher.apk | awk '{print $1}')
+          APK_SIZE=$(stat -c%s OmniLauncher.apk)
+          BUILD_TOOLS_DIR=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          echo "Using build-tools: $BUILD_TOOLS_DIR"
+
+          BADGING=$("$BUILD_TOOLS_DIR/aapt2" dump badging OmniLauncher.apk)
+          PKG_NAME=$(printf '%s\n' "$BADGING" | sed -n "s/^package: name='\([^']*\)'.*/\1/p" | head -n 1)
+          VER_CODE=$(printf '%s\n' "$BADGING" | sed -n "s/.*versionCode='\([^']*\)'.*/\1/p" | head -n 1)
+          MIN_SDK=$(printf '%s\n' "$BADGING" | sed -n "s/^sdkVersion:'\([^']*\)'.*/\1/p" | head -n 1)
+
+          CERT_SHA256=$("$BUILD_TOOLS_DIR/apksigner" verify --print-certs OmniLauncher.apk | sed -n 's/.*certificate SHA-256 digest: \([0-9a-fA-F]*\).*/\1/p' | head -n 1 | tr '[:upper:]' '[:lower:]')
+
+          echo "Verified APK: package=$PKG_NAME versionCode=$VER_CODE minSdk=$MIN_SDK size=$APK_SIZE sha256=$APK_SHA256 cert=$CERT_SHA256"
+
+          if [ "$VER_CODE" != "$EXPECTED_CODE" ]; then
+            echo "::error::APK versionCode ($VER_CODE) does not match expected ($EXPECTED_CODE)"
+            exit 1
+          fi
+          if [ "${#APK_SHA256}" -ne 64 ] || [ -z "$PKG_NAME" ] || [ -z "$CERT_SHA256" ]; then
+            echo "::error::APK verification failed: missing sha256, package name, or signing certificate"
+            exit 1
+          fi
+
+          echo "sha256=$APK_SHA256" >> "$GITHUB_OUTPUT"
+          echo "size_bytes=$APK_SIZE" >> "$GITHUB_OUTPUT"
+          echo "package_name=$PKG_NAME" >> "$GITHUB_OUTPUT"
+          echo "min_sdk=${MIN_SDK:-26}" >> "$GITHUB_OUTPUT"
+          echo "cert_sha256=$CERT_SHA256" >> "$GITHUB_OUTPUT"
+
       - name: Upload Test Reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -100,13 +135,18 @@ jobs:
           name: OmniLauncher-${{ steps.ver.outputs.tag }}
           path: OmniLauncher.apk
 
-      - name: Publish GitHub Release & Update version.json
+      - name: Publish GitHub Release, Verify Public Asset & Update version.json
         if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && env.HAS_PERSISTENT_KEYSTORE == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NEXT_CODE: ${{ steps.ver.outputs.code }}
           NEXT_NAME: ${{ steps.ver.outputs.name }}
           NEXT_TAG: ${{ steps.ver.outputs.tag }}
+          APK_SHA256: ${{ steps.verify_apk.outputs.sha256 }}
+          APK_SIZE: ${{ steps.verify_apk.outputs.size_bytes }}
+          APK_PKG: ${{ steps.verify_apk.outputs.package_name }}
+          APK_MIN_SDK: ${{ steps.verify_apk.outputs.min_sdk }}
+          APK_CERT_SHA256: ${{ steps.verify_apk.outputs.cert_sha256 }}
           COMMIT_MSG: ${{ github.event.head_commit.message }}
         run: |
           NOTES="${COMMIT_MSG:-Automated release of OmniLauncher ${NEXT_TAG}}"
@@ -119,13 +159,41 @@ jobs:
 
           export APK_URL=$(gh release view "$NEXT_TAG" --json assets --jq '.assets[] | select(.name=="OmniLauncher.apk") | .url')
 
+          echo "Verifying public anonymous download from $APK_URL..."
+          curl -fsSL -o /tmp/verified_public.apk "$APK_URL"
+          LIVE_SHA256=$(sha256sum /tmp/verified_public.apk | awk '{print $1}')
+          rm -f /tmp/verified_public.apk
+          if [ "$LIVE_SHA256" != "$APK_SHA256" ]; then
+            echo "::error::Published APK SHA-256 ($LIVE_SHA256) does not match built APK ($APK_SHA256)"
+            exit 1
+          fi
+          echo "Public release asset SHA-256 verified: $LIVE_SHA256"
+
           python3 - << 'PY'
-          import json, os
+          import datetime, json, os
+          notes = f"OmniLauncher {os.environ['NEXT_TAG']}: " + os.environ.get("NOTES_LINE", "Bug fixes and improvements.")
+          next_code = int(os.environ["NEXT_CODE"])
           manifest = {
-              "latest_version": int(os.environ["NEXT_CODE"]),
+              "schema_version": 2,
+              "product_id": "omnilauncher",
+              "channel": "stable",
+              "latest_version": next_code,
+              "latest_version_code": next_code,
               "version_name": os.environ["NEXT_NAME"],
+              "min_supported_version_code": max(1, next_code - 5),
+              "force_update": False,
+              "published_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
               "apk_url": os.environ["APK_URL"],
-              "changelog": f"OmniLauncher {os.environ['NEXT_TAG']}: " + os.environ.get("NOTES_LINE", "Bug fixes and improvements.")
+              "changelog": notes,
+              "release_notes": notes,
+              "apk": {
+                  "package_name": os.environ["APK_PKG"],
+                  "url": os.environ["APK_URL"],
+                  "sha256": os.environ["APK_SHA256"],
+                  "size_bytes": int(os.environ["APK_SIZE"]),
+                  "min_sdk": int(os.environ["APK_MIN_SDK"]),
+                  "signing_certificate_sha256": os.environ["APK_CERT_SHA256"]
+              }
           }
           with open("version.json", "w", encoding="utf-8") as f:
               json.dump(manifest, f, indent=2)

@@ -50,7 +50,9 @@ class AppRepository @Inject constructor(
                 shapeOverride = ov?.shapeOverride,
                 scaleOverride = ov?.scaleOverride,
                 swipeUpActionJson = ov?.swipeUpActionJson,
-                unreadCount = unreadMap[raw.packageName] ?: 0
+                unreadCount = unreadMap[raw.packageName] ?: 0,
+                userSerialNumber = raw.userSerialNumber,
+                isPrimaryProfile = raw.isPrimaryProfile
             )
         }.sortedBy { it.displayLabel.lowercase() }
     }

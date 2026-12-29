@@ -37,9 +37,11 @@ data class InstalledAppRaw(
     val userHandle: UserHandle,
     val category: AppCategory,
     val phoneCategory: String = "Other Apps",
-    val isSystemApp: Boolean
+    val isSystemApp: Boolean,
+    val userSerialNumber: Long = AppIdentity.PRIMARY_USER_SERIAL,
+    val isPrimaryProfile: Boolean = true
 ) {
-    val appKey: String get() = "$packageName/$activityName"
+    val appKey: String get() = AppIdentity.key(packageName, activityName, userSerialNumber, isPrimaryProfile)
 }
 
 @Singleton
@@ -48,6 +50,10 @@ class LauncherAppsManager @Inject constructor(
 ) {
     private val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
     private val userManager = context.getSystemService(Context.USER_SERVICE) as UserManager
+    private val primaryUserSerial: Long by lazy {
+        runCatching { userManager.getSerialNumberForUser(Process.myUserHandle()) }
+            .getOrDefault(AppIdentity.PRIMARY_USER_SERIAL)
+    }
     private val selfPackage = context.packageName
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -85,13 +91,16 @@ class LauncherAppsManager @Inject constructor(
             val result = ArrayList<InstalledAppRaw>()
             val nextCache = HashMap<String, LauncherActivityInfo>()
             for (profile in profiles) {
+                val serial = getUserSerial(profile)
+                val isPrimary = isPrimaryUser(profile)
                 val list = runCatching { launcherApps.getActivityList(null, profile) }.getOrDefault(emptyList())
                 for (info in list) {
                     val pkg = info.componentName.packageName
                     if (pkg == selfPackage) continue
                     val label = info.label?.toString()?.trim().orEmpty().ifEmpty { pkg }
                     val isSystem = (info.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
-                    nextCache["$pkg/${info.componentName.className}"] = info
+                    val key = AppIdentity.key(pkg, info.componentName.className, serial, isPrimary)
+                    nextCache[key] = info
                     result.add(
                         InstalledAppRaw(
                             packageName = pkg,
@@ -100,7 +109,9 @@ class LauncherAppsManager @Inject constructor(
                             userHandle = profile,
                             category = categorizeApp(info.applicationInfo, pkg, label),
                             phoneCategory = resolvePhoneDefaultCategory(info.applicationInfo, isSystem),
-                            isSystemApp = isSystem
+                            isSystemApp = isSystem,
+                            userSerialNumber = serial,
+                            isPrimaryProfile = isPrimary
                         )
                     )
                 }
@@ -151,12 +162,19 @@ class LauncherAppsManager @Inject constructor(
         }.getOrDefault(emptyList())
     }
 
+    fun getUserSerial(userHandle: UserHandle): Long =
+        runCatching { userManager.getSerialNumberForUser(userHandle) }.getOrDefault(primaryUserSerial)
+
+    fun isPrimaryUser(userHandle: UserHandle): Boolean =
+        userHandle == Process.myUserHandle() || getUserSerial(userHandle) == primaryUserSerial
+
     fun getActivityInfo(packageName: String, activityName: String, userHandle: UserHandle = Process.myUserHandle()): LauncherActivityInfo? {
-        activityInfoCache["$packageName/$activityName"]?.let { return it }
+        val key = AppIdentity.key(packageName, activityName, getUserSerial(userHandle), isPrimaryUser(userHandle))
+        activityInfoCache[key]?.let { return it }
         return runCatching {
             launcherApps.getActivityList(packageName, userHandle)
                 .firstOrNull { it.componentName.className == activityName }
-                ?.also { activityInfoCache["$packageName/$activityName"] = it }
+                ?.also { activityInfoCache[key] = it }
         }.getOrNull()
     }
 

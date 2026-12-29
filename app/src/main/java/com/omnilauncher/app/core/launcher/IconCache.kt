@@ -59,11 +59,13 @@ class IconCache @Inject constructor(
             customIconPath = app.customIconPath,
             iconPackPackage = app.iconPackPkg,
             iconPackDrawable = app.iconPackDrawable,
+            userHandle = app.userHandle,
             targetSizePx = targetSizePx,
             globalPackId = globalPackId,
             globalShape = app.shapeOverride ?: globalShape,
             paddingScale = paddingScale,
-            accentColorInt = accentColorInt
+            accentColorInt = accentColorInt,
+            appKey = app.appKey
         )
     }
 
@@ -78,10 +80,12 @@ class IconCache @Inject constructor(
         globalPackId: String = BuiltInIconPack.STOCK_ADAPTIVE.id,
         globalShape: String = "SQUIRCLE",
         paddingScale: Float = 0.86f,
-        accentColorInt: Int = 0xFFE6C79C.toInt()
+        accentColorInt: Int = 0xFFE6C79C.toInt(),
+        appKey: String? = null
     ): ImageBitmap? {
         val padKey = (paddingScale * 100).toInt()
-        val key = "$packageName/$activityName|${customIconPath.orEmpty()}|${iconPackPackage.orEmpty()}|${iconPackDrawable.orEmpty()}|$globalPackId|$globalShape|$padKey|$accentColorInt|$targetSizePx"
+        val cachePrefix = appKey ?: "$packageName/$activityName"
+        val key = "$cachePrefix|${customIconPath.orEmpty()}|${iconPackPackage.orEmpty()}|${iconPackDrawable.orEmpty()}|$globalPackId|$globalShape|$padKey|$accentColorInt|$targetSizePx"
         memoryCache.get(key)?.let { return it }
 
         val bmp = withContext(iconDecoderDispatcher) {

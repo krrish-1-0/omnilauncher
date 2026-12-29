@@ -4,6 +4,8 @@ import android.os.Process
 import android.os.UserHandle
 import androidx.compose.runtime.Immutable
 
+import com.omnilauncher.app.core.launcher.AppIdentity
+
 @Immutable
 data class AppInfo(
     val packageName: String,
@@ -22,10 +24,12 @@ data class AppInfo(
     val shapeOverride: String? = null,
     val scaleOverride: Float? = null,
     val swipeUpActionJson: String? = null,
-    val unreadCount: Int = 0
+    val unreadCount: Int = 0,
+    val userSerialNumber: Long = AppIdentity.PRIMARY_USER_SERIAL,
+    val isPrimaryProfile: Boolean = true
 ) {
     val appKey: String
-        get() = "$packageName/$activityName"
+        get() = AppIdentity.key(packageName, activityName, userSerialNumber, isPrimaryProfile)
 
     val displayLabel: String
         get() = customLabel?.takeIf { it.isNotBlank() } ?: defaultLabel

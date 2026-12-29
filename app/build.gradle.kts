@@ -25,10 +25,17 @@ android {
         applicationId = "com.omnilauncher.app"
         minSdk = 26
         targetSdk = 35
+        val versionJsonFile = rootProject.file("version.json")
+        val versionJsonText = if (versionJsonFile.exists()) versionJsonFile.readText() else ""
+        val manifestVersionCode = Regex("\"(?:latest_version_code|latest_version)\"\\s*:\\s*(\\d+)")
+            .find(versionJsonText)?.groupValues?.getOrNull(1)?.toIntOrNull()
+        val manifestVersionName = Regex("\"version_name\"\\s*:\\s*\"([^\"]+)\"")
+            .find(versionJsonText)?.groupValues?.getOrNull(1)?.trim()?.takeIf { it.isNotEmpty() }
+
         val ciVersionCode = (project.findProperty("OMNI_VERSION_CODE") as? String)?.trim()?.toIntOrNull()
         val ciVersionName = (project.findProperty("OMNI_VERSION_NAME") as? String)?.trim()?.takeIf { it.isNotEmpty() }
-        versionCode = ciVersionCode ?: 8
-        versionName = ciVersionName ?: "7.1.0"
+        versionCode = ciVersionCode ?: manifestVersionCode ?: 20
+        versionName = ciVersionName ?: manifestVersionName ?: "7.1.12"
 
         val updateManifestUrl = (project.findProperty("OMNI_UPDATE_MANIFEST_URL") as? String)
             ?.trim()
@@ -164,6 +171,7 @@ dependencies {
     implementation(libs.lottie.compose)
     implementation(libs.androidx.palette.ktx)
     implementation(libs.androidx.biometric)
+    implementation(libs.androidx.work.runtime.ktx)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

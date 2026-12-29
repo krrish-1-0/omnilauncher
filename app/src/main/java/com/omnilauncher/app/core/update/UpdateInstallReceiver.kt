@@ -14,7 +14,14 @@ import android.os.Build
 class UpdateInstallReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent?) {
-        if (intent == null || intent.action != ACTION_INSTALL_RESULT) return
+        if (intent == null) return
+
+        if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
+            AppUpdateManager.onPackageReplaced(context)
+            return
+        }
+
+        if (intent.action != ACTION_INSTALL_RESULT) return
 
         val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
         val statusMessage = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE).orEmpty()
@@ -32,15 +39,13 @@ class UpdateInstallReceiver : BroadcastReceiver() {
                     runCatching {
                         context.startActivity(confirmIntent)
                     }.onFailure { err ->
-                        AppUpdateManager.dispatchSessionResult(
-                            status = PackageInstaller.STATUS_FAILURE,
-                            message = err.message ?: "Could not open Android install confirmation."
+                        AppUpdateManager.dispatchPendingUserActionFallback(
+                            message = err.message ?: "Tap Install APK to confirm the update."
                         )
                     }
                 } else {
-                    AppUpdateManager.dispatchSessionResult(
-                        status = PackageInstaller.STATUS_FAILURE,
-                        message = "System did not provide an install confirmation dialog."
+                    AppUpdateManager.dispatchPendingUserActionFallback(
+                        message = "Tap Install APK to confirm the update."
                     )
                 }
             }
