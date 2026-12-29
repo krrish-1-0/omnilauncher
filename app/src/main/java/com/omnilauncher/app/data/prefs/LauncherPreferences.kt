@@ -73,7 +73,8 @@ data class LauncherSettings(
     val showFocusPage: Boolean = true,
     val showHomeAddButton: Boolean = false,
     val pageLayoutModes: Map<Int, String> = emptyMap(),
-    val accentColorHex: String = "#A8E6CF"
+    val accentColorHex: String = "#A8E6CF",
+    val wallpaperAnimationMode: String = "CINEMA_KEN_BURNS"
 ) {
     fun layoutModeForPage(pageIndex: Int): String {
         val raw = pageLayoutModes[pageIndex] ?: homeLayoutMode
@@ -136,6 +137,7 @@ class LauncherPreferences @Inject constructor(
         val PAGE_LAYOUT_MODES = stringPreferencesKey("page_layout_modes")
         val LEGACY_FAVORITES_MIGRATED = booleanPreferencesKey("legacy_favorites_migrated")
         val ACCENT_COLOR_HEX = stringPreferencesKey("accent_color_hex")
+        val WALLPAPER_ANIMATION_MODE = stringPreferencesKey("wallpaper_animation_mode")
     }
 
     val settings: Flow<LauncherSettings> = context.launcherSettingsStore.data
@@ -304,6 +306,7 @@ class LauncherPreferences @Inject constructor(
         prefs[Keys.SHOW_HOME_ADD_BUTTON] = newSettings.showHomeAddButton
         prefs[Keys.PAGE_LAYOUT_MODES] = encodePageLayoutModes(newSettings.pageLayoutModes)
         prefs[Keys.ACCENT_COLOR_HEX] = newSettings.accentColorHex
+        prefs[Keys.WALLPAPER_ANIMATION_MODE] = normalizeWallpaperAnimationMode(newSettings.wallpaperAnimationMode)
     }
 
     private fun mapSettings(prefs: Preferences): LauncherSettings {
@@ -357,7 +360,8 @@ class LauncherPreferences @Inject constructor(
             showFocusPage = prefs[Keys.SHOW_FOCUS_PAGE] ?: d.showFocusPage,
             showHomeAddButton = prefs[Keys.SHOW_HOME_ADD_BUTTON] ?: d.showHomeAddButton,
             pageLayoutModes = decodePageLayoutModes(prefs[Keys.PAGE_LAYOUT_MODES]),
-            accentColorHex = prefs[Keys.ACCENT_COLOR_HEX] ?: d.accentColorHex
+            accentColorHex = prefs[Keys.ACCENT_COLOR_HEX] ?: d.accentColorHex,
+            wallpaperAnimationMode = normalizeWallpaperAnimationMode(prefs[Keys.WALLPAPER_ANIMATION_MODE] ?: d.wallpaperAnimationMode)
         )
     }
 
@@ -408,6 +412,24 @@ class LauncherPreferences @Inject constructor(
                     idx to normalizeHomePageLayoutMode(parts[1])
                 }
                 .toMap()
+        }
+
+        fun normalizeWallpaperAnimationMode(raw: String?): String = when (raw?.trim()?.uppercase()) {
+            "OFF", "NONE", "STATIC" -> "OFF"
+            "COSMIC_STARDUST", "STARDUST" -> "COSMIC_STARDUST"
+            "FLOATING_EMBERS", "EMBERS" -> "FLOATING_EMBERS"
+            "AURORA_BREATH", "AURORA" -> "AURORA_BREATH"
+            "SUBTLE_PULSE", "BREATH", "PULSE" -> "SUBTLE_PULSE"
+            else -> "CINEMA_KEN_BURNS"
+        }
+
+        fun wallpaperAnimationLabel(mode: String?): String = when (normalizeWallpaperAnimationMode(mode)) {
+            "OFF" -> "Static"
+            "COSMIC_STARDUST" -> "Stardust"
+            "FLOATING_EMBERS" -> "Embers"
+            "AURORA_BREATH" -> "Aurora"
+            "SUBTLE_PULSE" -> "Breath"
+            else -> "Cinema Pan"
         }
 
         fun performanceModeLabel(mode: String): String = when (normalizePerformanceMode(mode)) {

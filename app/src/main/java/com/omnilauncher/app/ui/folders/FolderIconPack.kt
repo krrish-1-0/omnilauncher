@@ -38,35 +38,50 @@ import com.omnilauncher.app.themeengine.parseHexColor
 import com.omnilauncher.app.ui.tour.FeatureHelpDot
 import com.omnilauncher.app.ui.tour.FeatureHelpId
 
+enum class FolderIconCategory(val label: String) {
+    ALL("All (30)"),
+    CORE("Core"),
+    MEDIA("Media"),
+    LIFESTYLE("Lifestyle"),
+    BADGES("Badges")
+}
+
 enum class FolderIconPreset(
     val displayName: String,
     val vector: ImageVector,
-    val defaultTintHex: String
+    val defaultTintHex: String,
+    val category: FolderIconCategory = FolderIconCategory.CORE
 ) {
-    FOLDER("Folder", Icons.Rounded.Folder, "#60A5FA"),
-    SOCIAL("Social", Icons.Rounded.Forum, "#38BDF8"),
-    WORK("Work", Icons.Rounded.Work, "#818CF8"),
-    MEDIA("Media", Icons.Rounded.PlayCircle, "#F43F5E"),
-    GAMES("Games", Icons.Rounded.SportsEsports, "#A855F7"),
-    FINANCE("Finance", Icons.Rounded.AccountBalanceWallet, "#10B981"),
-    UTILITIES("Utilities", Icons.Rounded.Build, "#94A3B8"),
-    SHOPPING("Shopping", Icons.Rounded.ShoppingBag, "#FB923C"),
-    TRAVEL("Travel", Icons.Rounded.Flight, "#06B6D4"),
-    HEALTH("Health", Icons.Rounded.HealthAndSafety, "#22C55E"),
-    CODE("Code", Icons.Rounded.Code, "#6366F1"),
-    AI_SPARK("AI Spark", Icons.Rounded.AutoAwesome, "#E879F9"),
-    MUSIC("Music", Icons.Rounded.MusicNote, "#EC4899"),
-    CAMERA("Camera", Icons.Rounded.PhotoCamera, "#F59E0B"),
-    SECURITY("Security", Icons.Rounded.Lock, "#64748B"),
-    CLOUD("Cloud", Icons.Rounded.Cloud, "#0EA5E9"),
-    STAR("Star", Icons.Rounded.Star, "#FACC15"),
-    ROCKET("Rocket", Icons.Rounded.RocketLaunch, "#F97316"),
-    SHIELD("Shield", Icons.Rounded.Shield, "#14B8A6"),
-    BOLT("Bolt", Icons.Rounded.Bolt, "#EAB308"),
-    FLAME("Flame", Icons.Rounded.LocalFireDepartment, "#EF4444"),
-    LEAF("Leaf", Icons.Rounded.Eco, "#4ADE80"),
-    CROWN("Crown", Icons.Rounded.WorkspacePremium, "#FBBF24"),
-    HEART("Heart", Icons.Rounded.Favorite, "#FB7185");
+    FOLDER("Folder", Icons.Rounded.Folder, "#60A5FA", FolderIconCategory.CORE),
+    SOCIAL("Social", Icons.Rounded.Forum, "#38BDF8", FolderIconCategory.CORE),
+    WORK("Work", Icons.Rounded.Work, "#818CF8", FolderIconCategory.CORE),
+    MEDIA("Media", Icons.Rounded.PlayCircle, "#F43F5E", FolderIconCategory.MEDIA),
+    GAMES("Games", Icons.Rounded.SportsEsports, "#A855F7", FolderIconCategory.MEDIA),
+    FINANCE("Finance", Icons.Rounded.AccountBalanceWallet, "#10B981", FolderIconCategory.CORE),
+    UTILITIES("Utilities", Icons.Rounded.Build, "#94A3B8", FolderIconCategory.CORE),
+    SHOPPING("Shopping", Icons.Rounded.ShoppingBag, "#FB923C", FolderIconCategory.LIFESTYLE),
+    TRAVEL("Travel", Icons.Rounded.Flight, "#06B6D4", FolderIconCategory.LIFESTYLE),
+    HEALTH("Health", Icons.Rounded.HealthAndSafety, "#22C55E", FolderIconCategory.LIFESTYLE),
+    CODE("Code", Icons.Rounded.Code, "#6366F1", FolderIconCategory.CORE),
+    AI_SPARK("AI Spark", Icons.Rounded.AutoAwesome, "#E879F9", FolderIconCategory.CORE),
+    MUSIC("Music", Icons.Rounded.MusicNote, "#EC4899", FolderIconCategory.MEDIA),
+    CAMERA("Camera", Icons.Rounded.PhotoCamera, "#F59E0B", FolderIconCategory.MEDIA),
+    SECURITY("Security", Icons.Rounded.Lock, "#64748B", FolderIconCategory.CORE),
+    CLOUD("Cloud", Icons.Rounded.Cloud, "#0EA5E9", FolderIconCategory.CORE),
+    STAR("Star", Icons.Rounded.Star, "#FACC15", FolderIconCategory.BADGES),
+    ROCKET("Rocket", Icons.Rounded.RocketLaunch, "#F97316", FolderIconCategory.BADGES),
+    SHIELD("Shield", Icons.Rounded.Shield, "#14B8A6", FolderIconCategory.BADGES),
+    BOLT("Bolt", Icons.Rounded.Bolt, "#EAB308", FolderIconCategory.BADGES),
+    FLAME("Flame", Icons.Rounded.LocalFireDepartment, "#EF4444", FolderIconCategory.BADGES),
+    LEAF("Leaf", Icons.Rounded.Eco, "#4ADE80", FolderIconCategory.LIFESTYLE),
+    CROWN("Crown", Icons.Rounded.WorkspacePremium, "#FBBF24", FolderIconCategory.BADGES),
+    HEART("Heart", Icons.Rounded.Favorite, "#FB7185", FolderIconCategory.BADGES),
+    BOOKS("Books", Icons.Rounded.MenuBook, "#A78BFA", FolderIconCategory.MEDIA),
+    MOVIES("Movies", Icons.Rounded.Movie, "#F43F5E", FolderIconCategory.MEDIA),
+    MAPS("Maps", Icons.Rounded.Map, "#22C55E", FolderIconCategory.LIFESTYLE),
+    CHAT("Chat", Icons.Rounded.ChatBubble, "#38BDF8", FolderIconCategory.CORE),
+    FITNESS("Fitness", Icons.Rounded.FitnessCenter, "#FB923C", FolderIconCategory.LIFESTYLE),
+    NEWS("News", Icons.Rounded.Newspaper, "#60A5FA", FolderIconCategory.MEDIA);
 
     companion object {
         fun fromName(name: String?): FolderIconPreset? =
@@ -78,7 +93,9 @@ enum class FolderIconStyle(val displayName: String) {
     GLASS("Glass"),
     NEON_OUTLINE("Neon"),
     SOLID_GRADIENT("Gradient"),
-    MINIMAL("Minimal");
+    MINIMAL("Minimal"),
+    FROSTED_PAPER("Ceramic"),
+    WIREFRAME("Outline");
 
     companion object {
         fun fromName(name: String?): FolderIconStyle =
@@ -187,6 +204,30 @@ fun FolderIconBadge(
         ) {
             Icon(activePreset.vector, contentDescription = activePreset.displayName, tint = accentColor, modifier = Modifier.size(iconSize))
         }
+        FolderIconStyle.FROSTED_PAPER -> Box(
+            contentAlignment = Alignment.Center,
+            modifier = modifier
+                .size(size)
+                .clip(shape)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color(0xFFF6F2EA), Color(0xFFE5DDD0))
+                    )
+                )
+                .border(1.2.dp, accentColor.copy(alpha = 0.55f), shape)
+        ) {
+            Icon(activePreset.vector, contentDescription = activePreset.displayName, tint = accentColor, modifier = Modifier.size(iconSize))
+        }
+        FolderIconStyle.WIREFRAME -> Box(
+            contentAlignment = Alignment.Center,
+            modifier = modifier
+                .size(size)
+                .clip(shape)
+                .background(Color.Black.copy(alpha = 0.28f))
+                .border(1.6.dp, Color.White.copy(alpha = 0.85f), shape)
+        ) {
+            Icon(activePreset.vector, contentDescription = activePreset.displayName, tint = Color.White, modifier = Modifier.size(iconSize))
+        }
     }
 }
 
@@ -207,7 +248,16 @@ fun FolderIconPackPickerSheet(
     var selectedPreset by remember(initialPreset) { mutableStateOf(initialPreset ?: FolderIconPreset.FOLDER) }
     var selectedTintHex by remember(initialTintHex) { mutableStateOf(initialTintHex ?: (initialPreset?.defaultTintHex ?: FOLDER_ICON_TINTS.first().hex)) }
     var selectedStyle by remember(initialStyle) { mutableStateOf(initialStyle) }
+    var selectedCategory by remember { mutableStateOf(FolderIconCategory.ALL) }
     var customImageUri by remember(initialCustomImageUri) { mutableStateOf(initialCustomImageUri) }
+
+    val visiblePresets = remember(selectedCategory) {
+        if (selectedCategory == FolderIconCategory.ALL) {
+            FolderIconPreset.entries
+        } else {
+            FolderIconPreset.entries.filter { it.category == selectedCategory }
+        }
+    }
 
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) customImageUri = uri.toString()
@@ -239,17 +289,17 @@ fun FolderIconPackPickerSheet(
                 Spacer(Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("Folder Icon Pack", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = theme.textPrimaryColor)
+                        Text("30 Folder Icons", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = theme.textPrimaryColor)
                         FeatureHelpDot(FeatureHelpId.FOLDER_ICON_PACK, enabled = showHelpDots)
                     }
                     Text(folderName, style = MaterialTheme.typography.bodyMedium, color = theme.textSecondaryColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 TextButton(onClick = { onApply(FolderIconSelection(null, null, FolderIconStyle.GLASS, null)) }) {
-                    Text("Reset")
+                    Text("2×2 Grid")
                 }
             }
 
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
                 FolderIconStyle.entries.forEach { st ->
                     FilterChip(
@@ -260,7 +310,7 @@ fun FolderIconPackPickerSheet(
                 }
             }
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
                 FOLDER_ICON_TINTS.forEach { tint ->
                     val sel = selectedTintHex.equals(tint.hex, true)
@@ -278,16 +328,35 @@ fun FolderIconPackPickerSheet(
                 }
             }
 
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(12.dp))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("24 Built-in Icons", style = MaterialTheme.typography.labelLarge, color = theme.textSecondaryColor)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
+                    FolderIconCategory.entries.forEach { cat ->
+                        val activeCat = selectedCategory == cat
+                        Surface(
+                            shape = CircleShape,
+                            color = if (activeCat) accentColor.copy(alpha = 0.24f) else theme.surfaceGlassColor,
+                            modifier = Modifier
+                                .then(if (activeCat) Modifier.border(1.dp, accentColor, CircleShape) else Modifier)
+                                .clickable { selectedCategory = cat }
+                        ) {
+                            Text(
+                                text = cat.label,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (activeCat) Color.White else theme.textSecondaryColor,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.width(8.dp))
                 OutlinedButton(
                     onClick = { imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
                 ) {
-                    Icon(Icons.Rounded.Image, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Gallery Cover")
+                    Icon(Icons.Rounded.Image, contentDescription = null, modifier = Modifier.size(15.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("Photo")
                 }
             }
 
@@ -296,9 +365,9 @@ fun FolderIconPackPickerSheet(
                 columns = GridCells.Fixed(4),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.fillMaxWidth().height(230.dp)
+                modifier = Modifier.fillMaxWidth().height(236.dp)
             ) {
-                items(FolderIconPreset.entries, key = { it.name }) { preset ->
+                items(visiblePresets, key = { it.name }) { preset ->
                     val sel = selectedPreset == preset && customImageUri == null
                     Surface(
                         shape = RoundedCornerShape(14.dp),

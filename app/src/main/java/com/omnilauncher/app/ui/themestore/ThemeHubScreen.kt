@@ -22,9 +22,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -36,13 +42,21 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import coil.compose.AsyncImage
 import com.omnilauncher.app.data.prefs.LauncherSettings
 import com.omnilauncher.app.data.repository.ThemeRepository
+import com.omnilauncher.app.themeengine.LiveWallpaperMotionLayer
 import com.omnilauncher.app.themeengine.ThemePackConfig
+import com.omnilauncher.app.themeengine.WallpaperMotionMode
 import com.omnilauncher.app.themeengine.rememberThemeThumbnail
 import com.omnilauncher.app.ui.design.OmniSearchField
 import com.omnilauncher.app.ui.design.omniGlassSurface
 import com.omnilauncher.app.ui.design.omniPressScale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -112,6 +126,8 @@ fun ThemeHubScreen(
     onUpdateSettings: (LauncherSettings) -> Unit = {},
     viewModel: ThemeHubViewModel = hiltViewModel()
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val themes by viewModel.allThemes.collectAsStateWithLifecycle()
     val active by viewModel.activeTheme.collectAsStateWithLifecycle(initialValue = ThemePackConfig.default())
 
@@ -119,9 +135,37 @@ fun ThemeHubScreen(
     var draftMode by remember(settings.darkThemeMode) { mutableStateOf(settings.darkThemeMode) }
     var draftAccentHex by remember(settings.accentColorHex) { mutableStateOf(settings.accentColorHex) }
     var draftBlur by remember(settings.blurIntensity) { mutableFloatStateOf(settings.blurIntensity.coerceIn(0f, 1f)) }
+    var draftMotionMode by remember(settings.wallpaperAnimationMode) { mutableStateOf(settings.wallpaperAnimationMode) }
+    var draftCustomWallpaper by remember(settings.customWallpaperUri) { mutableStateOf(settings.customWallpaperUri) }
     var selectedCategory by remember { mutableStateOf("ALL") }
     var showSearch by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
+    var showUrlDialog by remember { mutableStateOf(false) }
+    var urlInput by remember { mutableStateOf("") }
+    var isDownloadingUrl by remember { mutableStateOf(false) }
+
+    val galleryPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val savedPath = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val dir = File(context.filesDir, "custom_wallpapers").apply { mkdirs() }
+                        val outFile = File(dir, "custom_${System.currentTimeMillis()}.jpg")
+                        context.contentResolver.openInputStream(uri)?.use { input ->
+                            outFile.outputStream().use { output -> input.copyTo(output) }
+                        }
+                        if (outFile.exists() && outFile.length() > 1024L) outFile.absolutePath else null
+                    }.getOrNull()
+                }
+                if (savedPath != null) {
+                    draftCustomWallpaper = savedPath
+                    Toast.makeText(context, "Wallpaper loaded — pick a Live Motion & tap Apply", Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(context, "Could not read selected image", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
 
     val filteredThemes = remember(themes, selectedCategory, searchQuery) {
         themes.filter { t ->
@@ -145,6 +189,9 @@ fun ThemeHubScreen(
                 darkThemeMode = draftMode,
                 accentColorHex = draftAccentHex,
                 blurIntensity = draftBlur,
+                wallpaperAnimationMode = draftMotionMode,
+                customWallpaperUri = draftCustomWallpaper,
+                liveWallpaperBgEnabled = true,
                 dynamicMaterialYou = draftMode.equals("SYSTEM", ignoreCase = true)
             )
         )
@@ -260,13 +307,33 @@ fun ThemeHubScreen(
                         .background(draftTheme.colors.backgroundColor)
                         .border(1.5.dp, Color.White.copy(alpha = 0.36f), RoundedCornerShape(24.dp))
                 ) {
-                    previewThumb?.let { bmp ->
-                        Image(
-                            bitmap = bmp,
-                            contentDescription = draftTheme.name,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
+                    LiveWallpaperMotionLayer(
+                        modeId = draftMotionMode,
+                        accentColor = draftTheme.colors.primaryAccentColor,
+                        secondaryColor = draftTheme.colors.secondaryAccentColor,
+                        reducedMotion = settings.reducedMotionEnabled,
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        if (draftCustomWallpaper.isNotBlank()) {
+                            val model: Any = remember(draftCustomWallpaper) {
+                                if (draftCustomWallpaper.startsWith("/")) File(draftCustomWallpaper) else Uri.parse(draftCustomWallpaper)
+                            }
+                            AsyncImage(
+                                model = model,
+                                contentDescription = "Custom wallpaper preview",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        } else {
+                            previewThumb?.let { bmp ->
+                                Image(
+                                    bitmap = bmp,
+                                    contentDescription = draftTheme.name,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
+                        }
                     }
                     // Mini Home UI overlay inside phone mockup
                     Column(
@@ -550,17 +617,105 @@ fun ThemeHubScreen(
                         items(filteredThemes, key = { it.themeId }) { item ->
                             WallpaperThemeCard(
                                 theme = item,
-                                selected = item.themeId == draftTheme.themeId,
+                                selected = draftCustomWallpaper.isBlank() && item.themeId == draftTheme.themeId,
                                 onClick = {
+                                    draftCustomWallpaper = ""
                                     draftTheme = item
                                     draftAccentHex = item.colors.primaryAccent
                                 }
                             )
                         }
                     }
+
+                    // Import 4K wallpaper from Gallery or direct Web URL to animate live
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(CircleShape)
+                                .background(Color.White.copy(alpha = 0.14f))
+                                .border(0.8.dp, Color.White.copy(alpha = 0.28f), CircleShape)
+                                .clickable {
+                                    galleryPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                                }
+                                .padding(horizontal = 12.dp, vertical = 9.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Icon(Icons.Rounded.PhotoLibrary, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                                Text("Gallery 4K", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(CircleShape)
+                                .background(Color.White.copy(alpha = 0.14f))
+                                .border(0.8.dp, Color.White.copy(alpha = 0.28f), CircleShape)
+                                .clickable { showUrlDialog = true }
+                                .padding(horizontal = 12.dp, vertical = 9.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Icon(Icons.Rounded.CloudDownload, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                                Text("Download URL", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                        if (draftCustomWallpaper.isNotBlank()) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(Color(0xFFEF4444).copy(alpha = 0.22f))
+                                    .border(0.8.dp, Color(0xFFEF4444).copy(alpha = 0.55f), CircleShape)
+                                    .clickable { draftCustomWallpaper = "" }
+                                    .padding(horizontal = 12.dp, vertical = 9.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text("Clear", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                    }
                 }
 
-                // 4. Glass Blur Slider
+                // 4. Live Wallpaper Animation Mode
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "Live Wallpaper Motion",
+                        color = Color.White,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(WallpaperMotionMode.entries, key = { it.id }) { motion ->
+                            val activeMotion = draftMotionMode.equals(motion.id, ignoreCase = true)
+                            Box(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(if (activeMotion) Color(0xFFEAE5DC) else Color.White.copy(alpha = 0.12f))
+                                    .border(
+                                        0.8.dp,
+                                        if (activeMotion) Color.White else Color.White.copy(alpha = 0.24f),
+                                        CircleShape
+                                    )
+                                    .clickable { draftMotionMode = motion.id }
+                                    .padding(horizontal = 13.dp, vertical = 7.dp)
+                            ) {
+                                Text(
+                                    text = motion.label,
+                                    color = if (activeMotion) Color(0xFF1E2427) else Color.White.copy(alpha = 0.88f),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // 5. Glass Blur Slider
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text = "Glass Blur",
@@ -594,6 +749,76 @@ fun ThemeHubScreen(
                 }
             }
         }
+    }
+
+    if (showUrlDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!isDownloadingUrl) showUrlDialog = false },
+            title = { Text("Download 4K Wallpaper from Web") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        "Paste a direct image link (JPG/PNG/WebP). Loom downloads it locally and animates it live on your Home Screen.",
+                        fontSize = 13.sp
+                    )
+                    OutlinedTextField(
+                        value = urlInput,
+                        onValueChange = { urlInput = it },
+                        singleLine = true,
+                        enabled = !isDownloadingUrl,
+                        placeholder = { Text("https://…/wallpaper.jpg") }
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = !isDownloadingUrl && urlInput.trim().startsWith("http", ignoreCase = true),
+                    onClick = {
+                        val targetUrl = urlInput.trim()
+                        isDownloadingUrl = true
+                        scope.launch {
+                            val downloaded = withContext(Dispatchers.IO) {
+                                runCatching {
+                                    val conn = (URL(targetUrl).openConnection() as HttpURLConnection).apply {
+                                        connectTimeout = 15_000
+                                        readTimeout = 20_000
+                                        instanceFollowRedirects = true
+                                        setRequestProperty("User-Agent", "LoomLauncher/7.1")
+                                    }
+                                    try {
+                                        if (conn.responseCode !in 200..299) return@runCatching null
+                                        val dir = File(context.filesDir, "custom_wallpapers").apply { mkdirs() }
+                                        val outFile = File(dir, "web_${System.currentTimeMillis()}.jpg")
+                                        conn.inputStream.use { input ->
+                                            outFile.outputStream().use { output -> input.copyTo(output) }
+                                        }
+                                        if (outFile.exists() && outFile.length() > 1024L) outFile.absolutePath else null
+                                    } finally {
+                                        conn.disconnect()
+                                    }
+                                }.getOrNull()
+                            }
+                            isDownloadingUrl = false
+                            if (downloaded != null) {
+                                draftCustomWallpaper = downloaded
+                                showUrlDialog = false
+                                urlInput = ""
+                                Toast.makeText(context, "Downloaded! Pick a Live Motion & tap Apply", Toast.LENGTH_SHORT).show()
+                            } else {
+                                Toast.makeText(context, "Could not download image from that URL", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    }
+                ) {
+                    Text(if (isDownloadingUrl) "Downloading…" else "Download & Animate")
+                }
+            },
+            dismissButton = {
+                TextButton(enabled = !isDownloadingUrl, onClick = { showUrlDialog = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 }
 

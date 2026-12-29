@@ -54,6 +54,7 @@ fun SettingsScreen(
     onOpenHiddenSpace: () -> Unit,
     onOpenBackup: () -> Unit,
     onBack: () -> Unit,
+    onOpenFeatureGuide: () -> Unit = {},
     onCheckForUpdates: () -> Unit = {},
     themeCatalogCount: Int = 0,
     activeTheme: ThemePackConfig = ThemePackConfig.default()
@@ -206,6 +207,18 @@ fun SettingsScreen(
                     }
                 }
             } else {
+                // HOW LOOM WORKS — INTERACTIVE FEATURE GUIDE
+                item {
+                    GlassSettingsSection(title = "START HERE") {
+                        GlassSettingsRow(
+                            icon = Icons.Rounded.AutoStories,
+                            title = "How Loom Works (Feature Guide)",
+                            trailingBadge = "10 Guides",
+                            onClick = onOpenFeatureGuide
+                        )
+                    }
+                }
+
                 // APPEARANCE
                 item {
                     GlassSettingsSection(title = "APPEARANCE") {

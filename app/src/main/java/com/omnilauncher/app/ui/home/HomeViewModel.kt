@@ -69,6 +69,9 @@ private data class HomeOverlayState(
     val isThemeStudioOpen: Boolean = false,
     val isQuickThemeStripOpen: Boolean = false,
     val isEditMode: Boolean = false,
+    val isDockEditMode: Boolean = false,
+    val isDockPickerOpen: Boolean = false,
+    val dockReplaceTargetKey: String? = null,
     val addAppsDialogPage: Int? = null,
     val batteryPercent: Int = 100,
     val lastRemovedItem: HomeItemEntity? = null
@@ -101,6 +104,9 @@ data class HomeUiState(
     val isThemeStudioOpen: Boolean = false,
     val isQuickThemeStripOpen: Boolean = false,
     val isEditMode: Boolean = false,
+    val isDockEditMode: Boolean = false,
+    val isDockPickerOpen: Boolean = false,
+    val dockReplaceTargetKey: String? = null,
     val addAppsDialogPage: Int? = null,
     val nowPlaying: NowPlayingState? = null,
     val nextEvent: CalendarEventState? = null,
@@ -183,6 +189,9 @@ class HomeViewModel @Inject constructor(
             isThemeStudioOpen = overlay.isThemeStudioOpen,
             isQuickThemeStripOpen = overlay.isQuickThemeStripOpen,
             isEditMode = overlay.isEditMode,
+            isDockEditMode = overlay.isDockEditMode,
+            isDockPickerOpen = overlay.isDockPickerOpen,
+            dockReplaceTargetKey = overlay.dockReplaceTargetKey,
             addAppsDialogPage = overlay.addAppsDialogPage,
             nowPlaying = pills.nowPlaying,
             nextEvent = pills.nextEvent,
@@ -340,7 +349,39 @@ class HomeViewModel @Inject constructor(
         return true
     }
 
-    fun toggleEditMode() { overlayState.update { it.copy(isEditMode = !it.isEditMode) } }
+    fun toggleEditMode() { overlayState.update { it.copy(isEditMode = !it.isEditMode, isDockEditMode = false) } }
+    fun setDockEditMode(enabled: Boolean) { overlayState.update { it.copy(isDockEditMode = enabled) } }
+    fun toggleDockEditMode() { overlayState.update { it.copy(isDockEditMode = !it.isDockEditMode) } }
+    fun openDockAppPicker(replaceAppKey: String? = null) {
+        overlayState.update { it.copy(isDockPickerOpen = true, dockReplaceTargetKey = replaceAppKey) }
+    }
+    fun dismissDockAppPicker() {
+        overlayState.update { it.copy(isDockPickerOpen = false, dockReplaceTargetKey = null) }
+    }
+    fun addOrReplaceDockApp(newAppKey: String) {
+        val replaceKey = overlayState.value.dockReplaceTargetKey
+        val maxSlots = uiState.value.settings.dockIconCount.coerceAtLeast(5)
+        overlayState.update { it.copy(isDockPickerOpen = false, dockReplaceTargetKey = null) }
+        viewModelScope.launch(Dispatchers.IO) {
+            if (replaceKey != null) {
+                homeRepository.replaceDockApp(replaceKey, newAppKey)
+            } else {
+                homeRepository.addAppToDock(newAppKey, maxSlots)
+            }
+        }
+    }
+    fun removeDockApp(appKey: String) {
+        val removed = uiState.value.dockItems.firstOrNull { it.refId == appKey }
+        overlayState.update { it.copy(lastRemovedItem = removed) }
+        viewModelScope.launch(Dispatchers.IO) {
+            homeRepository.removeAppFromDock(appKey)
+        }
+    }
+    fun moveDockApp(appKey: String, delta: Int) {
+        viewModelScope.launch(Dispatchers.IO) {
+            homeRepository.moveDockApp(appKey, delta)
+        }
+    }
     fun openAddAppsDialog(pageIndex: Int) { overlayState.update { it.copy(addAppsDialogPage = pageIndex) } }
     fun dismissAddAppsDialog() { overlayState.update { it.copy(addAppsDialogPage = null) } }
 

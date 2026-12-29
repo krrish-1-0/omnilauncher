@@ -70,4 +70,14 @@ class LauncherSettingsMappingTest {
         assertEquals(LauncherPreferences.PAGE_MODE_SMART_CATEGORIES, decoded[3])
         assertEquals(LauncherPreferences.PAGE_MODE_PHONE_CATEGORIES, decoded[4])
     }
+
+    @Test
+    fun wallpaperAnimationModesNormalizeSafely() {
+        assertEquals("OFF", LauncherPreferences.normalizeWallpaperAnimationMode("static"))
+        assertEquals("COSMIC_STARDUST", LauncherPreferences.normalizeWallpaperAnimationMode("stardust"))
+        assertEquals("FLOATING_EMBERS", LauncherPreferences.normalizeWallpaperAnimationMode("embers"))
+        assertEquals("AURORA_BREATH", LauncherPreferences.normalizeWallpaperAnimationMode("aurora"))
+        assertEquals("SUBTLE_PULSE", LauncherPreferences.normalizeWallpaperAnimationMode("breath"))
+        assertEquals("CINEMA_KEN_BURNS", LauncherPreferences.normalizeWallpaperAnimationMode("unknown"))
+    }
 }

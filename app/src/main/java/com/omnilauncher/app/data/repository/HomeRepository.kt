@@ -136,7 +136,7 @@ class HomeRepository @Inject constructor(
         val dock = homeItemDao.getAll().filter { it.isDockItem }.sortedBy { it.dockPosition }
         val existing = dock.firstOrNull { it.refId == appKey }
         if (existing != null) {
-            homeItemDao.deleteById(existing.itemId)
+            removeAppFromDock(appKey)
             return
         }
         val limit = HomeGridPolicy.clampDockSlots(maxDockIcons)
@@ -145,19 +145,63 @@ class HomeRepository @Inject constructor(
             val last = dock.last()
             homeItemDao.upsert(last.copy(refId = appKey))
         } else {
-            val nextPos = (dock.maxOfOrNull { it.dockPosition } ?: -1) + 1
-            homeItemDao.upsert(
-                HomeItemEntity(
-                    itemId = "dock_${UUID.randomUUID()}",
-                    itemType = HomeItemEntity.TYPE_APP,
-                    refId = appKey,
-                    pageIndex = 0,
-                    gridX = nextPos,
-                    gridY = 0,
-                    isDockItem = true,
-                    dockPosition = nextPos
-                )
+            addAppToDock(appKey, maxDockIcons)
+        }
+    }
+
+    suspend fun addAppToDock(appKey: String, maxDockIcons: Int = 5): Boolean {
+        val dock = homeItemDao.getAll().filter { it.isDockItem }.sortedBy { it.dockPosition }
+        if (dock.any { it.refId == appKey }) return false
+        val limit = HomeGridPolicy.clampDockSlots(maxDockIcons)
+        if (dock.size >= limit) return false
+        val nextPos = dock.size
+        homeItemDao.upsert(
+            HomeItemEntity(
+                itemId = "dock_${UUID.randomUUID()}",
+                itemType = HomeItemEntity.TYPE_APP,
+                refId = appKey,
+                pageIndex = 0,
+                gridX = nextPos,
+                gridY = 0,
+                isDockItem = true,
+                dockPosition = nextPos
             )
+        )
+        return true
+    }
+
+    suspend fun removeAppFromDock(appKey: String) {
+        val dock = homeItemDao.getAll().filter { it.isDockItem }.sortedBy { it.dockPosition }
+        val target = dock.firstOrNull { it.refId == appKey } ?: return
+        homeItemDao.deleteById(target.itemId)
+        val remaining = dock.filter { it.itemId != target.itemId }
+        remaining.forEachIndexed { idx, item ->
+            if (item.dockPosition != idx || item.gridX != idx) {
+                homeItemDao.upsert(item.copy(dockPosition = idx, gridX = idx))
+            }
+        }
+    }
+
+    suspend fun replaceDockApp(oldAppKey: String, newAppKey: String) {
+        if (oldAppKey == newAppKey) return
+        val dock = homeItemDao.getAll().filter { it.isDockItem }.sortedBy { it.dockPosition }
+        if (dock.any { it.refId == newAppKey }) return
+        val target = dock.firstOrNull { it.refId == oldAppKey } ?: return
+        homeItemDao.upsert(target.copy(refId = newAppKey))
+    }
+
+    suspend fun moveDockApp(appKey: String, delta: Int) {
+        val dock = homeItemDao.getAll().filter { it.isDockItem }.sortedBy { it.dockPosition }.toMutableList()
+        val fromIdx = dock.indexOfFirst { it.refId == appKey }
+        if (fromIdx == -1) return
+        val toIdx = (fromIdx + delta).coerceIn(0, dock.lastIndex)
+        if (toIdx == fromIdx) return
+        val moved = dock.removeAt(fromIdx)
+        dock.add(toIdx, moved)
+        dock.forEachIndexed { idx, item ->
+            if (item.dockPosition != idx || item.gridX != idx) {
+                homeItemDao.upsert(item.copy(dockPosition = idx, gridX = idx))
+            }
         }
     }
 

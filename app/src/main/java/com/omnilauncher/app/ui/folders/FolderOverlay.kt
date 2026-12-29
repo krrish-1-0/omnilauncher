@@ -309,7 +309,7 @@ fun FolderOverlay(
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Icon(Icons.Rounded.Palette, contentDescription = null, tint = tokens.colors.textPrimary, modifier = Modifier.size(16.dp))
-                            Text("Icon", style = tokens.typography.labelLarge, color = tokens.colors.textPrimary)
+                            Text("30 Icons", style = tokens.typography.labelLarge, color = tokens.colors.textPrimary)
                         }
                     }
                     Box(

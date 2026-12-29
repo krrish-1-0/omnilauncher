@@ -275,7 +275,7 @@ fun HomeScreen(
                         Triple(Icons.Rounded.Image, "Wallpaper", onOpenThemeHub),
                         Triple(Icons.Rounded.Widgets, "Widgets", { showWidgetPickerSheet = true }),
                         Triple(Icons.Rounded.GridView, "Grid", onOpenDeepCustomization),
-                        Triple(Icons.Rounded.Dock, "Dock", onOpenDeepCustomization),
+                        Triple(Icons.Rounded.Dock, "Dock", { viewModel.toggleDockEditMode() }),
                         Triple(Icons.Rounded.Palette, "Theme", onOpenThemeHub)
                     )
                     editTools.forEach { (icon, label, action) ->
@@ -327,7 +327,13 @@ fun HomeScreen(
                     onOpenQuickControls = onOpenQuickControls,
                     onTapApp = { viewModel.launchApp(it) },
                     onLongPressApp = { viewModel.openQuickAction(it) },
-                    onSwipeUpApp = { viewModel.handleSwipeUp(it, onOpenDrawer = onOpenDrawer) }
+                    onSwipeUpApp = { viewModel.handleSwipeUp(it, onOpenDrawer = onOpenDrawer) },
+                    isEditMode = state.isDockEditMode || state.isEditMode,
+                    onToggleDockEdit = { viewModel.toggleDockEditMode() },
+                    onAddDockApp = { viewModel.openDockAppPicker(null) },
+                    onReplaceDockApp = { viewModel.openDockAppPicker(it.appKey) },
+                    onRemoveDockApp = { viewModel.removeDockApp(it.appKey) },
+                    onMoveDockApp = { app, delta -> viewModel.moveDockApp(app.appKey, delta) }
                 )
             } else if (isSystemCategoriesHome) {
                 Spacer(Modifier.height(192.dp))

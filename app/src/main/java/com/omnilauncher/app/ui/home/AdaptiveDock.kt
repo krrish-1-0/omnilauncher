@@ -1,11 +1,13 @@
 package com.omnilauncher.app.ui.home
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -23,6 +25,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -31,6 +34,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.omnilauncher.app.core.launcher.IconCache
@@ -57,6 +61,12 @@ fun AdaptiveDock(
     onTapApp: (AppInfo) -> Unit,
     onLongPressApp: (AppInfo) -> Unit,
     onSwipeUpApp: (AppInfo) -> Unit,
+    isEditMode: Boolean = false,
+    onToggleDockEdit: () -> Unit = {},
+    onAddDockApp: () -> Unit = {},
+    onReplaceDockApp: (AppInfo) -> Unit = {},
+    onRemoveDockApp: (AppInfo) -> Unit = {},
+    onMoveDockApp: (AppInfo, Int) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalOmniTokens.current
@@ -73,17 +83,19 @@ fun AdaptiveDock(
     }
 
     val effectiveDockCap = HomeGridPolicy.clampDockSlots(
-        dockCount = settings.dockIconCount,
+        dockCount = settings.dockIconCount.coerceAtLeast(5),
         isCompact = layoutPolicy.isCompact
     )
     val visibleDockApps = dockApps.take(effectiveDockCap)
+    val canAddMore = visibleDockApps.size < effectiveDockCap
     val isTaskbar = dockStyle == "DESKTOP_TASKBAR" || dockStyle == "TASKBAR"
 
     Column(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .pointerInput(swipeUpThresholdPx) {
+            .pointerInput(swipeUpThresholdPx, isEditMode) {
+                if (isEditMode) return@pointerInput
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Final)
                     val startPos = down.position
@@ -111,7 +123,50 @@ fun AdaptiveDock(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        if (!isTaskbar) {
+        // Direct Dock Edit Mode Banner
+        AnimatedVisibility(visible = isEditMode) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .omniGlassSurface(shape = CircleShape, strong = true, borderWidth = 1.dp)
+                    .padding(horizontal = 14.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Edit,
+                        contentDescription = null,
+                        tint = tokens.colors.accent,
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Text(
+                        text = "Edit Dock (${visibleDockApps.size}/$effectiveDockCap) · Tap icon to swap",
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(tokens.colors.accent.copy(alpha = 0.28f))
+                        .border(0.8.dp, tokens.colors.accent, CircleShape)
+                        .clickable(onClick = onToggleDockEdit)
+                        .padding(horizontal = 12.dp, vertical = 4.dp)
+                ) {
+                    Text("Done", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+
+        if (!isTaskbar && !isEditMode) {
             // Subtle tactile drawer handle pill hinting at swipe-up for App Drawer
             Box(
                 modifier = Modifier
@@ -153,6 +208,14 @@ fun AdaptiveDock(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
+                OmniIconButton(
+                    icon = Icons.Rounded.Tune,
+                    contentDescription = "Edit bottom dock apps",
+                    onClick = onToggleDockEdit,
+                    tint = tokens.colors.textSecondary,
+                    tonal = false,
+                    iconSize = 19.dp
+                )
                 OmniIconButton(
                     icon = Icons.Rounded.GridView,
                     contentDescription = "Open all apps drawer",
@@ -203,17 +266,26 @@ fun AdaptiveDock(
                         }
 
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            visibleDockApps.take(4).forEach { app ->
-                                AppIconTile(
+                            visibleDockApps.take(4).forEachIndexed { idx, app ->
+                                EditableDockSlot(
                                     app = app,
+                                    index = idx,
+                                    total = visibleDockApps.take(4).size,
                                     settings = settings,
                                     iconCache = iconCache,
                                     baseIconSize = 44.dp,
-                                    showLabel = false,
-                                    onTap = onTapApp,
-                                    onLongPress = onLongPressApp,
-                                    onSwipeUp = onSwipeUpApp
+                                    isEditMode = isEditMode,
+                                    onTapApp = onTapApp,
+                                    onLongPressApp = onLongPressApp,
+                                    onSwipeUpApp = onSwipeUpApp,
+                                    onReplace = { onReplaceDockApp(app) },
+                                    onRemove = { onRemoveDockApp(app) },
+                                    onMoveLeft = { onMoveDockApp(app, -1) },
+                                    onMoveRight = { onMoveDockApp(app, 1) }
                                 )
+                            }
+                            if (isEditMode && visibleDockApps.size < 4) {
+                                AddDockSlotButton(size = 44.dp, onClick = onAddDockApp)
                             }
                         }
 
@@ -244,23 +316,34 @@ fun AdaptiveDock(
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        visibleDockApps.forEach { app ->
-                            AppIconTile(
+                        val slotSize = if (visibleDockApps.size >= 5) 44.dp else 48.dp
+                        visibleDockApps.forEachIndexed { idx, app ->
+                            EditableDockSlot(
                                 app = app,
+                                index = idx,
+                                total = visibleDockApps.size,
                                 settings = settings,
                                 iconCache = iconCache,
-                                baseIconSize = if (visibleDockApps.size > 5) 44.dp else 48.dp,
-                                showLabel = false,
-                                onTap = onTapApp,
-                                onLongPress = onLongPressApp,
-                                onSwipeUp = onSwipeUpApp
+                                baseIconSize = slotSize,
+                                isEditMode = isEditMode,
+                                onTapApp = onTapApp,
+                                onLongPressApp = onLongPressApp,
+                                onSwipeUpApp = onSwipeUpApp,
+                                onReplace = { onReplaceDockApp(app) },
+                                onRemove = { onRemoveDockApp(app) },
+                                onMoveLeft = { onMoveDockApp(app, -1) },
+                                onMoveRight = { onMoveDockApp(app, 1) }
                             )
+                        }
+                        if (isEditMode && canAddMore) {
+                            AddDockSlotButton(size = slotSize, onClick = onAddDockApp)
                         }
                     }
                 }
                 else -> {
                     val isAccentFramed = activeStyle == "FLOATING_NEON"
                     val shape = if (isAccentFramed) RoundedCornerShape(26.dp) else RoundedCornerShape(30.dp)
+                    val slotSize = if (visibleDockApps.size >= 5) 45.dp else 50.dp
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -268,27 +351,156 @@ fun AdaptiveDock(
                                 shape = shape,
                                 strong = true,
                                 borderWidth = 1.dp,
-                                accentBorder = isAccentFramed
+                                accentBorder = isAccentFramed || isEditMode
                             )
                             .padding(horizontal = 12.dp, vertical = 10.dp),
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        visibleDockApps.forEach { app ->
-                            AppIconTile(
+                        visibleDockApps.forEachIndexed { idx, app ->
+                            EditableDockSlot(
                                 app = app,
+                                index = idx,
+                                total = visibleDockApps.size,
                                 settings = settings,
                                 iconCache = iconCache,
-                                baseIconSize = if (visibleDockApps.size > 5) 45.dp else 50.dp,
-                                showLabel = false,
-                                onTap = onTapApp,
-                                onLongPress = onLongPressApp,
-                                onSwipeUp = onSwipeUpApp
+                                baseIconSize = slotSize,
+                                isEditMode = isEditMode,
+                                onTapApp = onTapApp,
+                                onLongPressApp = onLongPressApp,
+                                onSwipeUpApp = onSwipeUpApp,
+                                onReplace = { onReplaceDockApp(app) },
+                                onRemove = { onRemoveDockApp(app) },
+                                onMoveLeft = { onMoveDockApp(app, -1) },
+                                onMoveRight = { onMoveDockApp(app, 1) }
                             )
+                        }
+                        if (isEditMode && canAddMore) {
+                            AddDockSlotButton(size = slotSize, onClick = onAddDockApp)
                         }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun EditableDockSlot(
+    app: AppInfo,
+    index: Int,
+    total: Int,
+    settings: LauncherSettings,
+    iconCache: IconCache,
+    baseIconSize: Dp,
+    isEditMode: Boolean,
+    onTapApp: (AppInfo) -> Unit,
+    onLongPressApp: (AppInfo) -> Unit,
+    onSwipeUpApp: (AppInfo) -> Unit,
+    onReplace: () -> Unit,
+    onRemove: () -> Unit,
+    onMoveLeft: () -> Unit,
+    onMoveRight: () -> Unit
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Box(contentAlignment = Alignment.TopEnd) {
+            AppIconTile(
+                app = app,
+                settings = settings,
+                iconCache = iconCache,
+                baseIconSize = baseIconSize,
+                showLabel = false,
+                onTap = { if (isEditMode) onReplace() else onTapApp(it) },
+                onLongPress = { onLongPressApp(it) },
+                onSwipeUp = { if (!isEditMode) onSwipeUpApp(it) }
+            )
+            if (isEditMode) {
+                Box(
+                    modifier = Modifier
+                        .offset(x = 4.dp, y = (-4).dp)
+                        .size(20.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFFEF4444))
+                        .border(1.2.dp, Color.White, CircleShape)
+                        .clickable(onClick = onRemove),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Remove,
+                        contentDescription = "Remove ${app.displayLabel} from dock",
+                        tint = Color.White,
+                        modifier = Modifier.size(13.dp)
+                    )
+                }
+            }
+        }
+
+        if (isEditMode && total > 1) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (index > 0) {
+                    Box(
+                        modifier = Modifier
+                            .size(20.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.20f))
+                            .clickable(onClick = onMoveLeft),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.ChevronLeft,
+                            contentDescription = "Move left",
+                            tint = Color.White,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    }
+                }
+                if (index < total - 1) {
+                    Box(
+                        modifier = Modifier
+                            .size(20.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.20f))
+                            .clickable(onClick = onMoveRight),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.ChevronRight,
+                            contentDescription = "Move right",
+                            tint = Color.White,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AddDockSlotButton(
+    size: Dp,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .size(size)
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color.White.copy(alpha = 0.14f))
+            .border(1.4.dp, Color.White.copy(alpha = 0.60f), RoundedCornerShape(16.dp))
+            .omniPressScale(0.92f, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.Add,
+            contentDescription = "Add app to dock",
+            tint = Color.White,
+            modifier = Modifier.size(24.dp)
+        )
     }
 }

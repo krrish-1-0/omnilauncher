@@ -82,11 +82,13 @@ import com.omnilauncher.app.ui.gestures.EdgeRadialWheel
 import com.omnilauncher.app.ui.gestures.GestureDetectorLayer
 import com.omnilauncher.app.ui.gestures.RadialQuickAction
 import com.omnilauncher.app.ui.home.AdaptiveDock
+import com.omnilauncher.app.ui.home.DockAppPickerSheet
 import com.omnilauncher.app.ui.home.HomeScreen
 import com.omnilauncher.app.ui.home.HomeViewModel
 import com.omnilauncher.app.ui.hub.FocusWidgetHub
 import com.omnilauncher.app.ui.settings.BackupScreen
 import com.omnilauncher.app.ui.settings.DeepCustomizationScreen
+import com.omnilauncher.app.ui.settings.FeatureGuideScreen
 import com.omnilauncher.app.ui.settings.GestureStudioScreen
 import com.omnilauncher.app.ui.settings.HiddenSpaceScreen
 import com.omnilauncher.app.ui.settings.SettingsScreen
@@ -544,9 +546,29 @@ class MainActivity : FragmentActivity() {
                                                     it,
                                                     onOpenDrawer = { openDrawer(focusSearch = false) }
                                                 )
-                                            }
+                                            },
+                                            isEditMode = homeState.isDockEditMode || homeState.isEditMode,
+                                            onToggleDockEdit = { homeViewModel.toggleDockEditMode() },
+                                            onAddDockApp = { homeViewModel.openDockAppPicker(null) },
+                                            onReplaceDockApp = { homeViewModel.openDockAppPicker(it.appKey) },
+                                            onRemoveDockApp = { homeViewModel.removeDockApp(it.appKey) },
+                                            onMoveDockApp = { app, delta -> homeViewModel.moveDockApp(app.appKey, delta) }
                                         )
                                     }
+                                }
+
+                                if (homeState.isDockPickerOpen) {
+                                    val replacingLabel = homeState.dockReplaceTargetKey?.let { key ->
+                                        homeState.appsByKey[key]?.displayLabel
+                                    }
+                                    DockAppPickerSheet(
+                                        allApps = homeState.apps,
+                                        dockAppKeys = anchoredDockApps.map { it.appKey }.toSet(),
+                                        replacingAppLabel = replacingLabel,
+                                        iconCache = homeViewModel.iconCache,
+                                        onSelectApp = { homeViewModel.addOrReplaceDockApp(it.appKey) },
+                                        onDismiss = { homeViewModel.dismissDockAppPicker() }
+                                    )
                                 }
                             }
 
@@ -723,6 +745,7 @@ class MainActivity : FragmentActivity() {
                                 navController.navigate("hidden_space")
                             },
                             onOpenBackup = { navController.navigate("backup") },
+                            onOpenFeatureGuide = { navController.navigate("feature_guide") },
                             onReplayTour = {
                                 tourForcedOpen = true
                                 navController.popBackStack("launcher", inclusive = false)
@@ -731,6 +754,26 @@ class MainActivity : FragmentActivity() {
                                 lifecycleScope.launch { appUpdateManager.checkForUpdate(manual = true) }
                             },
                             onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable("feature_guide") {
+                        FeatureGuideScreen(
+                            onBack = { navController.popBackStack() },
+                            onOpenHomeEdit = { navController.popBackStack("launcher", inclusive = false) },
+                            onOpenThemeHub = { navController.navigate("theme_hub") },
+                            onOpenIconStudio = { navController.navigate("icon_studio") },
+                            onOpenGestures = { navController.navigate("gesture_studio") },
+                            onOpenFocusHub = { navController.navigate("wellbeing") },
+                            onOpenHiddenSpace = { navController.navigate("hidden_space") },
+                            onOpenSearch = {
+                                navController.popBackStack("launcher", inclusive = false)
+                                openDrawer(focusSearch = true)
+                            },
+                            onOpenBackup = { navController.navigate("backup") },
+                            onCheckForUpdates = {
+                                lifecycleScope.launch { appUpdateManager.checkForUpdate(manual = true) }
+                            }
                         )
                     }
 

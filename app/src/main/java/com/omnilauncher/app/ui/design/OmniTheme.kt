@@ -1,6 +1,10 @@
 package com.omnilauncher.app.ui.design
 
+import android.net.Uri
 import android.os.Build
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
+import com.omnilauncher.app.themeengine.LiveWallpaperMotionLayer
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -196,23 +200,48 @@ fun OmniBackdrop(
             }
 
             if (settings.liveWallpaperBgEnabled) {
-                AnimatedThemeBackground(
-                    bgType = if (tokens.liveBackgroundAllowed) {
-                        themeConfig.resolvedAnimatedBgType
-                    } else {
-                        AnimatedBgType.NONE
-                    },
-                    animationSpeed = settings.animationSpeedMultiplier * themeConfig.backgroundEffect.animationSpeed,
-                    primaryColor = tokens.colors.accent,
+                LiveWallpaperMotionLayer(
+                    modeId = settings.wallpaperAnimationMode,
+                    accentColor = tokens.colors.accent,
                     secondaryColor = tokens.colors.accentSecondary,
-                    backgroundColor = tokens.colors.canvas,
-                    gyroParallaxEnabled = settings.gyroParallaxEnabled && !tokens.motion.reducedMotion,
-                    performanceMode = settings.performanceMode,
-                    wallpaperName = themeConfig.backgroundEffect.wallpaper,
-                    overlayStyle = if (tokens.liveBackgroundAllowed) themeConfig.backgroundEffect.overlay else "NONE",
                     reducedMotion = tokens.motion.reducedMotion,
+                    speedMultiplier = settings.animationSpeedMultiplier,
                     modifier = bgModifier
-                )
+                ) {
+                    if (settings.customWallpaperUri.isNotBlank()) {
+                        val model: Any = remember(settings.customWallpaperUri) {
+                            if (settings.customWallpaperUri.startsWith("/")) {
+                                java.io.File(settings.customWallpaperUri)
+                            } else {
+                                Uri.parse(settings.customWallpaperUri)
+                            }
+                        }
+                        AsyncImage(
+                            model = model,
+                            contentDescription = "Custom wallpaper",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        AnimatedThemeBackground(
+                            bgType = if (tokens.liveBackgroundAllowed) {
+                                themeConfig.resolvedAnimatedBgType
+                            } else {
+                                AnimatedBgType.NONE
+                            },
+                            animationSpeed = settings.animationSpeedMultiplier * themeConfig.backgroundEffect.animationSpeed,
+                            primaryColor = tokens.colors.accent,
+                            secondaryColor = tokens.colors.accentSecondary,
+                            backgroundColor = tokens.colors.canvas,
+                            gyroParallaxEnabled = settings.gyroParallaxEnabled && !tokens.motion.reducedMotion,
+                            performanceMode = settings.performanceMode,
+                            wallpaperName = themeConfig.backgroundEffect.wallpaper,
+                            overlayStyle = if (tokens.liveBackgroundAllowed) themeConfig.backgroundEffect.overlay else "NONE",
+                            reducedMotion = tokens.motion.reducedMotion,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                }
             } else {
                 Box(
                     modifier = bgModifier.background(tokens.colors.canvas)
