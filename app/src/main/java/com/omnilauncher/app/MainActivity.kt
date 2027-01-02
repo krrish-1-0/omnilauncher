@@ -166,6 +166,21 @@ class MainActivity : FragmentActivity() {
                 settings = settings
             ) {
                 val tokens = LocalOmniTokens.current
+                val isDarkTheme = tokens.colors.isDark
+                SideEffect {
+                    enableEdgeToEdge(
+                        statusBarStyle = if (isDarkTheme) {
+                            SystemBarStyle.dark(Color.TRANSPARENT)
+                        } else {
+                            SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                        },
+                        navigationBarStyle = if (isDarkTheme) {
+                            SystemBarStyle.dark(Color.TRANSPARENT)
+                        } else {
+                            SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                        }
+                    )
+                }
                 val navController = rememberNavController()
                 var drawerOpen by rememberSaveable { mutableStateOf(false) }
                 var drawerFocusSearch by rememberSaveable { mutableStateOf(false) }

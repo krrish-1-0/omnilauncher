@@ -184,11 +184,19 @@ fun SmartAppDrawer(
             }
             .background(
                 Brush.verticalGradient(
-                    listOf(
-                        Color(0xFF141E22).copy(alpha = 0.48f),
-                        Color(0xFF141E22).copy(alpha = 0.58f),
-                        Color(0xFF10181C).copy(alpha = 0.78f)
-                    )
+                    if (tokens.colors.isDark) {
+                        listOf(
+                            Color(0xFF141E22).copy(alpha = 0.48f),
+                            Color(0xFF141E22).copy(alpha = 0.58f),
+                            Color(0xFF10181C).copy(alpha = 0.78f)
+                        )
+                    } else {
+                        listOf(
+                            tokens.colors.canvas.copy(alpha = 0.74f),
+                            tokens.colors.canvas.copy(alpha = 0.84f),
+                            tokens.colors.canvasElevated.copy(alpha = 0.92f)
+                        )
+                    }
                 )
             )
     ) {

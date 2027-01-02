@@ -26,6 +26,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -127,18 +131,24 @@ fun HiddenSpaceScreen(
         triggerAuth()
     }
 
+    val hiddenBackdrop = if (tokens.colors.isDark) {
+        listOf(
+            Color.Black.copy(alpha = 0.24f),
+            Color.Black.copy(alpha = 0.36f),
+            Color(0xFF141E22).copy(alpha = 0.72f)
+        )
+    } else {
+        listOf(
+            tokens.colors.canvas.copy(alpha = 0.80f),
+            tokens.colors.canvas.copy(alpha = 0.90f),
+            tokens.colors.canvasElevated.copy(alpha = 0.95f)
+        )
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        Color.Black.copy(alpha = 0.24f),
-                        Color.Black.copy(alpha = 0.36f),
-                        Color(0xFF141E22).copy(alpha = 0.72f)
-                    )
-                )
-            )
+            .background(Brush.verticalGradient(hiddenBackdrop))
     ) {
         Column(
             modifier = Modifier
@@ -150,37 +160,40 @@ fun HiddenSpaceScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 14.dp),
+                    .padding(horizontal = 20.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.clickable {
-                        unlocked = false
-                        onBack()
-                    }
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .clickable(role = Role.Button) {
+                            unlocked = false
+                            onBack()
+                        }
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Lock,
                         contentDescription = "Back",
-                        tint = Color.White,
+                        tint = tokens.colors.textPrimary,
                         modifier = Modifier.size(22.dp)
                     )
                     Text(
                         text = "Hidden Space",
-                        color = Color.White,
+                        color = tokens.colors.textPrimary,
                         fontSize = 22.sp,
                         fontWeight = FontWeight.SemiBold,
-                        letterSpacing = (-0.4).sp
+                        letterSpacing = (-0.4).sp,
+                        modifier = Modifier.semantics { heading() }
                     )
                 }
 
                 if (unlocked) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         if (onHideApp != null && visibleApps.isNotEmpty()) {
                             IconButton(
@@ -188,12 +201,12 @@ fun HiddenSpaceScreen(
                                     lastInteractionMs = System.currentTimeMillis()
                                     showAddAppDialog = true
                                 },
-                                modifier = Modifier.size(40.dp)
+                                modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.Add,
                                     contentDescription = "Hide an app",
-                                    tint = Color.White,
+                                    tint = tokens.colors.textPrimary,
                                     modifier = Modifier.size(24.dp)
                                 )
                             }
@@ -201,24 +214,26 @@ fun HiddenSpaceScreen(
 
                         Row(
                             modifier = Modifier
+                                .heightIn(min = 48.dp)
                                 .omniGlassSurface(shape = CircleShape, strong = false, borderWidth = 0.9.dp)
+                                .semantics { role = Role.Button }
                                 .omniPressScale(0.95f) {
                                     unlocked = false
                                     onBack()
                                 }
-                                .padding(horizontal = 14.dp, vertical = 7.dp),
+                                .padding(horizontal = 16.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Lock,
                                 contentDescription = null,
-                                tint = Color.White.copy(alpha = 0.92f),
-                                modifier = Modifier.size(15.dp)
+                                tint = tokens.colors.textPrimary.copy(alpha = 0.92f),
+                                modifier = Modifier.size(16.dp)
                             )
                             Text(
                                 text = "Lock",
-                                color = Color.White,
+                                color = tokens.colors.textPrimary,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Medium
                             )
@@ -231,8 +246,8 @@ fun HiddenSpaceScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color.White.copy(alpha = 0.14f))
-                    .border(0.6.dp, Color.White.copy(alpha = 0.18f))
+                    .background(tokens.colors.surfaceGlass)
+                    .border(0.6.dp, tokens.colors.outlineSubtle)
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center

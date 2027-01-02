@@ -146,7 +146,7 @@ fun AdaptiveDock(
                     )
                     Text(
                         text = "Edit Dock (${visibleDockApps.size}/$effectiveDockCap) · Tap icon to swap",
-                        color = Color.White,
+                        color = tokens.colors.textPrimary,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1,

@@ -20,6 +20,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -95,18 +98,24 @@ fun SettingsScreen(
         }
     }
 
+    val backdropGradient = if (tokens.colors.isDark) {
+        listOf(
+            Color.Black.copy(alpha = 0.22f),
+            Color(0xFF1A2529).copy(alpha = 0.44f),
+            Color(0xFF121C20).copy(alpha = 0.72f)
+        )
+    } else {
+        listOf(
+            tokens.colors.canvas.copy(alpha = 0.78f),
+            tokens.colors.canvas.copy(alpha = 0.88f),
+            tokens.colors.canvasElevated.copy(alpha = 0.94f)
+        )
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        Color.Black.copy(alpha = 0.22f),
-                        Color(0xFF1A2529).copy(alpha = 0.44f),
-                        Color(0xFF121C20).copy(alpha = 0.72f)
-                    )
-                )
-            )
+            .background(Brush.verticalGradient(backdropGradient))
     ) {
         LazyColumn(
             modifier = Modifier
@@ -132,7 +141,7 @@ fun SettingsScreen(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                                 contentDescription = "Back",
-                                tint = Color.White
+                                tint = tokens.colors.textPrimary
                             )
                         }
                         IconButton(
@@ -144,7 +153,7 @@ fun SettingsScreen(
                             Icon(
                                 imageVector = if (showSearch) Icons.Rounded.Close else Icons.Rounded.Search,
                                 contentDescription = "Search settings",
-                                tint = Color.White.copy(alpha = 0.88f)
+                                tint = tokens.colors.textPrimary.copy(alpha = 0.88f)
                             )
                         }
                     }
@@ -152,14 +161,15 @@ fun SettingsScreen(
                     Spacer(Modifier.height(4.dp))
                     Text(
                         text = "Settings",
-                        color = Color.White,
+                        color = tokens.colors.textPrimary,
                         fontSize = 34.sp,
                         fontWeight = FontWeight.Normal,
-                        letterSpacing = (-0.6).sp
+                        letterSpacing = (-0.6).sp,
+                        modifier = Modifier.semantics { heading() }
                     )
                     Text(
                         text = "Loom · v${BuildConfig.VERSION_NAME}",
-                        color = Color.White.copy(alpha = 0.72f),
+                        color = tokens.colors.textSecondary,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Normal
                     )
@@ -339,17 +349,20 @@ private fun GlassSettingsSection(
     title: String,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val tokens = LocalOmniTokens.current
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
             text = title,
-            color = Color.White.copy(alpha = 0.78f),
+            color = tokens.colors.textSecondary,
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
             letterSpacing = 1.1.sp,
-            modifier = Modifier.padding(start = 6.dp)
+            modifier = Modifier
+                .padding(start = 6.dp)
+                .semantics { heading() }
         )
         GlassSettingsGroupCard(content = content)
     }
@@ -378,11 +391,12 @@ private fun GlassSettingsRow(
     trailingBadge: String? = null,
     onClick: () -> Unit
 ) {
+    val tokens = LocalOmniTokens.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
@@ -390,12 +404,12 @@ private fun GlassSettingsRow(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = Color.White.copy(alpha = 0.88f),
+            tint = tokens.colors.textPrimary.copy(alpha = 0.88f),
             modifier = Modifier.size(21.dp)
         )
         Text(
             text = title,
-            color = Color.White,
+            color = tokens.colors.textPrimary,
             fontSize = 15.sp,
             fontWeight = FontWeight.Normal,
             maxLines = 1,
@@ -405,7 +419,7 @@ private fun GlassSettingsRow(
         if (!trailingBadge.isNullOrBlank()) {
             Text(
                 text = trailingBadge,
-                color = Color.White.copy(alpha = 0.68f),
+                color = tokens.colors.textSecondary,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Normal,
                 maxLines = 1
@@ -414,7 +428,7 @@ private fun GlassSettingsRow(
         Icon(
             imageVector = Icons.Rounded.ChevronRight,
             contentDescription = null,
-            tint = Color.White.copy(alpha = 0.64f),
+            tint = tokens.colors.textTertiary,
             modifier = Modifier.size(19.dp)
         )
     }
@@ -422,10 +436,11 @@ private fun GlassSettingsRow(
 
 @Composable
 private fun GlassSettingsDivider() {
+    val tokens = LocalOmniTokens.current
     HorizontalDivider(
         modifier = Modifier.padding(horizontal = 16.dp),
         thickness = 0.7.dp,
-        color = Color.White.copy(alpha = 0.14f)
+        color = tokens.colors.divider
     )
 }
 
